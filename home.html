@@ -23,13 +23,22 @@ let chosen=1;function pick(i){chosen=i;fx('select');$('choice').textContent=['�
 body.artmode{overflow:hidden}body.artmode main{padding:0!important;max-width:none!important;display:grid;place-items:center;height:100dvh}body.artmode #soundtoggle{display:none}main .artpage#intro,main .artpage#setup{position:relative!important;width:min(100vw,calc((100dvh - 48px)*2/3));height:auto!important;aspect-ratio:2/3;min-height:0!important;padding:0!important;margin:0!important;overflow:visible!important;border:0!important;background:none!important}main .artpage .art{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block}main .artpage .hot{min-height:0!important;margin:0!important;padding:0!important;background:transparent!important;border:0!important;box-shadow:none!important}main .artpage .hot.picked{outline:3px solid #fff4b0!important;box-shadow:0 0 18px gold!important}#choice,#resume{position:absolute;top:100%;left:0;width:100%;height:44px;padding:4px!important;margin:0!important;text-align:center}#resume button{padding:5px 12px}#setup .backart{min-height:0!important;margin:0!important;padding:5px!important;z-index:4} .brief img{max-height:45dvh;object-fit:contain}
 </style><style>main .artpage#intro,main .artpage#setup{aspect-ratio:9/16;width:min(100vw,calc((100dvh - 44px)*9/16))}main .artpage .hot:active,main .artpage .hot.flash{background:#ffe7a344!important;box-shadow:inset 0 0 18px #fff,0 0 22px gold!important;transform:scale(.96)}</style><script>
 function info(i){fx('select');alert(['미로를 탈출하고 10개 미션의 보석을 모으세요.','온라인 랭킹은 준비 중입니다.','획득한 보석: '+done.map((_,j)=>names[j]).join(', '),'보석 '+done.length+'/10'][i])}document.addEventListener('click',e=>{let b=e.target.closest('button.hot');if(b){fx('select');b.classList.add('flash');setTimeout(()=>b.classList.remove('flash'),250)}},true);</script><style>
-/* Responsive artwork and matching touch coordinates. */
-body.artmode main{display:block!important;width:100%;height:100dvh;overflow:hidden}
-body.artmode main .artpage#intro,body.artmode main .artpage#setup{width:100%!important;height:100dvh!important;aspect-ratio:auto!important;overflow:hidden!important;max-width:none!important}
-body.artmode .artpage .art{width:100%;height:100%;object-fit:fill!important}
-body.artmode #resume,body.artmode #choice{top:auto!important;bottom:max(6px,env(safe-area-inset-bottom));left:0;height:auto!important;background:transparent!important;z-index:5;pointer-events:none}
-body.artmode #resume button{pointer-events:auto;background:#12243de8;border-color:#d4b578;font-size:13px;padding:6px 12px}
-body.artmode #choice{font-size:13px;text-shadow:0 2px 5px #000}
-body.artmode #setup .backart{top:max(6px,env(safe-area-inset-top))}
-@media (orientation:landscape){body.artmode main .artpage#intro,body.artmode main .artpage#setup{width:min(100vw,60dvh)!important;margin:auto!important}}
-</style></html>
+body.artmode{overflow:hidden;background:#071322}
+body.artmode main{display:grid!important;place-items:center;width:100%;height:100dvh;overflow:hidden;isolation:isolate;position:relative}
+body.artmode main:before{content:'';position:absolute;inset:-25px;background-image:var(--popup-bg);background-size:cover;background-position:center;filter:blur(18px) brightness(.35);z-index:-1;pointer-events:none}
+body.artmode main .artpage#intro,body.artmode main .artpage#setup{width:min(calc(100vw - 24px),calc((100dvh - 100px)*941/1672),480px)!important;height:auto!important;aspect-ratio:941/1672!important;overflow:visible!important;border-radius:16px!important;outline:1px solid #e5c57d;box-shadow:0 0 24px #e4b45b55,0 12px 45px #000b;animation:popupIn .65s cubic-bezier(.2,.75,.25,1) both}
+body.artmode .artpage .art{object-fit:contain!important;border-radius:16px}
+body.artmode #resume,body.artmode #choice{top:100%!important;bottom:auto!important;height:44px!important;background:transparent!important;z-index:5}
+body.artmode #resume button{font-size:13px;padding:5px 12px}
+body.artmode #setup .backart{top:5px;left:5px}
+@keyframes popupIn{from{opacity:0;transform:scale(.87)}to{opacity:1;transform:scale(1)}}
+@media(prefers-reduced-motion:reduce){body.artmode main .artpage{animation:none!important}}
+</style><script>
+const popupShow=show;show=function(id){popupShow(id);if(id==='intro'||id==='setup'){document.querySelector('main').style.setProperty('--popup-bg','url("'+$(id).querySelector('.art').src+'")');let el=$(id);el.style.animation='none';void el.offsetWidth;el.style.animation='';}};
+// Original synthesized adventure loop, no external audio file required.
+let adventureTimer=null, adventureNodes=[];
+function stopAdventure(){clearInterval(adventureTimer);adventureTimer=null;for(const n of adventureNodes){try{n.stop()}catch{}}adventureNodes=[];}
+function adventurePhrase(){if(muted||$('hub').classList.contains('hidden')){stopAdventure();return}try{audioCtx ||= new (window.AudioContext||window.webkitAudioContext)();audioCtx.resume();let t=audioCtx.currentTime+.06;const melody=[74,76,77,81,79,76,74,69,72,74,76,79,77,74,72,69];function tone(note,start,dur,vol,type){let o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type=type;o.frequency.value=440*Math.pow(2,(note-69)/12);g.gain.setValueAtTime(.0001,start);g.gain.linearRampToValueAtTime(vol,start+.045);g.gain.exponentialRampToValueAtTime(.0001,start+dur);o.connect(g);g.connect(audioCtx.destination);adventureNodes.push(o);o.onended=()=>{adventureNodes=adventureNodes.filter(n=>n!==o);o.disconnect();g.disconnect()};o.start(start);o.stop(start+dur+.02)}melody.forEach((n,i)=>tone(n,t+i*.32,.30,.035,'sine'));[50,55,53,57].forEach((n,i)=>{tone(n,t+i*1.28,1.25,.025,'triangle');tone(n+7,t+i*1.28,1.25,.014,'sine')});}catch{}}
+music=function(){if(muted||$('hub').classList.contains('hidden')){stopAdventure();return}if(adventureTimer===null){adventurePhrase();adventureTimer=setInterval(adventurePhrase,5120)}};
+const adventureShow=show;show=function(id){if(id!=='hub')stopAdventure();adventureShow(id)};const adventureToggle=toggleSound;toggleSound=function(){adventureToggle();if(muted)stopAdventure()};document.addEventListener('visibilitychange',()=>{if(document.hidden)stopAdventure();else music()});show('intro');
+</script></html>
