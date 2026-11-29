@@ -499,6 +499,9 @@ if (Array.isArray(b.gps) && b.gps.length === COUNT) {
     
 
 if (![
+  'escape.html',
+  'escape-cover.jpg',
+  'escape-icon.png',
   'index.html',
   'admin.html',
   'ar-test.html',
@@ -526,6 +529,8 @@ if (![
   ? 'text/html; charset=utf-8'
   : name.endsWith('.png')
     ? 'image/png'
+    : name.endsWith('.jpg')
+    ? 'image/jpeg'
     : name.endsWith('.glb')
 ? 'model/gltf-binary'
 : name.endsWith('.mp3')
