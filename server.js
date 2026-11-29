@@ -184,7 +184,7 @@ http.createServer(async (req, res) => {
     if(u.pathname.startsWith('/api/admin/project-x/')){
       if(!auth(req)) return send(res,401,{error:'관리자 인증이 필요합니다'});
       const op=u.pathname.split('/').pop();
-      if(op==='live' && req.method==='GET') return send(res,200,{status:project.status,players:Object.values(project.players).map(p=>({id:p.id,done:p.done,level:p.level,frame:liveFrames.get(p.token)||null}))});
+      if(op==='live' && req.method==='GET') return send(res,200,{code:project.code,status:project.status,players:Object.values(project.players).map(p=>({id:p.id,done:p.done,level:p.level,frame:liveFrames.get(p.token)||null}))});
        if(op==='state' && req.method==='GET') return send(res,200,projectState());
       if(req.method!=='POST') return send(res,405,{error:'POST만 허용'});
       const b=await read(req); let next={...project};
