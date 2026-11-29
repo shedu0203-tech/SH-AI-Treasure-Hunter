@@ -1,9 +1,9 @@
 {
-  "id": "/master.html",
+  "id": "/sh-ai-master-independent-v2",
   "name": "SH AI MASTER 최고 관리자",
   "short_name": "SH AI MASTER",
-  "start_url": "/master.html",
-  "scope": "/",
+  "start_url": "/master.html?app=master",
+  "scope": "/master.html",
   "display": "standalone",
   "background_color": "#14263e",
   "theme_color": "#14263e",
