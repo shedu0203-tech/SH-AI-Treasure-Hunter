@@ -148,6 +148,29 @@ http.createServer(async (req, res) => {
   try {
     const u = new URL(req.url, 'http://localhost');
 
+    if(u.pathname.startsWith('/api/project-x/')){
+      if(req.method!=='POST')return send(res,405,{error:'POST만 허용'});
+      const b=await read(req), op=u.pathname.split('/').pop();
+      if(String(b.code||'').toUpperCase()!==project.code)return send(res,404,{error:'행사 코드가 일치하지 않습니다'});
+      if(op==='join'){
+        if(project.status!=='waiting')return send(res,409,{error:'대기 중인 행사에서만 등록 가능합니다'});
+        const id=String(b.id||''), name=String(b.name||'').trim().slice(0,40);
+        if(!/^\d{1,3}$/.test(id)||Number(id)<1||Number(id)>project.limit||!name)return send(res,400,{error:'번호와 이름을 확인하세요'});
+        if(project.players[id])return send(res,409,{error:'이미 등록된 번호입니다'});
+        const player={id,name,token:crypto.randomBytes(24).toString('hex'),done:[],mapped:false,level:null};
+        saveProject({...project,players:{...project.players,[id]:player}});
+        return send(res,200,{token:player.token,status:project.status,mode:project.mode});
+      }
+      const player=Object.values(project.players).find(p=>p.token===b.token);
+      if(!player)return send(res,401,{error:'참가 인증 오류'});
+      if(op==='progress'){
+        if(project.status!=='running')return send(res,409,{error:'게임 진행 중에만 기록할 수 있습니다'});
+        if(!Array.isArray(b.done)||b.done.length>10||!b.done.every((v,i)=>v===i)||b.done.length<player.done.length||![0,1,2].includes(b.level))return send(res,400,{error:'진행 기록 오류'});
+        const updated={...player,done:b.done,mapped:!!b.mapped,level:b.level,updated:Date.now()};
+        saveProject({...project,players:{...project.players,[player.id]:updated}});
+      }else if(op!=='state')return send(res,404,{error:'없는 API'});
+      return send(res,200,{status:project.status,mode:project.mode});
+    }
     if(u.pathname.startsWith('/api/admin/project-x/')){
       if(!auth(req)) return send(res,401,{error:'관리자 인증이 필요합니다'});
       const op=u.pathname.split('/').pop();
