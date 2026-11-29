@@ -542,6 +542,7 @@ if (![
 function get(v){if(!handlers.has(v.id))handlers.set(v.id,makeVenue(v));return handlers.get(v.id)}
 async function route(req,res){try{
 const u=new URL(req.url,'http://localhost');
+if (['/master-manifest.json','/master-icon-192.png','/master-icon-512.png'].includes(u.pathname)) { const f=u.pathname.slice(1); res.writeHead(200,{'Content-Type':f.endsWith('.json')?'application/manifest+json':'image/png'}); return res.end(fs.readFileSync(path.join(root,f))); }
 if(u.pathname==='/master.html'){res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'});return res.end(fs.readFileSync(path.join(root,'master.html')))}
 if(u.pathname==='/api/master/venues'){
 if(!master(req))return send(res,401,{error:'통합 관리자 인증 필요'});
