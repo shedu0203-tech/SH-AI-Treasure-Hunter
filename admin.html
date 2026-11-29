@@ -72,7 +72,7 @@ main{width:100%;min-width:0}#hub{width:100%;min-width:0}.program{min-width:0;gap
 <p class="small">대형 스크린 · 기관 관리 · 운영 통계: 추후 연동 예정</p>
 <div class="hubactions"><button onclick="logout()">로그아웃</button></div><div class="hubfooter">SH EDU COMPANY</div>
 </section>
-<div id="project" class="hidden"><section><div class="backnav"><h2>🎮 PROJECT X 관리</h2><button class="gray" onclick="showHub()">← 프로그램 선택</button></div><p id="pxStatus" role="status">서버 연결 중</p><p>행사 접속코드: <strong id="pxCode">—</strong></p><p id="pxCount"></p><p class="small">참가자 진행 현황은 자동 갱신됩니다. 대형 스크린에서 게임 상태를 확인할 수 있습니다.</p></section><section><h2>행사 설정</h2><label>운영 방식 <select id="pxMode"><option value="team">팀 대항전</option><option value="solo">개인전</option></select></label><p><label>최대 접속 단위 수 <input id="pxLimit" type="number" min="1" max="200" value="40"></label></p><button onclick="pxAction('settings',{mode:$('pxMode').value,limit:Number($('pxLimit').value)})">설정 저장</button></section><section><h2>게임 제어</h2><div class="controls"><button id="pxStart" class="green" onclick="pxControl('running')">시작 / 재개</button><button id="pxPause" class="gray" onclick="pxControl('paused')">일시정지</button><button id="pxEnd" class="danger" onclick="pxControl('ended')">종료</button></div><button id="pxNew" onclick="if(confirm('기존 프로젝트 X 기록을 삭제하고 새 행사를 만드시겠습니까?'))pxAction('new',{confirm:'새 행사'})">새 행사 만들기</button></section><section><h2>실시간 진행 현황</h2><div id="pxPlayers">등록 대기 중</div><h2>대형 스크린</h2><button class="green" onclick="window.open('/live.html','_blank')">실시간 중계 관제센터 열기</button></section></div>
+<div id="project" class="hidden"><section><div class="backnav"><h2>🎮 PROJECT X 관리</h2><button class="gray" onclick="showHub()">← 프로그램 선택</button></div><p id="pxStatus" role="status">서버 연결 중</p><p>행사 접속코드: <strong id="pxCode">—</strong></p><p id="pxCount"></p><p class="small">참가자 진행 현황은 자동 갱신됩니다. 대형 스크린에서 게임 상태를 확인할 수 있습니다.</p></section><section><h2>행사 설정</h2><label>운영 방식 <select id="pxMode"><option value="team">팀 대항전</option><option value="solo">개인전</option></select></label><p><label>최대 접속 단위 수 <input id="pxLimit" type="number" min="1" max="200" value="40"></label></p><button onclick="pxAction('settings',{mode:$('pxMode').value,limit:Number($('pxLimit').value)})">설정 저장</button></section><section><h2>게임 제어</h2><div class="controls"><button id="pxStart" class="green" onclick="pxControl('running')">시작 / 재개</button><button id="pxPause" class="gray" onclick="pxControl('paused')">일시정지</button><button id="pxEnd" class="danger" onclick="pxControl('ended')">종료</button></div><button id="pxNew" onclick="if(confirm('기존 프로젝트 X 기록을 삭제하고 새 행사를 만드시겠습니까?'))pxAction('new',{confirm:'새 행사'})">새 행사 만들기</button></section><section><h2>실시간 진행 현황</h2><div id="pxPlayers">등록 대기 중</div><h2>대형 스크린</h2><button class="green" onclick="window.open('/live.html?venue='+encodeURIComponent(new URLSearchParams(location.search).get('venue')||''),'_blank')">실시간 중계 관제센터 열기</button></section></div>
 <div id="dashboard" class="hidden">
 <section class="backnav"><h2>🧭 트레저헌터 관리</h2><button class="gray" onclick="showHub()">← 프로그램 선택</button></section>
 <section>
@@ -166,10 +166,10 @@ main{width:100%;min-width:0}#hub{width:100%;min-width:0}.program{min-width:0;gap
 </div>
 </main>
 
-<script>
+<script>(()=>{let v=new URLSearchParams(location.search).get('venue');if(!v){v=prompt('수련원 접속 코드 입력')||'';if(v){const u=new URL(location.href);u.searchParams.set('venue',v.trim());location.replace(u);}}const f=window.fetch.bind(window);window.fetch=(url,opt={})=>{if(typeof url==='string'&&url.startsWith('/api/')){const headers=new Headers(opt.headers||{});headers.set('x-venue',v||'');return f(url,{...opt,headers});}return f(url,opt);};})();</script><script>
 const $=id=>document.getElementById(id);
 let data=null;
-let pin=sessionStorage.getItem('sh_admin_pin')||'';
+let pin=sessionStorage.getItem(('sh_admin_pin'+(new URLSearchParams(location.search).get('venue')||'')+':'))||'';
 let loading=false;
 let activeProgram='hub';
 function showHub(){ $('project').classList.add('hidden'); activeProgram='hub';$('dashboard').classList.add('hidden');$('hub').classList.remove('hidden');window.scrollTo(0,0);}
@@ -210,7 +210,7 @@ async function login(){
  if(!pin){message('관리자 PIN을 입력하세요.',true);return}
  try{
   await load();
-  sessionStorage.setItem('sh_admin_pin',pin);
+  sessionStorage.setItem(('sh_admin_pin'+(new URLSearchParams(location.search).get('venue')||'')+':'),pin);
  }catch(e){
   message(e.message,true);
  }
@@ -218,7 +218,7 @@ async function login(){
 
 function logout(){
  pin='';
- sessionStorage.removeItem('sh_admin_pin');
+ sessionStorage.removeItem(('sh_admin_pin'+(new URLSearchParams(location.search).get('venue')||'')+':'));
  data=null;
  activeProgram='hub';
  $('project').classList.add('hidden');
