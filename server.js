@@ -172,10 +172,6 @@ const summary = () => Array.from({length: MAX_TEAMS}, (_, i) => {
   };
 });
 
-const homeAttempts = new Map();
-const homeSecret = crypto.randomBytes(32);
-function homeCookie(){return crypto.createHmac('sha256',homeSecret).update('home-access').digest('hex');}
-
 const projectFile = path.join(path.dirname(FILE), 'project-x-data.json');
 const newProject = () => ({mode:'team', status:'waiting', code:crypto.randomBytes(4).toString('hex').toUpperCase(), limit:40, players:{}});
 let project = newProject();
@@ -242,19 +238,6 @@ return {initialize:async()=>{if(!fs.existsSync(FILE))await save();if(!fs.existsS
         next=newProject(); liveFrames.clear();
       }else return send(res,404,{error:'없는 API'});
       await saveProject(next); return send(res,200,projectState());
-    }
-    if (u.pathname === '/api/home/login' && req.method === 'POST') {
-      const pin = process.env.HOME_PIN;
-      if (!pin) return send(res,503,{error:'HOME_PIN 미설정'});
-      const ip = req.socket.remoteAddress || 'unknown', now=Date.now();
-      if(homeAttempts.size>10000) for(const [k,v] of homeAttempts) if(now-v.start>600000)homeAttempts.delete(k);
-      let a=homeAttempts.get(ip); if(!a||now-a.start>600000)a={start:now,count:0};
-      if(a.count>=10)return send(res,429,{error:'잠시 후 다시 시도하세요'});
-      const b=await read(req), x=Buffer.from(String(b.pin||'')), y=Buffer.from(pin);
-      if(x.length!==y.length||!crypto.timingSafeEqual(x,y)){a.count++;homeAttempts.set(ip,a);return send(res,401,{error:'비밀번호 오류'});}
-      homeAttempts.delete(ip);
-      res.setHeader('Set-Cookie','home_access='+homeCookie()+'; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=28800');
-      return send(res,200,{ok:true});
     }
     if (u.pathname === '/student-icon-192.png' ||
     u.pathname === '/student-icon-512.png') {
@@ -535,10 +518,6 @@ if (![
       return send(res, 404, {error: '없음'});
     }
 
-    if(name==='home.html' && !(req.headers.cookie||'').split(';').some(c=>c.trim()==='home_access='+homeCookie())){
-      res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'});
-      return res.end(`<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>황금섬의 비밀</title><style>body{margin:0;background:radial-gradient(#24465a,#080e20);color:#ffe1a0;font:16px system-ui;display:grid;place-items:center;min-height:100dvh}form{width:min(80vw,340px);text-align:center}input,button{box-sizing:border-box;width:100%;padding:15px;margin:8px 0;border-radius:12px;font:inherit}button{background:#e5bc65;color:#172039;border:0;font-weight:bold}</style><form><h1>황금섬의 비밀</h1><p>탐험 접속 비밀번호</p><input type="password" required aria-label="비밀번호"><button>탐험 입장</button><p id="msg"></p></form><script>document.querySelector('form').onsubmit=async e=>{e.preventDefault();try{let r=await fetch('/api/home/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pin:document.querySelector('input').value})});if(r.ok)location.reload();else document.getElementById('msg').textContent=r.status===503?'서버 비밀번호 설정 필요':'비밀번호 오류 또는 접속 제한'}catch{document.getElementById('msg').textContent='연결 오류'}}</script></html>`);
-    }
     const file = path.join(root, name);
     fs.readFile(file, (err, data) => {
       if (err) return send(res, 404, {error: '파일 없음'});
@@ -572,7 +551,8 @@ for(const v of Object.values(venues))await get(v).initialize();
  return send(res,200,{venues:Object.values(venues).map(v=>({...v,active:active(v),...get(v).status()}))});}
 const id=String(req.headers['x-venue']||u.searchParams.get('venue')||'');
 const v=Object.hasOwn(venues,id)?venues[id]:null;
-if(u.pathname.startsWith('/api/')&&u.pathname!='/api/home/login'&&(!v||!active(v)))return send(res,403,{error:'수련원 코드 또는 계약 기간 확인'});
+if(u.pathname==='/home.html'&&(!v||!active(v)))return send(res,403,{error:'수련원 코드 또는 계약 기간 확인'});
+if(u.pathname.startsWith('/api/')&&(!v||!active(v)))return send(res,403,{error:'수련원 코드 또는 계약 기간 확인'});
 if(v){const h=get(v);if(u.pathname.startsWith('/api/'))await h.initialize();return h.handle(req,res);}
 return get({id:'public',pin:crypto.randomBytes(24).toString('hex')}).handle(req,res);
 }catch(e){return send(res,503,{error:'요청 처리 실패'})}}
