@@ -44,6 +44,8 @@ th{background:#edf3f9}
 
 header{background:linear-gradient(135deg,#101827,#24364d);padding:26px 15px}header h1{letter-spacing:4px;color:#edcc88;font-size:30px}header p{letter-spacing:1px;margin:8px 0;color:#c7d3e5}
 #hub{background:#101827;color:#f4f6fb;border-radius:20px;padding:20px;box-shadow:0 8px 24px #10182730}#hub h2{font-size:22px}#hub .small{color:#aab9cd}.program{display:flex;align-items:center;gap:14px;width:100%;text-align:left;padding:20px 14px;margin:12px 0;border:1px solid #b79a60;background:#202b3c;border-radius:15px;color:white}.program strong{display:block;font-size:17px;letter-spacing:.6px}.program small{display:block;color:#c2ccda;margin-top:6px}.program .symbol{font-size:30px}.program .arrow{margin-left:auto}.program.x{border-color:#648ad5}.program.arena{border-color:#aa6558}.program:disabled{opacity:.8;cursor:default}.hubfooter{text-align:center;color:#9baac0;font-size:12px;letter-spacing:2px;margin-top:24px}.backnav{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}.backnav h2{margin:0}.hubactions{display:flex;justify-content:flex-end}.hubactions button{background:#35445a}
+
+main{width:100%;min-width:0}#hub{width:100%;min-width:0}.program{min-width:0;gap:10px}.program>span:nth-child(2){min-width:0;overflow-wrap:anywhere}.program .symbol,.program .arrow{flex-shrink:0}.program strong{font-size:clamp(13px,4vw,17px)}#project select,#project input{max-width:100%;padding:10px;border:1px solid #ccd5e0;border-radius:8px}#project .controls{display:flex;flex-wrap:wrap;gap:4px}body{overflow-x:hidden}
 </style>
 </head>
 <body>
@@ -65,11 +67,12 @@ header{background:linear-gradient(135deg,#101827,#24364d);padding:26px 15px}head
 <section id="hub" class="hidden">
 <h2>프로그램 선택</h2><p class="small">운영할 프로그램을 선택하세요.</p>
 <button class="program" onclick="showField()"><span class="symbol">🧭</span><span><strong>TREASURE HUNTER</strong><small>트레저헌터 · 야외 탐험 관리</small></span><span class="arrow">›</span></button>
-<button class="program x" disabled><span class="symbol">🎮</span><span><strong>PROJECT X</strong><small>프로젝트 X · 실내 탐험 · 연동 준비 중</small></span><span class="arrow">🔒</span></button>
+<button class="program x" onclick="showProject()"><span class="symbol">🎮</span><span><strong>PROJECT X</strong><small>프로젝트 X · 실내 탐험 관리</small></span><span class="arrow">›</span></button>
 <button class="program arena" disabled><span class="symbol">🏆</span><span><strong>BATTLE ARENA</strong><small>배틀아레나 (가칭) · 개발 예정</small></span><span class="arrow">🔒</span></button>
 <p class="small">대형 스크린 · 기관 관리 · 운영 통계: 추후 연동 예정</p>
 <div class="hubactions"><button onclick="logout()">로그아웃</button></div><div class="hubfooter">SH EDU COMPANY</div>
 </section>
+<div id="project" class="hidden"><section><div class="backnav"><h2>🎮 PROJECT X 관리</h2><button class="gray" onclick="showHub()">← 프로그램 선택</button></div><p id="pxStatus" role="status">서버 연결 중</p><p>행사 접속코드: <strong id="pxCode">—</strong></p><p id="pxCount"></p><p class="small">현재는 관리자 설정 단계입니다. 참가자 앱 및 스크린은 아직 연결되지 않았습니다.</p></section><section><h2>행사 설정</h2><label>운영 방식 <select id="pxMode"><option value="team">팀 대항전</option><option value="solo">개인전</option></select></label><p><label>최대 접속 단위 수 <input id="pxLimit" type="number" min="1" max="200" value="40"></label></p><button onclick="pxAction('settings',{mode:$('pxMode').value,limit:Number($('pxLimit').value)})">설정 저장</button></section><section><h2>게임 제어</h2><div class="controls"><button id="pxStart" class="green" onclick="pxControl('running')">시작 / 재개</button><button id="pxPause" class="gray" onclick="pxControl('paused')">일시정지</button><button id="pxEnd" class="danger" onclick="pxControl('ended')">종료</button></div><button id="pxNew" onclick="if(confirm('기존 프로젝트 X 기록을 삭제하고 새 행사를 만드시겠습니까?'))pxAction('new',{confirm:'새 행사'})">새 행사 만들기</button></section><section><h2>실시간 진행 현황</h2><p>참가자 연동 준비 중</p><h2>대형 스크린</h2><button disabled>스크린 연결 준비 중</button></section></div>
 <div id="dashboard" class="hidden">
 <section class="backnav"><h2>🧭 트레저헌터 관리</h2><button class="gray" onclick="showHub()">← 프로그램 선택</button></section>
 <section>
@@ -169,8 +172,8 @@ let data=null;
 let pin=sessionStorage.getItem('sh_admin_pin')||'';
 let loading=false;
 let activeProgram='hub';
-function showHub(){activeProgram='hub';$('dashboard').classList.add('hidden');$('hub').classList.remove('hidden');window.scrollTo(0,0);}
-function showField(){if(!data)return;activeProgram='field';$('hub').classList.add('hidden');$('dashboard').classList.remove('hidden');window.scrollTo(0,0);load().catch(()=>{});}
+function showHub(){ $('project').classList.add('hidden'); activeProgram='hub';$('dashboard').classList.add('hidden');$('hub').classList.remove('hidden');window.scrollTo(0,0);}
+function showField(){if(!data)return;$('project').classList.add('hidden');activeProgram='field';$('hub').classList.add('hidden');$('dashboard').classList.remove('hidden');window.scrollTo(0,0);load().catch(()=>{});}
 
 
 function esc(v){
@@ -218,6 +221,7 @@ function logout(){
  sessionStorage.removeItem('sh_admin_pin');
  data=null;
  activeProgram='hub';
+ $('project').classList.add('hidden');
  $('hub').classList.add('hidden');
  $('dashboard').classList.add('hidden');
  $('login').classList.remove('hidden');
@@ -232,8 +236,8 @@ async function load(){
   const result=await api('state');
   data=result;
   $('login').classList.add('hidden');
-  $('dashboard').classList.remove('hidden');
   render();
+  if(activeProgram==='field'){$('dashboard').classList.remove('hidden');}else if(activeProgram==='hub'){showHub();}
  }catch(e){
   if(!data){
    $('dashboard').classList.add('hidden');
@@ -472,6 +476,12 @@ function exportCSV(){
  a.remove();
  URL.revokeObjectURL(url);
 }
+
+
+function showProject(){if(!data)return;activeProgram='project';$('hub').classList.add('hidden');$('dashboard').classList.add('hidden');$('project').classList.remove('hidden');window.scrollTo(0,0);pxAction('state');}
+let pxBusy=false;
+async function pxAction(op,body){if(pxBusy)return;pxBusy=true;try{const p=await api('project-x/'+op,body);if(activeProgram!=='project')return;$('pxStatus').textContent=({waiting:'대기 중',running:'진행 중',paused:'일시정지',ended:'종료'})[p.status];$('pxCode').textContent=p.code;$('pxCount').textContent='등록 '+p.players.length+' / '+p.limit;$('pxMode').value=p.mode;$('pxLimit').value=p.limit;$('pxStart').disabled=!['waiting','paused'].includes(p.status);$('pxPause').disabled=p.status!=='running';$('pxEnd').disabled=!['running','paused'].includes(p.status);$('pxNew').disabled=['running','paused'].includes(p.status);}catch(e){$('pxStatus').textContent=e.message;}finally{pxBusy=false;}}
+function pxControl(status){if(status==='ended'&&!confirm('프로젝트 X 행사를 종료하시겠습니까?'))return;pxAction('control',{status});}
 
 if(pin){
  $('pin').value=pin;
