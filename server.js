@@ -132,9 +132,43 @@ const summary = () => Array.from({length: MAX_TEAMS}, (_, i) => {
 const homeAttempts = new Map();
 const homeSecret = crypto.randomBytes(32);
 function homeCookie(){return crypto.createHmac('sha256',homeSecret).update('home-access').digest('hex');}
+
+const projectFile = process.env.PROJECT_DATA_FILE || path.join(path.dirname(FILE), 'project-x-data.json');
+const newProject = () => ({mode:'team', status:'waiting', code:crypto.randomBytes(4).toString('hex').toUpperCase(), limit:40, players:{}});
+let project = newProject();
+try { project = {...project,...JSON.parse(fs.readFileSync(projectFile,'utf8'))}; } catch {}
+function saveProject(next){
+  fs.mkdirSync(path.dirname(projectFile),{recursive:true});
+  fs.writeFileSync(projectFile+'.tmp',JSON.stringify(next));
+  fs.renameSync(projectFile+'.tmp',projectFile); project=next;
+}
+function projectState(){return {...project,players:Object.values(project.players).map(({token,...p})=>p)};}
+
 http.createServer(async (req, res) => {
   try {
     const u = new URL(req.url, 'http://localhost');
+
+    if(u.pathname.startsWith('/api/admin/project-x/')){
+      if(!auth(req)) return send(res,401,{error:'관리자 인증이 필요합니다'});
+      const op=u.pathname.split('/').pop();
+      if(op==='state' && req.method==='GET') return send(res,200,projectState());
+      if(req.method!=='POST') return send(res,405,{error:'POST만 허용'});
+      const b=await read(req); let next={...project};
+      if(op==='settings'){
+        if(project.status!=='waiting' || Object.keys(project.players).length) return send(res,409,{error:'새 행사에서만 설정할 수 있습니다'});
+        if(!['team','solo'].includes(b.mode)||!Number.isInteger(b.limit)||b.limit<1||b.limit>200) return send(res,400,{error:'운영 설정 오류'});
+        next.mode=b.mode; next.limit=b.limit;
+      }else if(op==='control'){
+        const allowed={waiting:['running'],running:['paused','ended'],paused:['running','ended'],ended:[]};
+        if(!allowed[project.status]?.includes(b.status))return send(res,409,{error:'현재 상태에서 변경할 수 없습니다'});
+        next.status=b.status;
+      }else if(op==='new'){
+        if(b.confirm!=='새 행사')return send(res,400,{error:'확인 문구 오류'});
+        if(['running','paused'].includes(project.status))return send(res,409,{error:'먼저 행사를 종료하세요'});
+        next=newProject();
+      }else return send(res,404,{error:'없는 API'});
+      saveProject(next); return send(res,200,projectState());
+    }
     if (u.pathname === '/api/home/login' && req.method === 'POST') {
       const pin = process.env.HOME_PIN;
       if (!pin) return send(res,503,{error:'HOME_PIN 미설정'});
