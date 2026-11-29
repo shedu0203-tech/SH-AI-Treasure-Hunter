@@ -540,6 +540,7 @@ if (![
   }
 }}}
 function get(v){if(!handlers.has(v.id))handlers.set(v.id,makeVenue(v));return handlers.get(v.id)}
+const licenseAttempts=new Map();
 async function route(req,res){try{
 const u=new URL(req.url,'http://localhost');
 if (['/master-manifest.json','/master-icon-192.png','/master-icon-512.png'].includes(u.pathname)) { const f=u.pathname.slice(1); res.writeHead(200,{'Content-Type':f.endsWith('.json')?'application/manifest+json':'image/png'}); return res.end(fs.readFileSync(path.join(root,f))); }
@@ -547,12 +548,18 @@ if(u.pathname==='/master'){res.writeHead(302,{'Location':'/master/'+u.search,'Ca
 if(u.pathname==='/master.html'||u.pathname==='/master/'){res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'});return res.end(fs.readFileSync(path.join(root,'master.html')))}
 if(u.pathname==='/api/master/venues'){
 if(!master(req))return send(res,401,{error:'통합 관리자 인증 필요'});
-if(req.method==='POST'){const b=await read(req);const validDate=x=>typeof x==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x)&&!isNaN(Date.parse(x))&&new Date(x).toISOString().slice(0,10)===x;if(!validDate(b.start)||!validDate(b.end)||b.start>b.end||!String(b.name||'').trim())return send(res,400,{error:'기관명 및 계약 기간 확인'});const id=b.id||crypto.randomBytes(6).toString('hex');if(b.id&&!Object.hasOwn(venues,id))return send(res,404,{error:'기관 없음'});const old=venues[id];const v={id,name:String(b.name).slice(0,80),start:b.start,end:b.end,enabled:b.enabled!==false,pin:old?.pin||crypto.randomBytes(8).toString('hex')};const previous=venues;venues={...venues,[id]:v};try{await persist();}catch(e){venues=previous;throw e;}}
+if(req.method==='POST'){const b=await read(req);const validDate=x=>typeof x==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x)&&!isNaN(Date.parse(x))&&new Date(x).toISOString().slice(0,10)===x;if(!validDate(b.start)||!validDate(b.end)||b.start>b.end||!String(b.name||'').trim())return send(res,400,{error:'기관명 및 계약 기간 확인'});const id=b.id||crypto.randomBytes(6).toString('hex');if(b.id&&!Object.hasOwn(venues,id))return send(res,404,{error:'기관 없음'});const old=venues[id];const programs=Array.isArray(b.programs)?[...new Set(b.programs.filter(x=>['field','project'].includes(x)))]:old?.programs||['field','project'];const v={id,name:String(b.name).slice(0,80),start:b.start,end:b.end,enabled:b.enabled!==false,programs,pin:old?.pin||crypto.randomBytes(8).toString('hex')};const previous=venues;venues={...venues,[id]:v};try{await persist();}catch(e){venues=previous;throw e;}}
 else if(req.method!=='GET')return send(res,405,{error:'GET/POST'});
 for(const v of Object.values(venues))await get(v).initialize();
- return send(res,200,{venues:Object.values(venues).map(v=>({...v,active:active(v),...get(v).status()}))});}
+ return send(res,200,{venues:Object.values(venues).map(v=>({...v,programs:v.programs||['field','project'],active:active(v),...get(v).status()}))});}
 const id=String(req.headers['x-venue']||u.searchParams.get('venue')||'');
 const v=Object.hasOwn(venues,id)?venues[id]:null;
+if(u.pathname==='/api/license'){
+ if(req.method!=='POST')return send(res,405,{error:'POST만 허용'});
+ const key=req.socket.remoteAddress+':'+id;const now=Date.now();if(licenseAttempts.size>10000)for(const [k,a] of licenseAttempts)if(a.until<now)licenseAttempts.delete(k);let a=licenseAttempts.get(key);if(!a||a.until<now){a={n:0,until:now+60000};licenseAttempts.set(key,a)}if(++a.n>10)return send(res,429,{error:'잠시 후 다시 시도하세요'});const b=await read(req); if(!v||!active(v)||!equal(b.pin,v.pin))return send(res,403,{error:'기관 인증 또는 계약 상태를 확인하세요'});
+ return send(res,200,{name:v.name,start:v.start,end:v.end,programs:v.programs||['field','project']});
+}
+if(v){const programs=v.programs||['field','project'];const project=u.pathname.startsWith('/api/project-x/')||u.pathname.startsWith('/api/admin/project-x/')||['/home.html','/live.html'].includes(u.pathname);const field=u.pathname.startsWith('/api/')&&!project||['/index.html','/student/','/'].includes(u.pathname);if((project&&!programs.includes('project'))||(field&&!programs.includes('field')))return send(res,403,{error:'계약 프로그램 이용 권한 없음'});}
 if(u.pathname==='/home.html'&&(!v||!active(v)))return send(res,403,{error:'수련원 코드 또는 계약 기간 확인'});
 if(u.pathname.startsWith('/api/')&&(!v||!active(v)))return send(res,403,{error:'수련원 코드 또는 계약 기간 확인'});
 if(v){const h=get(v);if(u.pathname.startsWith('/api/'))await h.initialize();return h.handle(req,res);}
