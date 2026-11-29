@@ -4,7 +4,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>SH AI 트레저헌터 관리자</title>
+<title>SH AI 통합 관리자</title>
    <link rel="manifest" href="/admin-manifest.json?v=2">
    <link rel="icon" type="image/png" href="/file_000000008074821191bedefe1bb6bb49.png">
 <link rel="apple-touch-icon" href="/file_000000008074821191bedefe1bb6bb49.png">
@@ -41,12 +41,15 @@ th{background:#edf3f9}
 .pill{display:inline-block;border-radius:15px;padding:4px 8px;background:#e9eff7}
 .progress{height:9px;background:#e2e8f0;border-radius:9px;min-width:100px;overflow:hidden}
 .bar{height:100%;background:#23a77a}
+
+header{background:linear-gradient(135deg,#101827,#24364d);padding:26px 15px}header h1{letter-spacing:4px;color:#edcc88;font-size:30px}header p{letter-spacing:1px;margin:8px 0;color:#c7d3e5}
+#hub{background:#101827;color:#f4f6fb;border-radius:20px;padding:20px;box-shadow:0 8px 24px #10182730}#hub h2{font-size:22px}#hub .small{color:#aab9cd}.program{display:flex;align-items:center;gap:14px;width:100%;text-align:left;padding:20px 14px;margin:12px 0;border:1px solid #b79a60;background:#202b3c;border-radius:15px;color:white}.program strong{display:block;font-size:17px;letter-spacing:.6px}.program small{display:block;color:#c2ccda;margin-top:6px}.program .symbol{font-size:30px}.program .arrow{margin-left:auto}.program.x{border-color:#648ad5}.program.arena{border-color:#aa6558}.program:disabled{opacity:.8;cursor:default}.hubfooter{text-align:center;color:#9baac0;font-size:12px;letter-spacing:2px;margin-top:24px}.backnav{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}.backnav h2{margin:0}.hubactions{display:flex;justify-content:flex-end}.hubactions button{background:#35445a}
 </style>
 </head>
 <body>
 <header>
-<h1>🗝️ SH AI 트레저헌터</h1>
-<p>지도자 전용 · 10개 미션 / 40개 팀 관리</p>
+<h1>SH AI</h1>
+<p>ADMIN CONTROL SYSTEM</p><p>디지털 체험교육 통합 관리 시스템</p>
 </header>
 <main>
 
@@ -59,7 +62,16 @@ th{background:#edf3f9}
 <button class="full" onclick="login()">관리자 화면 열기</button>
 </section>
 
+<section id="hub" class="hidden">
+<h2>프로그램 선택</h2><p class="small">운영할 프로그램을 선택하세요.</p>
+<button class="program" onclick="showField()"><span class="symbol">🧭</span><span><strong>TREASURE HUNTER</strong><small>트레저헌터 · 야외 탐험 관리</small></span><span class="arrow">›</span></button>
+<button class="program x" disabled><span class="symbol">🎮</span><span><strong>PROJECT X</strong><small>프로젝트 X · 실내 탐험 · 연동 준비 중</small></span><span class="arrow">🔒</span></button>
+<button class="program arena" disabled><span class="symbol">🏆</span><span><strong>BATTLE ARENA</strong><small>배틀아레나 (가칭) · 개발 예정</small></span><span class="arrow">🔒</span></button>
+<p class="small">대형 스크린 · 기관 관리 · 운영 통계: 추후 연동 예정</p>
+<div class="hubactions"><button onclick="logout()">로그아웃</button></div><div class="hubfooter">SH EDU COMPANY</div>
+</section>
 <div id="dashboard" class="hidden">
+<section class="backnav"><h2>🧭 트레저헌터 관리</h2><button class="gray" onclick="showHub()">← 프로그램 선택</button></section>
 <section>
 <h2>📊 운영 현황</h2>
 <p id="summary"></p>
@@ -156,6 +168,10 @@ const $=id=>document.getElementById(id);
 let data=null;
 let pin=sessionStorage.getItem('sh_admin_pin')||'';
 let loading=false;
+let activeProgram='hub';
+function showHub(){activeProgram='hub';$('dashboard').classList.add('hidden');$('hub').classList.remove('hidden');window.scrollTo(0,0);}
+function showField(){if(!data)return;activeProgram='field';$('hub').classList.add('hidden');$('dashboard').classList.remove('hidden');window.scrollTo(0,0);load().catch(()=>{});}
+
 
 function esc(v){
  return String(v??'').replace(/[&<>"']/g,c=>({
@@ -201,6 +217,8 @@ function logout(){
  pin='';
  sessionStorage.removeItem('sh_admin_pin');
  data=null;
+ activeProgram='hub';
+ $('hub').classList.add('hidden');
  $('dashboard').classList.add('hidden');
  $('login').classList.remove('hidden');
  $('pin').value='';
@@ -461,7 +479,7 @@ if(pin){
 }
 
 setInterval(() => {
-  if (pin && data && !document.activeElement?.closest('#gpsFields, #places, #eventOpen, #testMode, #confirmation')) {
+  if (pin && data && activeProgram==='field' && !document.activeElement?.closest('#gpsFields, #places, #eventOpen, #testMode, #confirmation')) {
     load().catch(() => {});
   }
 }, 10000);
