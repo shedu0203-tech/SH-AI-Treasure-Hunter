@@ -142,6 +142,7 @@ function saveProject(next){
   fs.writeFileSync(projectFile+'.tmp',JSON.stringify(next));
   fs.renameSync(projectFile+'.tmp',projectFile); project=next;
 }
+const liveFrames=new Map();
 function projectState(){return {...project,players:Object.values(project.players).map(({token,...p})=>p)};}
 
 http.createServer(async (req, res) => {
@@ -163,6 +164,15 @@ http.createServer(async (req, res) => {
       }
       const player=Object.values(project.players).find(p=>p.token===b.token);
       if(!player)return send(res,401,{error:'참가 인증 오류'});
+      if(op==='live'){
+        if(project.status!=='running')return send(res,409,{error:'중계 중지'});
+        const f=b.frame||{}, key=player.token, old=liveFrames.get(key), now=Date.now();
+        if(old&&now-old.at<400)return send(res,200,{ok:true});
+        const screen=['setup','hub','play','intro'].includes(f.screen)?f.screen:'intro';
+        const cells=Array.isArray(f.cells)?f.cells.slice(0,100).map(v=>String(v).slice(0,12)):[];
+        liveFrames.set(key,{screen,mission:Number.isInteger(f.mission)?Math.max(-1,Math.min(9,f.mission)):-1,kind:['board','cave','other'].includes(f.kind)?f.kind:'other',cols:Math.max(1,Math.min(10,Number(f.cols)||4)),cells,at:now});
+        return send(res,200,{ok:true});
+      }
       if(op==='progress'){
         if(project.status!=='running')return send(res,409,{error:'게임 진행 중에만 기록할 수 있습니다'});
         if(!Array.isArray(b.done)||b.done.length>10||!b.done.every((v,i)=>v===i)||b.done.length<player.done.length||![0,1,2].includes(b.level))return send(res,400,{error:'진행 기록 오류'});
@@ -174,7 +184,8 @@ http.createServer(async (req, res) => {
     if(u.pathname.startsWith('/api/admin/project-x/')){
       if(!auth(req)) return send(res,401,{error:'관리자 인증이 필요합니다'});
       const op=u.pathname.split('/').pop();
-      if(op==='state' && req.method==='GET') return send(res,200,projectState());
+      if(op==='live' && req.method==='GET') return send(res,200,{status:project.status,players:Object.values(project.players).map(p=>({id:p.id,done:p.done,level:p.level,frame:liveFrames.get(p.token)||null}))});
+       if(op==='state' && req.method==='GET') return send(res,200,projectState());
       if(req.method!=='POST') return send(res,405,{error:'POST만 허용'});
       const b=await read(req); let next={...project};
       if(op==='settings'){
@@ -188,7 +199,7 @@ http.createServer(async (req, res) => {
       }else if(op==='new'){
         if(b.confirm!=='새 행사')return send(res,400,{error:'확인 문구 오류'});
         if(['running','paused'].includes(project.status))return send(res,409,{error:'먼저 행사를 종료하세요'});
-        next=newProject();
+        next=newProject(); liveFrames.clear();
       }else return send(res,404,{error:'없는 API'});
       saveProject(next); return send(res,200,projectState());
     }
@@ -473,6 +484,7 @@ if (![
   'sh_idle.glb',
   'manifest.json',
   'home.html',
+   'live.html',
     'cave-test.html',
   '✨ NEW MISSION_ 팀워크 암호 도전.png',
   'file_0000000066c4820993aec93e7bd3b30c.png',
