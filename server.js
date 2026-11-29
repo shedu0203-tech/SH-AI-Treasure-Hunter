@@ -15,12 +15,40 @@ const missions = JSON.parse(fs.readFileSync(path.join(root, 'missions.json'), 'u
 const COUNT = missions.length;
 const MAX_TEAMS = 40;
 
+const send = (res, status, obj) => {
+  res.writeHead(status, {
+    'Content-Type': 'application/json; charset=utf-8',
+    'Cache-Control': 'no-store'
+  });
+  res.end(JSON.stringify(obj));
+};
+
+const read = async req => {
+  let s = '';
+  for await (const c of req) {
+    s += c;
+    if (s.length > 20000) throw Error('요청이 너무 큽니다');
+  }
+  return s ? JSON.parse(s) : {};
+};
+
+const registryFile=path.join(path.dirname(FILE),'venues.json');
+let venues={};try{venues=JSON.parse(fs.readFileSync(registryFile,'utf8'))}catch{}
+const handlers=new Map();
+const equal=(a,b)=>{a=Buffer.from(String(a||''));b=Buffer.from(String(b||''));return b.length>0&&a.length===b.length&&crypto.timingSafeEqual(a,b)};
+const master=req=>equal(req.headers['x-admin-pin'],process.env.ADMIN_PIN);
+const today=()=>new Date(Date.now()+9*3600000).toISOString().slice(0,10);
+const active=v=>v.enabled&&v.start<=today()&&today()<=v.end;
+function persist(){fs.mkdirSync(path.dirname(registryFile),{recursive:true});fs.writeFileSync(registryFile+'.tmp',JSON.stringify(venues));fs.renameSync(registryFile+'.tmp',registryFile)}
+function makeVenue(v){
+const FILE=path.join(path.dirname(registryFile),'venues',v.id,'field.json');
+const auth=req=>master(req)||equal(req.headers['x-admin-pin'],v.pin);
 let db = {
   teams: {},
   places: missions.map(m => m.place),
 
 
-open: true,
+open: false,
 gps: Array.from({length: COUNT}, () => null),
 testMode: false
 
@@ -55,31 +83,6 @@ const save = () => {
   const temp = FILE + '.tmp';
   fs.writeFileSync(temp, JSON.stringify(db));
   fs.renameSync(temp, FILE);
-};
-
-const send = (res, status, obj) => {
-  res.writeHead(status, {
-    'Content-Type': 'application/json; charset=utf-8',
-    'Cache-Control': 'no-store'
-  });
-  res.end(JSON.stringify(obj));
-};
-
-const read = async req => {
-  let s = '';
-  for await (const c of req) {
-    s += c;
-    if (s.length > 20000) throw Error('요청이 너무 큽니다');
-  }
-  return s ? JSON.parse(s) : {};
-};
-
-const auth = req => {
-  const pin = process.env.ADMIN_PIN;
-  if (!pin) return false;
-  const a = Buffer.from(String(req.headers['x-admin-pin'] || ''));
-  const b = Buffer.from(pin);
-  return a.length === b.length && crypto.timingSafeEqual(a, b);
 };
 
 const validId = id => Number.isInteger(Number(id)) &&
@@ -133,7 +136,7 @@ const homeAttempts = new Map();
 const homeSecret = crypto.randomBytes(32);
 function homeCookie(){return crypto.createHmac('sha256',homeSecret).update('home-access').digest('hex');}
 
-const projectFile = process.env.PROJECT_DATA_FILE || path.join(path.dirname(FILE), 'project-x-data.json');
+const projectFile = path.join(path.dirname(FILE), 'project-x-data.json');
 const newProject = () => ({mode:'team', status:'waiting', code:crypto.randomBytes(4).toString('hex').toUpperCase(), limit:40, players:{}});
 let project = newProject();
 try { project = {...project,...JSON.parse(fs.readFileSync(projectFile,'utf8'))}; } catch {}
@@ -145,7 +148,8 @@ function saveProject(next){
 const liveFrames=new Map();
 function projectState(){return {...project,players:Object.values(project.players).map(({token,...p})=>p)};}
 
-http.createServer(async (req, res) => {
+return {status:()=>({fieldOpen:db.open,teams:Object.keys(db.teams).length,projectStatus:project.status,players:Object.keys(project.players).length}),handle:async(req,res)=>{
+
   try {
     const u = new URL(req.url, 'http://localhost');
 
@@ -519,4 +523,19 @@ if (![
   } catch (e) {
     send(res, 400, {error: e.message || '서버 오류'});
   }
-}).listen(PORT, () => console.log('SH AI Treasure Hunter on ' + PORT));
+}}}
+function get(v){if(!handlers.has(v.id))handlers.set(v.id,makeVenue(v));return handlers.get(v.id)}
+http.createServer(async(req,res)=>{try{
+const u=new URL(req.url,'http://localhost');
+if(u.pathname==='/master.html'){res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'});return res.end(fs.readFileSync(path.join(root,'master.html')))}
+if(u.pathname==='/api/master/venues'){
+if(!master(req))return send(res,401,{error:'통합 관리자 인증 필요'});
+if(req.method==='POST'){const b=await read(req);const validDate=x=>typeof x==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x)&&!isNaN(Date.parse(x))&&new Date(x).toISOString().slice(0,10)===x;if(!validDate(b.start)||!validDate(b.end)||b.start>b.end||!String(b.name||'').trim())return send(res,400,{error:'기관명 및 계약 기간 확인'});const id=b.id||crypto.randomBytes(6).toString('hex');if(b.id&&!Object.hasOwn(venues,id))return send(res,404,{error:'기관 없음'});const old=venues[id];const v={id,name:String(b.name).slice(0,80),start:b.start,end:b.end,enabled:b.enabled!==false,pin:old?.pin||crypto.randomBytes(8).toString('hex')};if(old)Object.assign(old,v);else venues[id]=v;persist();}
+else if(req.method!=='GET')return send(res,405,{error:'GET/POST'});
+return send(res,200,{venues:Object.values(venues).map(v=>({...v,active:active(v),...get(v).status()}))});}
+const id=String(req.headers['x-venue']||u.searchParams.get('venue')||'');
+const v=Object.hasOwn(venues,id)?venues[id]:null;
+if(u.pathname.startsWith('/api/')&&u.pathname!='/api/home/login'&&(!v||!active(v)))return send(res,403,{error:'수련원 코드 또는 계약 기간 확인'});
+if(v)return get(v).handle(req,res);
+return get({id:'public',pin:crypto.randomBytes(24).toString('hex')}).handle(req,res);
+}catch(e){return send(res,400,{error:'요청 처리 실패'})}}).listen(PORT);
