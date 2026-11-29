@@ -68,12 +68,12 @@ main{width:100%;min-width:0}#hub{width:100%;min-width:0}.program{min-width:0;gap
 <h2>프로그램 선택</h2><p class="small">운영할 프로그램을 선택하세요.</p>
 <button class="program" onclick="showField()"><span class="symbol">🧭</span><span><strong>TREASURE HUNTER</strong><small>트레저헌터 · 야외 탐험 관리</small></span><span class="arrow">›</span></button>
 <button class="program x" onclick="showProject()"><span class="symbol">🎮</span><span><strong>PROJECT X</strong><small>프로젝트 X · 실내 탐험 관리</small></span><span class="arrow">›</span></button>
-<button class="program arena" disabled><span class="symbol">🏆</span><span><strong>BATTLE ARENA</strong><small>배틀아레나 (가칭) · 개발 예정</small></span><span class="arrow">🔒</span></button>
+<button class="program arena" onclick="showEscape()"><span class="symbol">🔐</span><span><strong>ESCAPE ZERO</strong><small>이스케이프 제로 · 방탈출 관리</small></span><span class="arrow">›</span></button>
 <p class="small">대형 스크린 · 기관 관리 · 운영 통계: 추후 연동 예정</p>
 <div class="hubactions"><button onclick="logout()">로그아웃</button></div><div class="hubfooter">SH EDU COMPANY</div>
 </section>
 <div id="project" class="hidden"><section><div class="backnav"><h2>🎮 PROJECT X 관리</h2><button class="gray" onclick="showHub()">← 프로그램 선택</button></div><p id="pxStatus" role="status">서버 연결 중</p><p>행사 접속코드: <strong id="pxCode">—</strong></p><p id="pxCount"></p><p class="small">참가자 진행 현황은 자동 갱신됩니다. 대형 스크린에서 게임 상태를 확인할 수 있습니다.</p></section><section><h2>행사 설정</h2><label>운영 방식 <select id="pxMode"><option value="team">팀 대항전</option><option value="solo">개인전</option></select></label><p><label>최대 접속 단위 수 <input id="pxLimit" type="number" min="1" max="200" value="40"></label></p><button onclick="pxAction('settings',{mode:$('pxMode').value,limit:Number($('pxLimit').value)})">설정 저장</button></section><section><h2>게임 제어</h2><div class="controls"><button id="pxStart" class="green" onclick="pxControl('running')">시작 / 재개</button><button id="pxPause" class="gray" onclick="pxControl('paused')">일시정지</button><button id="pxEnd" class="danger" onclick="pxControl('ended')">종료</button></div><button id="pxNew" onclick="if(confirm('기존 프로젝트 X 기록을 삭제하고 새 행사를 만드시겠습니까?'))pxAction('new',{confirm:'새 행사'})">새 행사 만들기</button></section><section><h2>실시간 진행 현황</h2><div id="pxPlayers">등록 대기 중</div><h2>대형 스크린</h2><button class="green" onclick="window.open('/live.html?venue='+encodeURIComponent(new URLSearchParams(location.search).get('venue')||''),'_blank')">실시간 중계 관제센터 열기</button></section></div>
-<div id="dashboard" class="hidden">
+<div id="ez" class="hidden"><section><div class="backnav"><h2>ESCAPE ZERO 관리</h2><button onclick="showHub()">← 프로그램 선택</button></div><p id="ezStatus"></p><label>제한시간(분) <input id="ezMinutes" type="number" min="1" max="180" value="90"></label><button onclick="ezAction('settings',{minutes:Number($('ezMinutes').value)})">시간 저장</button><button class="green" onclick="ezAction('start',{})">시작</button><button onclick="ezAction('extend',{})">5분 연장</button><button class="danger" onclick="if(confirm('종료할까요?'))ezAction('end',{})">종료</button><button onclick="ezAction('event',{})">협동 미션 발동</button><button onclick="window.open('/escape.html?venue='+encodeURIComponent(new URLSearchParams(location.search).get('venue')||''),'_blank')">학생앱 열기</button></section><section><h2>팀별 진행 현황</h2><div id="ezTeams"></div><button class="danger" onclick="if(confirm('ESCAPE ZERO 전체 기록 삭제?'))ezAction('reset',{confirm:'전체 초기화'})">전체 초기화</button></section></div><div id="dashboard" class="hidden">
 <section class="backnav"><h2>🧭 트레저헌터 관리</h2><button class="gray" onclick="showHub()">← 프로그램 선택</button></section>
 <section>
 <h2>📊 운영 현황</h2>
@@ -172,7 +172,7 @@ let data=null;
 let pin=sessionStorage.getItem(('sh_admin_pin'+(new URLSearchParams(location.search).get('venue')||'')+':'))||'';
 let loading=false;
 let activeProgram='hub';
-function showHub(){ $('project').classList.add('hidden'); activeProgram='hub';$('dashboard').classList.add('hidden');$('hub').classList.remove('hidden');window.scrollTo(0,0);}
+function showHub(){ $('ez').classList.add('hidden'); $('project').classList.add('hidden'); activeProgram='hub';$('dashboard').classList.add('hidden');$('hub').classList.remove('hidden');window.scrollTo(0,0);}
 function showField(){if(!data)return;$('project').classList.add('hidden');activeProgram='field';$('hub').classList.add('hidden');$('dashboard').classList.remove('hidden');window.scrollTo(0,0);load().catch(()=>{});}
 
 
@@ -216,7 +216,7 @@ async function login(){
  }
 }
 
-function logout(){
+function logout(){ $('ez').classList.add('hidden');
  pin='';
  sessionStorage.removeItem(('sh_admin_pin'+(new URLSearchParams(location.search).get('venue')||'')+':'));
  data=null;
@@ -478,6 +478,7 @@ function exportCSV(){
 }
 
 
+let ezBusy=false;function showEscape(){activeProgram='escape';$('hub').classList.add('hidden');$('dashboard').classList.add('hidden');$('project').classList.add('hidden');$('ez').classList.remove('hidden');ezAction('state');}async function ezAction(op,body){if(ezBusy)return;ezBusy=true;try{const p=await api('escape/'+op,body);$('ezStatus').textContent=p.status+' · '+p.teams.length+'/40팀 · 남은 시간 '+Math.max(0,Math.ceil((p.end-Date.now())/60000))+'분';if(op!=='state'||document.activeElement!==$('ezMinutes'))$('ezMinutes').value=p.minutes;$('ezTeams').replaceChildren(...p.teams.sort((a,b)=>Number(b.success)-Number(a.success)||b.done-a.done||a.updated-b.updated).map((t,i)=>{const row=document.createElement('p');row.textContent=(i+1)+'위 · '+t.id+'팀 '+t.name+' · '+t.done+'/8 '+(t.success?'탈출 성공':'');const b=document.createElement('button');b.textContent='미션 통과';b.disabled=t.done>=8;b.onclick=()=>ezAction('pass',{team:t.id});row.append(b);return row}));}catch(e){$('ezStatus').textContent=e.message}finally{ezBusy=false}}setInterval(()=>{if(activeProgram==='escape'&&document.activeElement!==$('ezMinutes'))ezAction('state')},3000);
 function showProject(){if(!data)return;activeProgram='project';$('hub').classList.add('hidden');$('dashboard').classList.add('hidden');$('project').classList.remove('hidden');window.scrollTo(0,0);pxAction('state');}
 let pxBusy=false;
 async function pxAction(op,body){if(pxBusy)return;pxBusy=true;try{const p=await api('project-x/'+op,body);if(activeProgram!=='project')return;$('pxStatus').textContent=({waiting:'대기 중',running:'진행 중',paused:'일시정지',ended:'종료'})[p.status];$('pxCode').textContent=p.code;$('pxPlayers').replaceChildren(...p.players.map(x=>{const el=document.createElement('p');el.textContent=x.id+'번 · '+x.name+' · '+(x.done||[]).length+'/10 · '+((x.done||[]).length*100)+'점';return el}));$('pxCount').textContent='등록 '+p.players.length+' / '+p.limit;$('pxMode').value=p.mode;$('pxLimit').value=p.limit;$('pxStart').disabled=!['waiting','paused'].includes(p.status);$('pxPause').disabled=p.status!=='running';$('pxEnd').disabled=!['running','paused'].includes(p.status);$('pxNew').disabled=['running','paused'].includes(p.status);}catch(e){$('pxStatus').textContent=e.message;}finally{pxBusy=false;}}
