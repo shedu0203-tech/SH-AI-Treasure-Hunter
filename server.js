@@ -585,6 +585,19 @@ const u=new URL(req.url,'http://localhost');
 if (['/master-manifest.json','/master-icon-192.png','/master-icon-512.png'].includes(u.pathname)) { const f=u.pathname.slice(1); res.writeHead(200,{'Content-Type':f.endsWith('.json')?'application/manifest+json':'image/png'}); return res.end(fs.readFileSync(path.join(root,f))); }
 if(u.pathname==='/master'){res.writeHead(302,{'Location':'/master/'+u.search,'Cache-Control':'no-store'});return res.end();}
 if(u.pathname==='/master.html'||u.pathname==='/master/'){res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'});return res.end(fs.readFileSync(path.join(root,'master.html')))}
+if(u.pathname==='/api/consult'||u.pathname==='/api/master/consult'){
+const admin=u.pathname.includes('/master/');if(admin&&!master(req))return send(res,401,{error:'관리자 인증 필요'});
+if(!admin&&req.method!=='POST')return send(res,405,{error:'POST만 허용'});
+if(!admin){const key='consult:'+req.socket.remoteAddress;const now=Date.now();let a=licenseAttempts.get(key);if(!a||a.until<now){a={n:0,until:now+60000};licenseAttempts.set(key,a)}if(++a.n>8)return send(res,429,{error:'잠시 후 다시 시도하세요'});}
+const file=path.join(path.dirname(FILE),'consultations.json');
+const r=await storageRequest('?id=eq.consultations.json&select=data');const rows=await r.json();let items=Array.isArray(rows[0]?.data)?rows[0].data:[];
+items=items.filter(x=>Date.parse(x.created)>Date.now()-180*86400000);
+if(admin&&req.method==='GET')return send(res,200,{items});
+if(req.method!=='POST')return send(res,405,{error:'POST만 허용'});
+const b=await read(req);
+if(admin){const item=items.find(x=>x.id===b.id);if(!item)return send(res,404,{error:'상담 없음'});if(b.action==='delete')items=items.filter(x=>x.id!==b.id);else if(['신규','상담 진행 중','계약 완료','종료'].includes(b.status))item.status=b.status;else return send(res,400,{error:'상태 확인'});}
+else{const clean=(v,n)=>typeof v==='string'?v.trim().slice(0,n):'';const institution=clean(b.institution,100),contact=clean(b.contact,60),phone=clean(b.phone,40);const programs=Array.isArray(b.programs)?[...new Set(b.programs.filter(x=>['트레저헌터','프로젝트 X','이스케이프 제로'].includes(x)))]:[];const product=clean(b.product,50);if(!institution||!contact||!phone||!programs.length||!['전문 지도자 방문형','당일 대여형','월간 이용권','연간 이용권','상담 후 결정'].includes(product)||b.consent!==true)return send(res,400,{error:'필수 항목과 동의를 확인하세요'});if(items.length>=2000)return send(res,503,{error:'접수 한도 초과'});items.unshift({id:crypto.randomUUID(),created:new Date().toISOString(),institution,contact,phone,programs,product,people:clean(b.people,20),date:clean(b.date,30),note:clean(b.note,1000),status:'신규',consent:true});}
+await durableWrite(file,items);return send(res,200,{ok:true});}
 if(u.pathname==='/api/master/venues'){
 if(!master(req))return send(res,401,{error:'통합 관리자 인증 필요'});
 if(req.method==='POST'){const b=await read(req);const validDate=x=>typeof x==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x)&&!isNaN(Date.parse(x))&&new Date(x).toISOString().slice(0,10)===x;if(!validDate(b.start)||!validDate(b.end)||b.start>b.end||!String(b.name||'').trim())return send(res,400,{error:'기관명 및 계약 기간 확인'});const id=b.id||crypto.randomBytes(6).toString('hex');if(b.id&&!Object.hasOwn(venues,id))return send(res,404,{error:'기관 없음'});const old=venues[id];const programs=Array.isArray(b.programs)?[...new Set(b.programs.filter(x=>['field','project','escape'].includes(x)))]:old?.programs||['field','project'];const v={id,name:String(b.name).slice(0,80),start:b.start,end:b.end,enabled:b.enabled!==false,programs,pin:old?.pin||crypto.randomBytes(8).toString('hex')};const previous=venues;venues={...venues,[id]:v};try{await persist();}catch(e){venues=previous;throw e;}}
