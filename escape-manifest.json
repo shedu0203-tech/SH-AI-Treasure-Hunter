@@ -1,0 +1,18 @@
+{
+  "id": "/escape.html",
+  "name": "ESCAPE ZERO",
+  "short_name": "ESCAPE ZERO",
+  "start_url": "/escape.html",
+  "scope": "/escape.html",
+  "display": "standalone",
+  "background_color": "#11090d",
+  "theme_color": "#11090d",
+  "icons": [
+    {
+      "src": "/escape-icon.png",
+      "sizes": "any",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
