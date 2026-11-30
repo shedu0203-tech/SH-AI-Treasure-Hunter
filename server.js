@@ -224,7 +224,7 @@ return {initialize:async()=>{if(!fs.existsSync(FILE))await save();if(!fs.existsS
         const id=String(b.id||''), name=String(b.name||'').trim().slice(0,40);
         if(!/^\d{1,3}$/.test(id)||Number(id)<1||Number(id)>project.limit||!name)return send(res,400,{error:'번호와 이름을 확인하세요'});
         if(project.players[id])return send(res,409,{error:'이미 등록된 번호입니다'});
-        const player={id,name,token:crypto.randomBytes(24).toString('hex'),done:[],mapped:false,level:null};
+        const player={id,name,token:crypto.randomBytes(24).toString('hex'),done:[],scores:[],mapped:false,level:null};
         await saveProject({...project,players:{...project.players,[id]:player}});
         return send(res,200,{token:player.token,status:project.status,mode:project.mode});
       }
@@ -242,15 +242,19 @@ return {initialize:async()=>{if(!fs.existsSync(FILE))await save();if(!fs.existsS
       if(op==='progress'){
         if(project.status!=='running')return send(res,409,{error:'게임 진행 중에만 기록할 수 있습니다'});
         if(!Array.isArray(b.done)||b.done.length>10||!b.done.every((v,i)=>v===i)||b.done.length<player.done.length||![0,1,2].includes(b.level))return send(res,400,{error:'진행 기록 오류'});
-        const updated={...player,done:b.done,mapped:!!b.mapped,level:b.level,updated:Date.now()};
+        if(player.level!==null&&player.level!==b.level)return send(res,409,{error:'난이도 변경 불가'});
+        const scores=Array.isArray(player.scores)?player.scores.slice():player.done.map(()=>0);
+        if(b.done.length===player.done.length)return send(res,200,{status:project.status,mode:project.mode,player:{level:player.level,done:player.done,scores}});
+        if(b.done.length!==player.done.length+1||!Number.isInteger(b.score)||b.score<0||b.score>1000)return send(res,400,{error:'점수 또는 미션 순서 오류'});
+        scores.push(b.score);const updated={...player,done:b.done,scores,score:scores.reduce((a,b)=>a+b,0),mapped:true,level:b.level,updated:Date.now()};
         await saveProject({...project,players:{...project.players,[player.id]:updated}});
       }else if(op!=='state')return send(res,404,{error:'없는 API'});
-      return send(res,200,{status:project.status,mode:project.mode});
+      const saved=project.players[player.id];return send(res,200,{status:project.status,mode:project.mode,player:{level:saved.level,done:saved.done,scores:saved.scores||saved.done.map(()=>0)}});
     }
     if(u.pathname.startsWith('/api/admin/project-x/')){
       if(!auth(req)) return send(res,401,{error:'관리자 인증이 필요합니다'});
       const op=u.pathname.split('/').pop();
-      if(op==='live' && req.method==='GET') return send(res,200,{code:project.code,status:project.status,players:Object.values(project.players).map(p=>({id:p.id,done:p.done,level:p.level,frame:liveFrames.get(p.token)||null}))});
+      if(op==='live' && req.method==='GET') return send(res,200,{code:project.code,status:project.status,players:Object.values(project.players).map(p=>({id:p.id,done:p.done,level:p.level,score:p.score||0,frame:liveFrames.get(p.token)||null}))});
        if(op==='state' && req.method==='GET') return send(res,200,projectState());
       if(req.method!=='POST') return send(res,405,{error:'POST만 허용'});
       const b=await read(req); let next={...project};
@@ -544,6 +548,7 @@ if (![
   'sh_idle.glb',
   'manifest.json',
   'home.html',
+   'project-x-arcade.html',
    'live.html',
     'cave-test.html',
   '✨ NEW MISSION_ 팀워크 암호 도전.png',
@@ -611,7 +616,8 @@ if(u.pathname==='/api/license'){
  const key=req.socket.remoteAddress+':'+id;const now=Date.now();if(licenseAttempts.size>10000)for(const [k,a] of licenseAttempts)if(a.until<now)licenseAttempts.delete(k);let a=licenseAttempts.get(key);if(!a||a.until<now){a={n:0,until:now+60000};licenseAttempts.set(key,a)}if(++a.n>10)return send(res,429,{error:'잠시 후 다시 시도하세요'});const b=await read(req); if(!v||!active(v)||!equal(b.pin,v.pin))return send(res,403,{error:'기관 인증 또는 계약 상태를 확인하세요'});
  return send(res,200,{name:v.name,start:v.start,end:v.end,programs:v.programs||['field','project']});
 }
-if(v){const programs=v.programs||['field','project'];const project=u.pathname.startsWith('/api/project-x/')||u.pathname.startsWith('/api/admin/project-x/')||['/home.html','/live.html'].includes(u.pathname);const escape=u.pathname.startsWith('/api/escape/')||u.pathname.startsWith('/api/admin/escape/')||u.pathname==='/escape.html';const field=u.pathname.startsWith('/api/')&&!project&&!escape&&u.pathname!=='/api/admin/state'||['/index.html','/student/','/'].includes(u.pathname);if((escape&&!programs.includes('escape'))||(project&&!programs.includes('project'))||(field&&!programs.includes('field')))return send(res,403,{error:'계약 프로그램 이용 권한 없음'});}
+if(v){const programs=v.programs||['field','project'];const project=u.pathname.startsWith('/api/project-x/')||u.pathname.startsWith('/api/admin/project-x/')||['/home.html','/live.html','/project-x-arcade.html'].includes(u.pathname);const escape=u.pathname.startsWith('/api/escape/')||u.pathname.startsWith('/api/admin/escape/')||u.pathname==='/escape.html';const field=u.pathname.startsWith('/api/')&&!project&&!escape&&u.pathname!=='/api/admin/state'||['/index.html','/student/','/'].includes(u.pathname);if((escape&&!programs.includes('escape'))||(project&&!programs.includes('project'))||(field&&!programs.includes('field')))return send(res,403,{error:'계약 프로그램 이용 권한 없음'});}
+if(u.pathname==='/project-x-arcade.html'&&(!v||!active(v)))return send(res,403,{error:'기관 인증 필요'});
 if(u.pathname==='/home.html'&&(!v||!active(v))){
  res.writeHead(403,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'});
  return res.end(`<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PROJECT X</title><link rel="manifest" href="/project-x-manifest.json"><link rel="icon" href="/project-x-icon-192.png"><style>body{margin:0;background:#08121f;color:white;font:16px system-ui;display:grid;place-items:center;min-height:100dvh}main{width:min(85%,360px);text-align:center}img{width:120px;border-radius:24px}input,button{box-sizing:border-box;width:100%;padding:15px;margin:8px 0;border-radius:10px;font:inherit}button{background:#cba45c;color:#101010;border:0;font-weight:bold}p{color:#c5cbd5}</style></head><body><main><img src="/project-x-icon-192.png" alt="PROJECT X"><h1>PROJECT X</h1><p>계약 기간이 유효한 수련원 접속 코드를 입력하세요.</p><form action="/home.html" method="get"><input name="venue" placeholder="수련원 접속 코드" required autocomplete="off"><button>접속하기</button></form></main></body></html>`);
