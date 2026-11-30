@@ -590,12 +590,12 @@ const admin=u.pathname.includes('/master/');if(admin&&!master(req))return send(r
 if(!admin&&req.method!=='POST')return send(res,405,{error:'POST만 허용'});
 if(!admin){const key='consult:'+req.socket.remoteAddress;const now=Date.now();let a=licenseAttempts.get(key);if(!a||a.until<now){a={n:0,until:now+60000};licenseAttempts.set(key,a)}if(++a.n>8)return send(res,429,{error:'잠시 후 다시 시도하세요'});}
 const file=path.join(path.dirname(FILE),'consultations.json');
-const r=await storageRequest('?id=eq.consultations.json&select=data');const rows=await r.json();let items=Array.isArray(rows[0]?.data)?rows[0].data:[];
+const r=await storageRequest('?id=eq.consultations.json&select=data');if(!r.ok)throw Error('상담 저장소 조회 실패');const rows=await r.json();let items=Array.isArray(rows[0]?.data)?rows[0].data:[];
 items=items.filter(x=>Date.parse(x.created)>Date.now()-180*86400000);
 if(admin&&req.method==='GET')return send(res,200,{items});
 if(req.method!=='POST')return send(res,405,{error:'POST만 허용'});
 const b=await read(req);
-if(admin){const item=items.find(x=>x.id===b.id);if(!item)return send(res,404,{error:'상담 없음'});if(b.action==='delete')items=items.filter(x=>x.id!==b.id);else if(['신규','상담 진행 중','계약 완료','종료'].includes(b.status))item.status=b.status;else return send(res,400,{error:'상태 확인'});}
+if(admin){const item=items.find(x=>x.id===b.id);if(!item)return send(res,404,{error:'상담 없음'});if(b.action==='delete')items=items.filter(x=>x.id!==b.id);else if(b.action==='memo'&&typeof b.memo==='string'){item.memo=b.memo.slice(0,2000);}else if(['신규','상담 진행 중','계약 완료','종료'].includes(b.status))item.status=b.status;else return send(res,400,{error:'상태 확인'});}
 else{const clean=(v,n)=>typeof v==='string'?v.trim().slice(0,n):'';const institution=clean(b.institution,100),contact=clean(b.contact,60),phone=clean(b.phone,40);const programs=Array.isArray(b.programs)?[...new Set(b.programs.filter(x=>['트레저헌터','프로젝트 X','이스케이프 제로'].includes(x)))]:[];const product=clean(b.product,50);if(!institution||!contact||!phone||!programs.length||!['전문 지도자 방문형','당일 대여형','월간 이용권','연간 이용권','상담 후 결정'].includes(product)||b.consent!==true)return send(res,400,{error:'필수 항목과 동의를 확인하세요'});if(items.length>=2000)return send(res,503,{error:'접수 한도 초과'});items.unshift({id:crypto.randomUUID(),created:new Date().toISOString(),institution,contact,phone,programs,product,people:clean(b.people,20),date:clean(b.date,30),note:clean(b.note,1000),status:'신규',consent:true});}
 await durableWrite(file,items);return send(res,200,{ok:true});}
 if(u.pathname==='/api/master/venues'){
