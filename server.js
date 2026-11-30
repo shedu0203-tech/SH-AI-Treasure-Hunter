@@ -530,6 +530,8 @@ if (Array.isArray(b.gps) && b.gps.length === COUNT) {
 
 if (![
   'demo.html',
+  'trial-field.html',
+  'trial-ar.html',
   'escape.html',
   'escape-cover.jpg',
   'escape-icon.png',
