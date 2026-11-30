@@ -582,7 +582,7 @@ function get(v){if(!handlers.has(v.id))handlers.set(v.id,makeVenue(v));return ha
 const licenseAttempts=new Map();
 async function route(req,res){try{
 const u=new URL(req.url,'http://localhost');
-if (['/master-manifest.json','/master-icon-192.png','/master-icon-512.png'].includes(u.pathname)) { const f=u.pathname.slice(1); res.writeHead(200,{'Content-Type':f.endsWith('.json')?'application/manifest+json':'image/png'}); return res.end(fs.readFileSync(path.join(root,f))); }
+if (['/master-manifest.json','/master-icon-192.png','/master-icon-512.png','/project-x-manifest.json','/project-x-icon-192.png','/project-x-icon-512.png','/escape-manifest.json'].includes(u.pathname)) { const f=u.pathname.slice(1); res.writeHead(200,{'Content-Type':f.endsWith('.json')?'application/manifest+json':'image/png'}); return res.end(fs.readFileSync(path.join(root,f))); }
 if(u.pathname==='/master'){res.writeHead(302,{'Location':'/master/'+u.search,'Cache-Control':'no-store'});return res.end();}
 if(u.pathname==='/master.html'||u.pathname==='/master/'){res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'});return res.end(fs.readFileSync(path.join(root,'master.html')))}
 if(u.pathname==='/api/consult'||u.pathname==='/api/master/consult'){
@@ -612,7 +612,10 @@ if(u.pathname==='/api/license'){
  return send(res,200,{name:v.name,start:v.start,end:v.end,programs:v.programs||['field','project']});
 }
 if(v){const programs=v.programs||['field','project'];const project=u.pathname.startsWith('/api/project-x/')||u.pathname.startsWith('/api/admin/project-x/')||['/home.html','/live.html'].includes(u.pathname);const escape=u.pathname.startsWith('/api/escape/')||u.pathname.startsWith('/api/admin/escape/')||u.pathname==='/escape.html';const field=u.pathname.startsWith('/api/')&&!project&&!escape&&u.pathname!=='/api/admin/state'||['/index.html','/student/','/'].includes(u.pathname);if((escape&&!programs.includes('escape'))||(project&&!programs.includes('project'))||(field&&!programs.includes('field')))return send(res,403,{error:'계약 프로그램 이용 권한 없음'});}
-if(u.pathname==='/home.html'&&(!v||!active(v)))return send(res,403,{error:'수련원 코드 또는 계약 기간 확인'});
+if(u.pathname==='/home.html'&&(!v||!active(v))){
+ res.writeHead(403,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'});
+ return res.end(`<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PROJECT X</title><link rel="manifest" href="/project-x-manifest.json"><link rel="icon" href="/project-x-icon-192.png"><style>body{margin:0;background:#08121f;color:white;font:16px system-ui;display:grid;place-items:center;min-height:100dvh}main{width:min(85%,360px);text-align:center}img{width:120px;border-radius:24px}input,button{box-sizing:border-box;width:100%;padding:15px;margin:8px 0;border-radius:10px;font:inherit}button{background:#cba45c;color:#101010;border:0;font-weight:bold}p{color:#c5cbd5}</style></head><body><main><img src="/project-x-icon-192.png" alt="PROJECT X"><h1>PROJECT X</h1><p>계약 기간이 유효한 수련원 접속 코드를 입력하세요.</p><form action="/home.html" method="get"><input name="venue" placeholder="수련원 접속 코드" required autocomplete="off"><button>접속하기</button></form></main></body></html>`);
+}
 if(u.pathname.startsWith('/api/')&&(!v||!active(v)))return send(res,403,{error:'수련원 코드 또는 계약 기간 확인'});
 if(v){const h=get(v);if(u.pathname.startsWith('/api/'))await h.initialize();return h.handle(req,res);}
 return get({id:'public',pin:crypto.randomBytes(24).toString('hex')}).handle(req,res);
