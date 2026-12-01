@@ -77,7 +77,8 @@ const registryFile=path.join(path.dirname(FILE),'venues.json');
 let venues={};
 const handlers=new Map();
 const equal=(a,b)=>{a=Buffer.from(String(a||''));b=Buffer.from(String(b||''));return b.length>0&&a.length===b.length&&crypto.timingSafeEqual(a,b)};
-const fixedPassword=v=>v.projectPassword||crypto.createHmac("sha256",String(process.env.ADMIN_PIN||process.env.SUPABASE_SERVICE_ROLE_KEY||v.pin)).update("project-student:"+v.id).digest("hex").slice(0,12);
+const fixedPassword=v=>(venues[v.id]||v).projectPassword||crypto.createHmac("sha256",String(process.env.ADMIN_PIN||process.env.SUPABASE_SERVICE_ROLE_KEY||v.pin)).update("project-student:"+v.id).digest("hex").slice(0,12);
+function newStudentPassword(){const used=new Set(Object.values(venues).map(fixedPassword));if(used.size>=10000)throw Error('비밀번호 할당 한도');for(let i=0;i<10000;i++){const p=String(crypto.randomInt(10000)).padStart(4,'0');if(!used.has(p))return p;}for(let i=0;i<10000;i++){const p=String(i).padStart(4,'0');if(!used.has(p))return p;}throw Error('비밀번호 할당 한도');}
 const master=req=>equal(req.headers['x-admin-pin'],process.env.ADMIN_PIN);
 const today=()=>new Date(Date.now()+9*3600000).toISOString().slice(0,10);
 const active=v=>v.enabled&&v.start<=today()&&today()<=v.end;
@@ -256,6 +257,15 @@ return {initialize:async()=>{if(!fs.existsSync(FILE))await save();if(!fs.existsS
       if(!auth(req)) return send(res,401,{error:'관리자 인증이 필요합니다'});
       const op=u.pathname.split('/').pop();
       if(op==='password' && req.method==='GET')return send(res,200,{password:fixedPassword(v)});
+       if(op==='password' && req.method==='POST'){
+         const b=await read(req);const password=b.password;
+         if(typeof password!=='string'||!/^\d{4}$/.test(password))return send(res,400,{error:'숫자 4자리를 입력하세요'});
+         if(!venues[v.id])return send(res,404,{error:'기관 없음'});
+         if(Object.values(venues).some(x=>x.id!==v.id&&equal(password,fixedPassword(x))))return send(res,409,{error:'다른 기관에서 사용 중인 번호입니다'});
+         const previous=venues;venues={...venues,[v.id]:{...venues[v.id],projectPassword:password}};
+         try{await persist();}catch(e){venues=previous;throw e;}
+         return send(res,200,{password});
+       }
       if(op==='live' && req.method==='GET') return send(res,200,{code:project.code,status:project.status,players:Object.values(project.players).map(p=>({id:p.id,done:p.done,level:p.level,score:p.score||0,frame:liveFrames.get(p.token)||null}))});
        if(op==='state' && req.method==='GET') return send(res,200,projectState());
       if(req.method!=='POST') return send(res,405,{error:'POST만 허용'});
@@ -607,7 +617,7 @@ else{const clean=(v,n)=>typeof v==='string'?v.trim().slice(0,n):'';const institu
 await durableWrite(file,items);return send(res,200,{ok:true});}
 if(u.pathname==='/api/master/venues'){
 if(!master(req))return send(res,401,{error:'통합 관리자 인증 필요'});
-if(req.method==='POST'){const b=await read(req);const validDate=x=>typeof x==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x)&&!isNaN(Date.parse(x))&&new Date(x).toISOString().slice(0,10)===x;if(!validDate(b.start)||!validDate(b.end)||b.start>b.end||!String(b.name||'').trim())return send(res,400,{error:'기관명 및 계약 기간 확인'});const id=b.id||crypto.randomBytes(6).toString('hex');if(b.id&&!Object.hasOwn(venues,id))return send(res,404,{error:'기관 없음'});const old=venues[id];const programs=Array.isArray(b.programs)?[...new Set(b.programs.filter(x=>['field','project','escape'].includes(x)))]:old?.programs||['field','project'];const v={id,name:String(b.name).slice(0,80),start:b.start,end:b.end,enabled:b.enabled!==false,programs,projectPassword:old?.projectPassword||crypto.randomBytes(6).toString('hex'),pin:old?.pin||crypto.randomBytes(8).toString('hex')};const previous=venues;venues={...venues,[id]:v};try{await persist();}catch(e){venues=previous;throw e;}}
+if(req.method==='POST'){const b=await read(req);const validDate=x=>typeof x==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x)&&!isNaN(Date.parse(x))&&new Date(x).toISOString().slice(0,10)===x;if(!validDate(b.start)||!validDate(b.end)||b.start>b.end||!String(b.name||'').trim())return send(res,400,{error:'기관명 및 계약 기간 확인'});const id=b.id||crypto.randomBytes(6).toString('hex');if(b.id&&!Object.hasOwn(venues,id))return send(res,404,{error:'기관 없음'});const old=venues[id];const programs=Array.isArray(b.programs)?[...new Set(b.programs.filter(x=>['field','project','escape'].includes(x)))]:old?.programs||['field','project'];const v={id,name:String(b.name).slice(0,80),start:b.start,end:b.end,enabled:b.enabled!==false,programs,projectPassword:old?.projectPassword||newStudentPassword(),pin:old?.pin||crypto.randomBytes(8).toString('hex')};const previous=venues;venues={...venues,[id]:v};try{await persist();}catch(e){venues=previous;throw e;}}
 else if(req.method!=='GET')return send(res,405,{error:'GET/POST'});
 for(const v of Object.values(venues))await get(v).initialize();
  return send(res,200,{venues:Object.values(venues).map(v=>({...v,programs:v.programs||['field','project'],active:active(v),...get(v).status()}))});}
