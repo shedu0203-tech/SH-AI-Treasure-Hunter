@@ -215,14 +215,23 @@ return {registration:()=>({limit:project.limit,status:project.status,eventName:p
       }else if(op==='control'){
         const allowed={waiting:['running'],running:['paused','ended'],paused:['running','ended'],ended:[]};if(!allowed[arena.status].includes(b.status))return fail('현재 상태에서 변경 불가');
         if(b.status==='running'&&!n.eventName)return fail('행사 설정 먼저 저장');n.status=b.status;
-        if(b.status==='paused'){n.remaining=Math.max(0,n.deadline-Date.now());n.deadline=0;}
+        if(b.status==='paused'){if(n.energy?.phase==='running'){n.energy.phase='ready';n.deadline=0;}n.remaining=Math.max(0,n.deadline-Date.now());n.deadline=0;}
         if(b.status==='running'){if(arena.status==='waiting'){n.scene='opening';n.cue='opening';}else if(n.remaining){n.deadline=Date.now()+n.remaining;n.remaining=0;}}
         if(b.status==='ended'){n.deadline=0;n.remaining=0;n.scene='winner';n.cue='winner';n.history=[...n.history,{eventName:n.eventName,teams:n.teams,endedAt:Date.now()}].slice(-30);}
       }else if(op==='new'){if(!['waiting','ended'].includes(n.status)||b.confirm!=='새 행사')return fail('먼저 행사 종료');Object.assign(n,freshArena(),{history:arena.history,revision:arena.revision+1});}
       else {if(n.status!=='running')return fail('행사 진행 중에만 가능');
-        if(op==='game'){if(!["energy", "sync", "rhythm", "boost", "final", "fighter", "race", "basket"].includes(b.game))return fail('게임 확인');n.game=b.game;n.scene='game';n.deadline=0;n.remaining=0;}else if(op==='game-end'){n.game=null;n.scene='score';n.deadline=0;n.remaining=0;}else if(op==='scene'){if(!['opening','teams','score','cheer','winner','ready'].includes(b.scene))return fail('화면 확인');n.scene=b.scene;n.cue=b.scene==='winner'?'winner':b.scene==='opening'?'opening':'';}
+        if(op==='energy-start'){
+ if(n.scene!=='game'||n.game!=='energy'||n.energy?.phase==='running')return fail('에너지 배틀 선택 또는 종료 확인');
+ const team=n.energy?.results?.length||0;if(team>=n.teams.length)return fail('모든 팀 측정 완료');
+ n.energy={id:crypto.randomUUID(),team,phase:'running',results:n.energy?.results||[],start:Date.now()+4000};n.deadline=n.energy.start+15000;n.cue='';
+ }else if(op==='energy-result'){
+ const e=n.energy;if(n.game!=='energy'||n.scene!=='game'||e?.phase!=='running'||b.id!==e.id||Date.now()<n.deadline||!Number.isInteger(b.value)||b.value<0||b.value>100)return fail('측정 시간 또는 결과 확인');
+ e.results.push(b.value);e.phase=e.results.length===n.teams.length?'done':'ready';n.deadline=0;
+ if(e.phase==='done'){const max=Math.max(...e.results);e.winners=e.results.map((x,i)=>x===max?i:-1).filter(i=>i>=0);for(const i of e.winners)n.teams[i].score+=200;n.cue='winner';}
+ }else if(op==='energy-reset'){n.energy=null;n.deadline=0;n.remaining=0;
+ }else if(op==='game'){if(!["energy", "sync", "rhythm", "boost", "final", "fighter", "race", "basket"].includes(b.game))return fail('게임 확인');n.energy=null;n.game=b.game;n.scene='game';n.deadline=0;n.remaining=0;}else if(op==='game-end'){n.game=null;n.scene='score';n.deadline=0;n.remaining=0;}else if(op==='scene'){if(!['opening','teams','score','cheer','winner','ready'].includes(b.scene))return fail('화면 확인');n.scene=b.scene;n.cue=b.scene==='winner'?'winner':b.scene==='opening'?'opening':'';}
         else if(op==='score'){if(!Number.isInteger(b.team)||!n.teams[b.team]||!Number.isInteger(b.delta)||Math.abs(b.delta)>1000)return fail('점수 확인');n.teams[b.team].score=Math.max(0,n.teams[b.team].score+b.delta);n.cue='score';}
-        else if(op==='timer'){if(!Number.isInteger(b.seconds)||b.seconds<0||b.seconds>600)return fail('0~600초');n.deadline=b.seconds?Date.now()+b.seconds*1000:0;n.remaining=0;n.cue=b.seconds?'start':'';}
+        else if(op==='timer'){if(n.game==='energy'&&n.scene==='game')return fail('에너지 전용 시작 버튼 사용');if(!Number.isInteger(b.seconds)||b.seconds<0||b.seconds>600)return fail('0~600초');n.deadline=b.seconds?Date.now()+b.seconds*1000:0;n.remaining=0;n.cue=b.seconds?'start':'';}
         else if(op==='sound'){if(!['opening','start','score','winner'].includes(b.cue))return fail('음향 확인');n.cue=b.cue;}
         else return send(res,404,{error:'없는 API'});
       }
