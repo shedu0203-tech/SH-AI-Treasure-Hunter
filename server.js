@@ -188,9 +188,9 @@ const ezPublic=()=>({status:ezStatus(),end:ez.end,minutes:ez.minutes,event:ez.ev
 const ezAdmin=()=>({...ezPublic(),teams:Object.values(ez.teams).map(({token,...t})=>t)});
 
 const arenaFile=path.join(path.dirname(FILE),'arena-data.json');
-const freshArena=()=>({eventName:'',status:'waiting',scene:'ready',game:null,teams:[{name:'BLUE TEAM',color:'#38aaff',score:0},{name:'RED TEAM',color:'#ff465e',score:0}],deadline:0,remaining:0,cue:'',revision:0,history:[]});
+const freshArena=()=>({eventId:crypto.randomUUID(),registrations:{},eventName:'',status:'waiting',scene:'ready',game:null,teams:[{name:'BLUE TEAM',color:'#38aaff',score:0},{name:'RED TEAM',color:'#ff465e',score:0}],deadline:0,remaining:0,cue:'',revision:0,history:[]});
 let arena=freshArena();try{arena={...arena,...JSON.parse(fs.readFileSync(arenaFile,'utf8'))}}catch{}
-const arenaPublic=()=>{const {history,...state}=arena;return {...state,serverTime:Date.now()}};
+const arenaPublic=()=>{const {history,registrations,...state}=arena;return {...state,serverTime:Date.now()}};
 
 const liveFrames=new Map();
 function projectState(){return {...project,players:Object.values(project.players).map(({token,...p})=>p)};}
@@ -201,7 +201,12 @@ return {registration:()=>({limit:project.limit,status:project.status,eventName:p
     const u = new URL(req.url, 'http://localhost');
 
 
-    if(u.pathname==='/api/arena/state'&&req.method==='GET')return send(res,200,arenaPublic());
+    if(u.pathname==='/api/arena/join'&&req.method==='POST'){
+      const b=await read(req);if(!equal(b.password,fixedPassword(v)))return send(res,403,{error:'비밀번호 확인'});
+      if(arena.status!=='waiting'||!arena.eventName||!Number.isInteger(b.team)||!arena.teams[b.team])return send(res,409,{error:'행사 설정 및 대기 상태 확인'});
+      const n=structuredClone(arena);n.registrations ||= {};if(!n.registrations[b.team]){n.registrations[b.team]=true;await durableWrite(arenaFile,n);arena=n;}return send(res,200,{team:b.team,eventId:arena.eventId});
+    }
+    if(u.pathname==='/api/arena/state' &&req.method==='GET')return send(res,200,arenaPublic());
     if(u.pathname.startsWith('/api/admin/arena/')){
       if(!auth(req))return send(res,401,{error:'관리자 인증 필요'});
       const op=u.pathname.split('/').pop();if(op==='state'&&req.method==='GET')return send(res,200,arena);
@@ -211,7 +216,7 @@ return {registration:()=>({limit:project.limit,status:project.status,eventName:p
       if(op==='settings'){
         if(arena.status!=='waiting'||!Array.isArray(b.teams)||b.teams.length<2||b.teams.length>4||!String(b.eventName||'').trim())return fail('대기 상태에서 행사명과 2~4팀 설정');
         if(b.teams.some(t=>!String(t.name||'').trim()||!/^#[0-9a-f]{6}$/i.test(t.color)))return fail('팀 이름 및 색상 확인');
-        n.eventName=String(b.eventName).trim().slice(0,80);n.teams=b.teams.map(t=>({name:String(t.name).trim().slice(0,30),color:t.color,score:0}));
+        n.eventId=crypto.randomUUID();n.registrations={};n.eventName=String(b.eventName).trim().slice(0,80);n.teams=b.teams.map(t=>({name:String(t.name).trim().slice(0,30),color:t.color,score:0}));
       }else if(op==='control'){
         const allowed={waiting:['running'],running:['paused','ended'],paused:['running','ended'],ended:[]};if(!allowed[arena.status].includes(b.status))return fail('현재 상태에서 변경 불가');
         if(b.status==='running'&&!n.eventName)return fail('행사 설정 먼저 저장');n.status=b.status;
@@ -591,7 +596,7 @@ if (Array.isArray(b.gps) && b.gps.length === COUNT) {
     
 
 if (![
-  'arena-admin.html','arena-screen.html',
+  'arena-admin.html','arena-screen.html','arena.html',
   'demo.html',
   'adventure-share.jpg',
   'trial-field.html',
@@ -668,7 +673,8 @@ if(req.method==='POST'){const b=await read(req);const validDate=x=>typeof x==='s
 else if(req.method!=='GET')return send(res,405,{error:'GET/POST'});
 for(const v of Object.values(venues))await get(v).initialize();
  return send(res,200,{venues:Object.values(venues).map(v=>({...v,programs:v.programs||['field','project'],active:active(v),...get(v).status()}))});}
-if(u.pathname==='/api/project-login'){if(req.method!=='POST')return send(res,405,{error:'POST만 허용'});const key='pxlogin:'+req.socket.remoteAddress;const now=Date.now();let a=licenseAttempts.get(key);if(!a||a.until<now){a={n:0,until:now+60000};licenseAttempts.set(key,a)}if(++a.n>30)return send(res,429,{error:'잠시 후 다시 시도하세요'});const b=await read(req);const matches=Object.values(venues).filter(v=>active(v)&&(v.programs||['field','project']).includes('project')&&equal(b.password,fixedPassword(v)));if(matches.length!==1)return send(res,403,{error:'비밀번호 또는 계약 상태 확인'});return send(res,200,{venue:matches[0].id,...get(matches[0]).registration()});}
+if(u.pathname==='/arena.html'){res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'});return res.end(fs.readFileSync(path.join(root,'arena.html')));}
+if(u.pathname==='/api/project-login'||u.pathname==='/api/arena-login'){if(req.method!=='POST')return send(res,405,{error:'POST만 허용'});const key='pxlogin:'+req.socket.remoteAddress;const now=Date.now();let a=licenseAttempts.get(key);if(!a||a.until<now){a={n:0,until:now+60000};licenseAttempts.set(key,a)}if(++a.n>30)return send(res,429,{error:'잠시 후 다시 시도하세요'});const b=await read(req);const matches=Object.values(venues).filter(v=>active(v)&&(v.programs||['field','project']).includes(u.pathname==='/api/arena-login'?'arena':'project')&&equal(b.password,fixedPassword(v)));if(matches.length!==1)return send(res,403,{error:'비밀번호 또는 계약 상태 확인'});return send(res,200,{venue:matches[0].id,...get(matches[0]).registration()});}
 const id=String(req.headers['x-venue']||u.searchParams.get('venue')||'');
 const v=Object.hasOwn(venues,id)?venues[id]:null;
 if(u.pathname==='/api/license'){
