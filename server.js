@@ -62,12 +62,12 @@ async function restoreStorage() {
   }
   const remote=new Set();
   for(const row of rows){
-    if(!/^(venues\.json|venues\/(?:[a-f0-9]{12}|public)\/(?:field\.json|project-x-data\.json|escape-data\.json))$/.test(row.id))continue;
+    if(!/^(venues\.json|venues\/(?:[a-f0-9]{12}|public)\/(?:field\.json|project-x-data\.json|escape-data\.json|arena-data\.json))$/.test(row.id))continue;
     localWrite(path.join(path.dirname(FILE),row.id),row.data); remote.add(row.id);
   }
   const registry=path.join(path.dirname(FILE),'venues.json');
   let existing={}; try{existing=JSON.parse(fs.readFileSync(registry,'utf8'))}catch{}
-  for(const file of [registry,...Object.keys(existing).filter(id=>/^[a-f0-9]{12}$/.test(id)).flatMap(id=>['field.json','project-x-data.json','escape-data.json'].map(n=>path.join(path.dirname(FILE),'venues',id,n)))]){
+  for(const file of [registry,...Object.keys(existing).filter(id=>/^[a-f0-9]{12}$/.test(id)).flatMap(id=>['field.json','project-x-data.json','escape-data.json','arena-data.json'].map(n=>path.join(path.dirname(FILE),'venues',id,n)))]){
     if(!remote.has(storageId(file))&&fs.existsSync(file))await durableWrite(file,JSON.parse(fs.readFileSync(file,'utf8')));
   }
   return existing;
@@ -186,13 +186,48 @@ async function ezSave(next){await durableWrite(escapeFile,next);ez=next;}
 const ezStatus=()=>ez.status==='running'&&Date.now()>=ez.end?'ended':ez.status;
 const ezPublic=()=>({status:ezStatus(),end:ez.end,minutes:ez.minutes,event:ez.event});
 const ezAdmin=()=>({...ezPublic(),teams:Object.values(ez.teams).map(({token,...t})=>t)});
+
+const arenaFile=path.join(path.dirname(FILE),'arena-data.json');
+const freshArena=()=>({eventName:'',status:'waiting',scene:'ready',teams:[{name:'BLUE TEAM',color:'#38aaff',score:0},{name:'RED TEAM',color:'#ff465e',score:0}],deadline:0,remaining:0,cue:'',revision:0,history:[]});
+let arena=freshArena();try{arena={...arena,...JSON.parse(fs.readFileSync(arenaFile,'utf8'))}}catch{}
+const arenaPublic=()=>{const {history,...state}=arena;return {...state,serverTime:Date.now()}};
+
 const liveFrames=new Map();
 function projectState(){return {...project,players:Object.values(project.players).map(({token,...p})=>p)};}
 
-return {registration:()=>({limit:project.limit,status:project.status,eventName:project.eventName,used:Object.keys(project.players)}),initialize:async()=>{if(!fs.existsSync(FILE))await save();if(!fs.existsSync(projectFile))await saveProject(project);},status:()=>({fieldOpen:db.open,teams:Object.keys(db.teams).length,escapeStatus:ezStatus(),escapeTeams:Object.keys(ez.teams).length,projectStatus:project.status,players:Object.keys(project.players).length}),handle:async(req,res)=>{
+return {registration:()=>({limit:project.limit,status:project.status,eventName:project.eventName,used:Object.keys(project.players)}),initialize:async()=>{if(!fs.existsSync(FILE))await save();if(!fs.existsSync(projectFile))await saveProject(project);},status:()=>({arenaStatus:arena.status,fieldOpen:db.open,teams:Object.keys(db.teams).length,escapeStatus:ezStatus(),escapeTeams:Object.keys(ez.teams).length,projectStatus:project.status,players:Object.keys(project.players).length}),handle:async(req,res)=>{
 
   try {
     const u = new URL(req.url, 'http://localhost');
+
+
+    if(u.pathname==='/api/arena/state'&&req.method==='GET')return send(res,200,arenaPublic());
+    if(u.pathname.startsWith('/api/admin/arena/')){
+      if(!auth(req))return send(res,401,{error:'관리자 인증 필요'});
+      const op=u.pathname.split('/').pop();if(op==='state'&&req.method==='GET')return send(res,200,arena);
+      if(req.method!=='POST')return send(res,405,{error:'POST 필요'});
+      const b=await read(req), n=structuredClone(arena), fail=error=>send(res,409,{error});
+      n.cue='';n.revision++;
+      if(op==='settings'){
+        if(arena.status!=='waiting'||!Array.isArray(b.teams)||b.teams.length<2||b.teams.length>4||!String(b.eventName||'').trim())return fail('대기 상태에서 행사명과 2~4팀 설정');
+        if(b.teams.some(t=>!String(t.name||'').trim()||!/^#[0-9a-f]{6}$/i.test(t.color)))return fail('팀 이름 및 색상 확인');
+        n.eventName=String(b.eventName).trim().slice(0,80);n.teams=b.teams.map(t=>({name:String(t.name).trim().slice(0,30),color:t.color,score:0}));
+      }else if(op==='control'){
+        const allowed={waiting:['running'],running:['paused','ended'],paused:['running','ended'],ended:[]};if(!allowed[arena.status].includes(b.status))return fail('현재 상태에서 변경 불가');
+        if(b.status==='running'&&!n.eventName)return fail('행사 설정 먼저 저장');n.status=b.status;
+        if(b.status==='paused'){n.remaining=Math.max(0,n.deadline-Date.now());n.deadline=0;}
+        if(b.status==='running'){if(arena.status==='waiting'){n.scene='opening';n.cue='opening';}else if(n.remaining){n.deadline=Date.now()+n.remaining;n.remaining=0;}}
+        if(b.status==='ended'){n.deadline=0;n.remaining=0;n.scene='winner';n.cue='winner';n.history=[...n.history,{eventName:n.eventName,teams:n.teams,endedAt:Date.now()}].slice(-30);}
+      }else if(op==='new'){if(!['waiting','ended'].includes(n.status)||b.confirm!=='새 행사')return fail('먼저 행사 종료');Object.assign(n,freshArena(),{history:arena.history,revision:arena.revision+1});}
+      else {if(n.status!=='running')return fail('행사 진행 중에만 가능');
+        if(op==='scene'){if(!['opening','teams','score','cheer','winner','ready'].includes(b.scene))return fail('화면 확인');n.scene=b.scene;n.cue=b.scene==='winner'?'winner':b.scene==='opening'?'opening':'';}
+        else if(op==='score'){if(!Number.isInteger(b.team)||!n.teams[b.team]||!Number.isInteger(b.delta)||Math.abs(b.delta)>1000)return fail('점수 확인');n.teams[b.team].score=Math.max(0,n.teams[b.team].score+b.delta);n.cue='score';}
+        else if(op==='timer'){if(!Number.isInteger(b.seconds)||b.seconds<0||b.seconds>600)return fail('0~600초');n.deadline=b.seconds?Date.now()+b.seconds*1000:0;n.remaining=0;n.cue=b.seconds?'start':'';}
+        else if(op==='sound'){if(!['opening','start','score','winner'].includes(b.cue))return fail('음향 확인');n.cue=b.cue;}
+        else return send(res,404,{error:'없는 API'});
+      }
+      await durableWrite(arenaFile,n);arena=n;return send(res,200,arena);
+    }
 
     if(u.pathname.startsWith('/api/escape/')||u.pathname.startsWith('/api/admin/escape/')){
       const admin=u.pathname.startsWith('/api/admin/'),op=u.pathname.split('/').pop();
@@ -547,6 +582,7 @@ if (Array.isArray(b.gps) && b.gps.length === COUNT) {
     
 
 if (![
+  'arena-admin.html','arena-screen.html',
   'demo.html',
   'adventure-share.jpg',
   'trial-field.html',
@@ -619,7 +655,7 @@ else{const clean=(v,n)=>typeof v==='string'?v.trim().slice(0,n):'';const institu
 await durableWrite(file,items);return send(res,200,{ok:true});}
 if(u.pathname==='/api/master/venues'){
 if(!master(req))return send(res,401,{error:'통합 관리자 인증 필요'});
-if(req.method==='POST'){const b=await read(req);const validDate=x=>typeof x==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x)&&!isNaN(Date.parse(x))&&new Date(x).toISOString().slice(0,10)===x;if(!validDate(b.start)||!validDate(b.end)||b.start>b.end||!String(b.name||'').trim())return send(res,400,{error:'기관명 및 계약 기간 확인'});const id=b.id||crypto.randomBytes(6).toString('hex');if(b.id&&!Object.hasOwn(venues,id))return send(res,404,{error:'기관 없음'});const old=venues[id];const programs=Array.isArray(b.programs)?[...new Set(b.programs.filter(x=>['field','project','escape'].includes(x)))]:old?.programs||['field','project'];const v={id,name:String(b.name).slice(0,80),start:b.start,end:b.end,enabled:b.enabled!==false,programs,projectPassword:old?.projectPassword||newStudentPassword(),pin:old?.pin||crypto.randomBytes(8).toString('hex')};const previous=venues;venues={...venues,[id]:v};try{await persist();}catch(e){venues=previous;throw e;}}
+if(req.method==='POST'){const b=await read(req);const validDate=x=>typeof x==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x)&&!isNaN(Date.parse(x))&&new Date(x).toISOString().slice(0,10)===x;if(!validDate(b.start)||!validDate(b.end)||b.start>b.end||!String(b.name||'').trim())return send(res,400,{error:'기관명 및 계약 기간 확인'});const id=b.id||crypto.randomBytes(6).toString('hex');if(b.id&&!Object.hasOwn(venues,id))return send(res,404,{error:'기관 없음'});const old=venues[id];const programs=Array.isArray(b.programs)?[...new Set(b.programs.filter(x=>['field','project','escape','arena'].includes(x)))]:old?.programs||['field','project'];const v={id,name:String(b.name).slice(0,80),start:b.start,end:b.end,enabled:b.enabled!==false,programs,projectPassword:old?.projectPassword||newStudentPassword(),pin:old?.pin||crypto.randomBytes(8).toString('hex')};const previous=venues;venues={...venues,[id]:v};try{await persist();}catch(e){venues=previous;throw e;}}
 else if(req.method!=='GET')return send(res,405,{error:'GET/POST'});
 for(const v of Object.values(venues))await get(v).initialize();
  return send(res,200,{venues:Object.values(venues).map(v=>({...v,programs:v.programs||['field','project'],active:active(v),...get(v).status()}))});}
@@ -631,7 +667,8 @@ if(u.pathname==='/api/license'){
  const key=req.socket.remoteAddress+':'+id;const now=Date.now();if(licenseAttempts.size>10000)for(const [k,a] of licenseAttempts)if(a.until<now)licenseAttempts.delete(k);let a=licenseAttempts.get(key);if(!a||a.until<now){a={n:0,until:now+60000};licenseAttempts.set(key,a)}if(++a.n>10)return send(res,429,{error:'잠시 후 다시 시도하세요'});const b=await read(req); if(!v||!active(v)||!equal(b.pin,v.pin))return send(res,403,{error:'기관 인증 또는 계약 상태를 확인하세요'});
  return send(res,200,{name:v.name,start:v.start,end:v.end,programs:v.programs||['field','project']});
 }
-if(v){const programs=v.programs||['field','project'];const project=u.pathname.startsWith('/api/project-x/')||u.pathname.startsWith('/api/admin/project-x/')||['/home.html','/live.html','/project-x-arcade.html'].includes(u.pathname);const escape=u.pathname.startsWith('/api/escape/')||u.pathname.startsWith('/api/admin/escape/')||u.pathname==='/escape.html';const field=u.pathname.startsWith('/api/')&&!project&&!escape&&u.pathname!=='/api/admin/state'||['/index.html','/student/','/'].includes(u.pathname);if((escape&&!programs.includes('escape'))||(project&&!programs.includes('project'))||(field&&!programs.includes('field')))return send(res,403,{error:'계약 프로그램 이용 권한 없음'});}
+if(u.pathname.startsWith('/api/arena/')||u.pathname.startsWith('/api/admin/arena/')||['/arena-admin.html','/arena-screen.html'].includes(u.pathname)){if(!v||!active(v)||!(v.programs||[]).includes('arena'))return send(res,403,{error:'배틀 아레나 계약 권한 확인'});return get(v).handle(req,res);}
+ if(v){const programs=v.programs||['field','project'];const project=u.pathname.startsWith('/api/project-x/')||u.pathname.startsWith('/api/admin/project-x/')||['/home.html','/live.html','/project-x-arcade.html'].includes(u.pathname);const escape=u.pathname.startsWith('/api/escape/')||u.pathname.startsWith('/api/admin/escape/')||u.pathname==='/escape.html';const field=u.pathname.startsWith('/api/')&&!project&&!escape&&u.pathname!=='/api/admin/state'||['/index.html','/student/','/'].includes(u.pathname);if((escape&&!programs.includes('escape'))||(project&&!programs.includes('project'))||(field&&!programs.includes('field')))return send(res,403,{error:'계약 프로그램 이용 권한 없음'});}
 if(u.pathname==='/project-x-arcade.html'&&(!v||!active(v)))return send(res,403,{error:'기관 인증 필요'});
 if(u.pathname==='/home.html'){res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'});return res.end(fs.readFileSync(path.join(root,'home.html')));}
 if(u.pathname.startsWith('/api/')&&(!v||!active(v)))return send(res,403,{error:'수련원 코드 또는 계약 기간 확인'});
