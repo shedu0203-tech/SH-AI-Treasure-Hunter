@@ -203,7 +203,7 @@ return {registration:()=>({limit:project.limit,status:project.status,eventName:p
 
     if(u.pathname==='/api/arena/join'&&req.method==='POST'){
       const b=await read(req);if(!equal(b.password,fixedPassword(v)))return send(res,403,{error:'비밀번호 확인'});
-      if(arena.status!=='waiting'||!arena.eventName||!Number.isInteger(b.team)||!arena.teams[b.team])return send(res,409,{error:'행사 설정 및 대기 상태 확인'});
+      if(!['waiting','running','paused'].includes(arena.status)||!arena.eventName||!Number.isInteger(b.team)||!arena.teams[b.team])return send(res,409,{error:'행사 설정 또는 종료 상태 확인'});
       const n=structuredClone(arena);n.registrations ||= {};if(!n.registrations[b.team]){n.registrations[b.team]=true;await durableWrite(arenaFile,n);arena=n;}return send(res,200,{team:b.team,eventId:arena.eventId});
     }
     if(u.pathname==='/api/arena/state' &&req.method==='GET')return send(res,200,arenaPublic());
@@ -223,7 +223,7 @@ return {registration:()=>({limit:project.limit,status:project.status,eventName:p
         if(b.status==='paused'){if(n.energy?.phase==='running'){n.energy.phase='ready';n.deadline=0;}n.remaining=Math.max(0,n.deadline-Date.now());n.deadline=0;}
         if(b.status==='running'){if(arena.status==='waiting'){n.scene='opening';n.cue='opening';}else if(n.remaining){n.deadline=Date.now()+n.remaining;n.remaining=0;}}
         if(b.status==='ended'){n.deadline=0;n.remaining=0;n.scene='winner';n.cue='winner';n.history=[...n.history,{eventName:n.eventName,teams:n.teams,endedAt:Date.now()}].slice(-30);}
-      }else if(op==='new'){if(!['waiting','ended'].includes(n.status)||b.confirm!=='새 행사')return fail('먼저 행사 종료');Object.assign(n,freshArena(),{history:arena.history,revision:arena.revision+1});}
+      }else if(op==='new'){if(b.confirm!=='새 행사')return fail('확인 필요');const history=[...(arena.history||[])];if(['running','paused'].includes(arena.status))history.push({eventName:arena.eventName,teams:arena.teams,endedAt:Date.now()});Object.assign(n,freshArena(),{history:history.slice(-30),revision:arena.revision+1});}
       else {if(n.status!=='running')return fail('행사 진행 중에만 가능');
         if(op==='tournament-start'){
  if(!['fighter','race','basket'].includes(b.game)||n.tournament&&!n.tournament.done)return fail('진행 중 대진 또는 게임 확인');
