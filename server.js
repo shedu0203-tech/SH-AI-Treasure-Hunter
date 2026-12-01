@@ -215,13 +215,15 @@ return {registration:()=>({limit:project.limit,status:project.status,eventName:p
       else if(r.game==='boost'||r.game==='race')gain=1;
       else if(r.game==='fighter'){if(r.slots[i]!==slot){gain=b.action===((r.seed+slot)%2)?3:0;r.slots[i]=slot;}}
       else if(r.game==='sync'||r.game==='final'){if(r.slots[i]!==slot){gain=b.action===((r.seed+slot)%4)?3:0;r.slots[i]=slot;}}
-      else if(r.game==='rhythm'||r.game==='timing'||r.game==='basket'){if(r.slots[i]!==slot){gain=Math.max(0,Math.round(10-Math.abs(phase-500)/50));r.slots[i]=slot;}}
+      else if(r.game==='timing'){if(Number.isInteger(b.action)&&b.action>=0&&b.action<4){r.choices ||= {};r.choices[i]=b.action;}}
+      else if(r.game==='rhythm'||r.game==='basket'){if(r.slots[i]!==slot){gain=Math.max(0,Math.round(10-Math.abs(phase-500)/50));r.slots[i]=slot;}}
       else if(r.game==='reaction'){if(r.slots[i]!==slot){gain=phase>=600?Math.max(1,Math.round(10-(phase-600)/45)):0;r.slots[i]=slot;}}
       r.points[i]=(r.points[i]||0)+gain;return send(res,200,{ok:true});
     }
     if((u.pathname==='/api/arena/state'||u.pathname==='/api/admin/arena/state')&&req.method==='GET'&&arena.status==='running'&&arena.round&&!arena.round.done&&Date.now()>=arena.round.end){
       const n=structuredClone(arena),r=n.round;r.done=true;n.deadline=0;n.revision++;n.cue='score';
       if(r.game==='energy')for(const i of r.players)r.points[i]=Math.round((r.points[i]||0)/Math.max(1,r.samples[i]||0));
+      if(r.game==='timing'){const votes=[0,0,0,0];for(const i of r.players)if(Number.isInteger(r.choices?.[i]))votes[r.choices[i]]++;for(const i of r.players)r.points[i]=Number.isInteger(r.choices?.[i])?votes[r.choices[i]]:0;}
       const best=Math.max(...r.players.map(i=>r.points[i]||0));r.winners=r.players.filter(i=>(r.points[i]||0)===best);
       if(n.tournament&&!n.tournament.done&&r.players.length===2&&['fighter','race','basket','reaction'].includes(r.game)){
         const t=n.tournament, rr=t.rounds.at(-1),m=rr.find(x=>x.winner===null);if(m&&r.winners.length===1){m.winner=r.winners[0];if(rr.every(x=>x.winner!==null)){if(rr.length===1){t.done=true;t.champion=m.winner;n.teams[m.winner].score+=300;n.teams[m.a===m.winner?m.b:m.a].score+=200;}else{const next=[];for(let i=0;i<rr.length;i+=2)next.push({a:rr[i].winner,b:rr[i+1].winner,winner:null});t.rounds.push(next);}}}
@@ -710,6 +712,7 @@ if(req.method==='POST'){const b=await read(req);const validDate=x=>typeof x==='s
 else if(req.method!=='GET')return send(res,405,{error:'GET/POST'});
 for(const v of Object.values(venues))await get(v).initialize();
  return send(res,200,{venues:Object.values(venues).map(v=>({...v,programs:v.programs||['field','project'],active:active(v),...get(v).status()}))});}
+if(u.pathname==='/arena-demo.html'){res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'});return res.end(fs.readFileSync(path.join(root,'arena-demo.html')));}
 if(u.pathname==='/arena.html'){res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'});return res.end(fs.readFileSync(path.join(root,'arena.html')));}
 if(u.pathname==='/api/project-login'||u.pathname==='/api/arena-login'){if(req.method!=='POST')return send(res,405,{error:'POST만 허용'});const key='pxlogin:'+req.socket.remoteAddress;const now=Date.now();let a=licenseAttempts.get(key);if(!a||a.until<now){a={n:0,until:now+60000};licenseAttempts.set(key,a)}if(++a.n>30)return send(res,429,{error:'잠시 후 다시 시도하세요'});const b=await read(req);const matches=Object.values(venues).filter(v=>active(v)&&(v.programs||['field','project']).includes(u.pathname==='/api/arena-login'?'arena':'project')&&equal(b.password,fixedPassword(v)));if(matches.length!==1)return send(res,403,{error:'비밀번호 또는 계약 상태 확인'});return send(res,200,{venue:matches[0].id,...get(matches[0]).registration()});}
 const id=String(req.headers['x-venue']||u.searchParams.get('venue')||'');
