@@ -188,7 +188,7 @@ const ezPublic=()=>({status:ezStatus(),end:ez.end,minutes:ez.minutes,event:ez.ev
 const ezAdmin=()=>({...ezPublic(),teams:Object.values(ez.teams).map(({token,...t})=>t)});
 
 const arenaFile=path.join(path.dirname(FILE),'arena-data.json');
-const freshArena=()=>({eventId:crypto.randomUUID(),registrations:{},eventName:'',status:'waiting',scene:'ready',game:null,teams:[{name:'BLUE TEAM',color:'#38aaff',score:0},{name:'RED TEAM',color:'#ff465e',score:0}],deadline:0,remaining:0,cue:'',revision:0,history:[]});
+const freshArena=()=>({eventId:crypto.randomUUID(),registrations:{},eventName:'',status:'waiting',scene:'ready',game:null,tournament:null,energy:null,teams:[{name:'BLUE TEAM',color:'#38aaff',score:0},{name:'RED TEAM',color:'#ff465e',score:0}],deadline:0,remaining:0,cue:'',revision:0,history:[]});
 let arena=freshArena();try{arena={...arena,...JSON.parse(fs.readFileSync(arenaFile,'utf8'))}}catch{}
 const arenaPublic=()=>{const {history,registrations,...state}=arena;return {...state,serverTime:Date.now()}};
 
@@ -214,9 +214,9 @@ return {registration:()=>({limit:project.limit,status:project.status,eventName:p
       const b=await read(req), n=structuredClone(arena), fail=error=>send(res,409,{error});
       n.cue='';n.revision++;
       if(op==='settings'){
-        if(arena.status!=='waiting'||!Array.isArray(b.teams)||b.teams.length<2||b.teams.length>4||!String(b.eventName||'').trim())return fail('대기 상태에서 행사명과 2~4팀 설정');
+        if(arena.status!=='waiting'||!Array.isArray(b.teams)||b.teams.length<2||b.teams.length>12||!String(b.eventName||'').trim())return fail('대기 상태에서 행사명과 2~12개 반 설정');
         if(b.teams.some(t=>!String(t.name||'').trim()||!/^#[0-9a-f]{6}$/i.test(t.color)))return fail('팀 이름 및 색상 확인');
-        n.eventId=crypto.randomUUID();n.registrations={};n.eventName=String(b.eventName).trim().slice(0,80);n.teams=b.teams.map(t=>({name:String(t.name).trim().slice(0,30),color:t.color,score:0}));
+        n.tournament=null;n.energy=null;n.eventId=crypto.randomUUID();n.registrations={};n.eventName=String(b.eventName).trim().slice(0,80);n.teams=b.teams.map(t=>({name:String(t.name).trim().slice(0,30),color:t.color,score:0}));
       }else if(op==='control'){
         const allowed={waiting:['running'],running:['paused','ended'],paused:['running','ended'],ended:[]};if(!allowed[arena.status].includes(b.status))return fail('현재 상태에서 변경 불가');
         if(b.status==='running'&&!n.eventName)return fail('행사 설정 먼저 저장');n.status=b.status;
@@ -225,7 +225,16 @@ return {registration:()=>({limit:project.limit,status:project.status,eventName:p
         if(b.status==='ended'){n.deadline=0;n.remaining=0;n.scene='winner';n.cue='winner';n.history=[...n.history,{eventName:n.eventName,teams:n.teams,endedAt:Date.now()}].slice(-30);}
       }else if(op==='new'){if(!['waiting','ended'].includes(n.status)||b.confirm!=='새 행사')return fail('먼저 행사 종료');Object.assign(n,freshArena(),{history:arena.history,revision:arena.revision+1});}
       else {if(n.status!=='running')return fail('행사 진행 중에만 가능');
-        if(op==='energy-start'){
+        if(op==='tournament-start'){
+ if(!['fighter','race','basket'].includes(b.game)||n.tournament&&!n.tournament.done)return fail('진행 중 대진 또는 게임 확인');
+ const order=n.teams.map((_,i)=>i);for(let i=order.length-1;i>0;i--){const j=crypto.randomInt(i+1);[order[i],order[j]]=[order[j],order[i]];}
+ const size=2**Math.ceil(Math.log2(order.length)),byes=size-order.length,matches=[];let k=0;for(let i=0;i<size/2;i++){const a=order[k++],c=i<byes?null:order[k++];matches.push({a,b:c,winner:c===null?a:null});}
+ n.tournament={game:b.game,rounds:[matches],done:false};n.scene='tournament';n.game=b.game;n.deadline=0;n.remaining=0;
+ }else if(op==='tournament-win'){
+ const t=n.tournament;if(!t||t.done||b.round!==t.rounds.length-1)return fail('현재 라운드 확인');const r=t.rounds.at(-1),m=r[b.match];if(!m||m.winner!==null||![m.a,m.b].includes(b.winner))return fail('경기 또는 승자 확인');m.winner=b.winner;
+ if(r.every(x=>x.winner!==null)){if(r.length===1){t.done=true;t.champion=m.winner;n.teams[m.winner].score+=300;n.teams[m.a===m.winner?m.b:m.a].score+=200;n.cue='winner';}else{const next=[];for(let i=0;i<r.length;i+=2)next.push({a:r[i].winner,b:r[i+1].winner,winner:null});t.rounds.push(next);}}
+ n.scene='tournament';
+ }else if(op==='energy-start'){
  if(n.scene!=='game'||n.game!=='energy'||n.energy?.phase==='running')return fail('에너지 배틀 선택 또는 종료 확인');
  const team=n.energy?.results?.length||0;if(team>=n.teams.length)return fail('모든 팀 측정 완료');
  n.energy={id:crypto.randomUUID(),team,phase:'running',results:n.energy?.results||[],start:Date.now()+4000};n.deadline=n.energy.start+15000;n.cue='';
@@ -234,7 +243,7 @@ return {registration:()=>({limit:project.limit,status:project.status,eventName:p
  e.results.push(b.value);e.phase=e.results.length===n.teams.length?'done':'ready';n.deadline=0;
  if(e.phase==='done'){const max=Math.max(...e.results);e.winners=e.results.map((x,i)=>x===max?i:-1).filter(i=>i>=0);for(const i of e.winners)n.teams[i].score+=200;n.cue='winner';}
  }else if(op==='energy-reset'){n.energy=null;n.deadline=0;n.remaining=0;
- }else if(op==='game'){if(!["energy", "sync", "rhythm", "boost", "final", "fighter", "race", "basket"].includes(b.game))return fail('게임 확인');n.energy=null;n.game=b.game;n.scene='game';n.deadline=0;n.remaining=0;}else if(op==='game-end'){n.game=null;n.scene='score';n.deadline=0;n.remaining=0;}else if(op==='scene'){if(!['opening','teams','score','cheer','winner','ready'].includes(b.scene))return fail('화면 확인');n.scene=b.scene;n.cue=b.scene==='winner'?'winner':b.scene==='opening'?'opening':'';}
+ }else if(op==='game'){if(!["energy", "sync", "rhythm", "boost", "final", "fighter", "race", "basket"].includes(b.game))return fail('게임 확인');n.energy=null;n.game=b.game;n.scene='game';n.deadline=0;n.remaining=0;}else if(op==='game-end'){n.game=null;n.scene='score';n.deadline=0;n.remaining=0;}else if(op==='scene'){if(!['opening','teams','score','cheer','winner','ready','tournament'].includes(b.scene))return fail('화면 확인');n.scene=b.scene;n.cue=b.scene==='winner'?'winner':b.scene==='opening'?'opening':'';}
         else if(op==='score'){if(!Number.isInteger(b.team)||!n.teams[b.team]||!Number.isInteger(b.delta)||Math.abs(b.delta)>1000)return fail('점수 확인');n.teams[b.team].score=Math.max(0,n.teams[b.team].score+b.delta);n.cue='score';}
         else if(op==='timer'){if(n.game==='energy'&&n.scene==='game')return fail('에너지 전용 시작 버튼 사용');if(!Number.isInteger(b.seconds)||b.seconds<0||b.seconds>600)return fail('0~600초');n.deadline=b.seconds?Date.now()+b.seconds*1000:0;n.remaining=0;n.cue=b.seconds?'start':'';}
         else if(op==='sound'){if(!['opening','start','score','winner'].includes(b.cue))return fail('음향 확인');n.cue=b.cue;}
