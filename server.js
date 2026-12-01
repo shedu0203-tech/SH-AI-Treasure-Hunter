@@ -189,7 +189,7 @@ const ezAdmin=()=>({...ezPublic(),teams:Object.values(ez.teams).map(({token,...t
 const liveFrames=new Map();
 function projectState(){return {...project,players:Object.values(project.players).map(({token,...p})=>p)};}
 
-return {initialize:async()=>{if(!fs.existsSync(FILE))await save();if(!fs.existsSync(projectFile))await saveProject(project);},status:()=>({fieldOpen:db.open,teams:Object.keys(db.teams).length,escapeStatus:ezStatus(),escapeTeams:Object.keys(ez.teams).length,projectStatus:project.status,players:Object.keys(project.players).length}),handle:async(req,res)=>{
+return {registration:()=>({limit:project.limit,used:Object.keys(project.players)}),initialize:async()=>{if(!fs.existsSync(FILE))await save();if(!fs.existsSync(projectFile))await saveProject(project);},status:()=>({fieldOpen:db.open,teams:Object.keys(db.teams).length,escapeStatus:ezStatus(),escapeTeams:Object.keys(ez.teams).length,projectStatus:project.status,players:Object.keys(project.players).length}),handle:async(req,res)=>{
 
   try {
     const u = new URL(req.url, 'http://localhost');
@@ -621,7 +621,7 @@ if(req.method==='POST'){const b=await read(req);const validDate=x=>typeof x==='s
 else if(req.method!=='GET')return send(res,405,{error:'GET/POST'});
 for(const v of Object.values(venues))await get(v).initialize();
  return send(res,200,{venues:Object.values(venues).map(v=>({...v,programs:v.programs||['field','project'],active:active(v),...get(v).status()}))});}
-if(u.pathname==='/api/project-login'){if(req.method!=='POST')return send(res,405,{error:'POST만 허용'});const key='pxlogin:'+req.socket.remoteAddress;const now=Date.now();let a=licenseAttempts.get(key);if(!a||a.until<now){a={n:0,until:now+60000};licenseAttempts.set(key,a)}if(++a.n>30)return send(res,429,{error:'잠시 후 다시 시도하세요'});const b=await read(req);const matches=Object.values(venues).filter(v=>active(v)&&(v.programs||['field','project']).includes('project')&&equal(b.password,fixedPassword(v)));if(matches.length!==1)return send(res,403,{error:'비밀번호 또는 계약 상태 확인'});return send(res,200,{venue:matches[0].id});}
+if(u.pathname==='/api/project-login'){if(req.method!=='POST')return send(res,405,{error:'POST만 허용'});const key='pxlogin:'+req.socket.remoteAddress;const now=Date.now();let a=licenseAttempts.get(key);if(!a||a.until<now){a={n:0,until:now+60000};licenseAttempts.set(key,a)}if(++a.n>30)return send(res,429,{error:'잠시 후 다시 시도하세요'});const b=await read(req);const matches=Object.values(venues).filter(v=>active(v)&&(v.programs||['field','project']).includes('project')&&equal(b.password,fixedPassword(v)));if(matches.length!==1)return send(res,403,{error:'비밀번호 또는 계약 상태 확인'});return send(res,200,{venue:matches[0].id,...get(matches[0]).registration()});}
 const id=String(req.headers['x-venue']||u.searchParams.get('venue')||'');
 const v=Object.hasOwn(venues,id)?venues[id]:null;
 if(u.pathname==='/api/license'){
