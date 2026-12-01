@@ -188,7 +188,7 @@ const ezPublic=()=>({status:ezStatus(),end:ez.end,minutes:ez.minutes,event:ez.ev
 const ezAdmin=()=>({...ezPublic(),teams:Object.values(ez.teams).map(({token,...t})=>t)});
 
 const arenaFile=path.join(path.dirname(FILE),'arena-data.json');
-const freshArena=()=>({eventName:'',status:'waiting',scene:'ready',teams:[{name:'BLUE TEAM',color:'#38aaff',score:0},{name:'RED TEAM',color:'#ff465e',score:0}],deadline:0,remaining:0,cue:'',revision:0,history:[]});
+const freshArena=()=>({eventName:'',status:'waiting',scene:'ready',game:null,teams:[{name:'BLUE TEAM',color:'#38aaff',score:0},{name:'RED TEAM',color:'#ff465e',score:0}],deadline:0,remaining:0,cue:'',revision:0,history:[]});
 let arena=freshArena();try{arena={...arena,...JSON.parse(fs.readFileSync(arenaFile,'utf8'))}}catch{}
 const arenaPublic=()=>{const {history,...state}=arena;return {...state,serverTime:Date.now()}};
 
@@ -220,7 +220,7 @@ return {registration:()=>({limit:project.limit,status:project.status,eventName:p
         if(b.status==='ended'){n.deadline=0;n.remaining=0;n.scene='winner';n.cue='winner';n.history=[...n.history,{eventName:n.eventName,teams:n.teams,endedAt:Date.now()}].slice(-30);}
       }else if(op==='new'){if(!['waiting','ended'].includes(n.status)||b.confirm!=='새 행사')return fail('먼저 행사 종료');Object.assign(n,freshArena(),{history:arena.history,revision:arena.revision+1});}
       else {if(n.status!=='running')return fail('행사 진행 중에만 가능');
-        if(op==='scene'){if(!['opening','teams','score','cheer','winner','ready'].includes(b.scene))return fail('화면 확인');n.scene=b.scene;n.cue=b.scene==='winner'?'winner':b.scene==='opening'?'opening':'';}
+        if(op==='game'){if(!["energy", "sync", "rhythm", "boost", "final", "fighter", "race", "basket"].includes(b.game))return fail('게임 확인');n.game=b.game;n.scene='game';n.deadline=0;n.remaining=0;}else if(op==='game-end'){n.game=null;n.scene='score';n.deadline=0;n.remaining=0;}else if(op==='scene'){if(!['opening','teams','score','cheer','winner','ready'].includes(b.scene))return fail('화면 확인');n.scene=b.scene;n.cue=b.scene==='winner'?'winner':b.scene==='opening'?'opening':'';}
         else if(op==='score'){if(!Number.isInteger(b.team)||!n.teams[b.team]||!Number.isInteger(b.delta)||Math.abs(b.delta)>1000)return fail('점수 확인');n.teams[b.team].score=Math.max(0,n.teams[b.team].score+b.delta);n.cue='score';}
         else if(op==='timer'){if(!Number.isInteger(b.seconds)||b.seconds<0||b.seconds>600)return fail('0~600초');n.deadline=b.seconds?Date.now()+b.seconds*1000:0;n.remaining=0;n.cue=b.seconds?'start':'';}
         else if(op==='sound'){if(!['opening','start','score','winner'].includes(b.cue))return fail('음향 확인');n.cue=b.cue;}
