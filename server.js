@@ -175,7 +175,7 @@ const summary = () => Array.from({length: MAX_TEAMS}, (_, i) => {
 });
 
 const projectFile = path.join(path.dirname(FILE), 'project-x-data.json');
-const newProject = () => ({mode:'team', status:'waiting', code:crypto.randomBytes(4).toString('hex').toUpperCase(), limit:40, players:{}});
+const newProject = () => ({eventName:'',history:[],mode:'team', status:'waiting', code:crypto.randomBytes(4).toString('hex').toUpperCase(), limit:40, players:{}});
 let project = newProject();
 try { project = {...project,...JSON.parse(fs.readFileSync(projectFile,'utf8'))}; } catch {}
 async function saveProject(next){await durableWrite(projectFile,next);project=next;}
@@ -189,7 +189,7 @@ const ezAdmin=()=>({...ezPublic(),teams:Object.values(ez.teams).map(({token,...t
 const liveFrames=new Map();
 function projectState(){return {...project,players:Object.values(project.players).map(({token,...p})=>p)};}
 
-return {registration:()=>({limit:project.limit,used:Object.keys(project.players)}),initialize:async()=>{if(!fs.existsSync(FILE))await save();if(!fs.existsSync(projectFile))await saveProject(project);},status:()=>({fieldOpen:db.open,teams:Object.keys(db.teams).length,escapeStatus:ezStatus(),escapeTeams:Object.keys(ez.teams).length,projectStatus:project.status,players:Object.keys(project.players).length}),handle:async(req,res)=>{
+return {registration:()=>({limit:project.limit,status:project.status,eventName:project.eventName,used:Object.keys(project.players)}),initialize:async()=>{if(!fs.existsSync(FILE))await save();if(!fs.existsSync(projectFile))await saveProject(project);},status:()=>({fieldOpen:db.open,teams:Object.keys(db.teams).length,escapeStatus:ezStatus(),escapeTeams:Object.keys(ez.teams).length,projectStatus:project.status,players:Object.keys(project.players).length}),handle:async(req,res)=>{
 
   try {
     const u = new URL(req.url, 'http://localhost');
@@ -232,6 +232,7 @@ return {registration:()=>({limit:project.limit,used:Object.keys(project.players)
       }
       const player=Object.values(project.players).find(p=>p.token===b.token);
       if(!player)return send(res,401,{error:'참가 인증 오류'});
+      if(op==='level'){if(!['waiting','running'].includes(project.status)||![0,1,2].includes(b.level))return send(res,409,{error:'난이도 설정 불가'});if(player.level!==null&&player.level!==b.level)return send(res,409,{error:'난이도 변경 불가'});await saveProject({...project,players:{...project.players,[player.id]:{...player,level:b.level}}});return send(res,200,{ok:true});}
       if(op==='live'){
         if(project.status!=='running')return send(res,409,{error:'중계 중지'});
         const f=b.frame||{}, key=player.token, old=liveFrames.get(key), now=Date.now();
@@ -273,15 +274,16 @@ return {registration:()=>({limit:project.limit,used:Object.keys(project.players)
       if(op==='settings'){
         if(project.status!=='waiting' || Object.keys(project.players).length) return send(res,409,{error:'새 행사에서만 설정할 수 있습니다'});
         if(!['team','solo'].includes(b.mode)||!Number.isInteger(b.limit)||b.limit<1||b.limit>200) return send(res,400,{error:'운영 설정 오류'});
-        next.mode=b.mode; next.limit=b.limit;
+        next.mode=b.mode; next.limit=b.limit; next.eventName=String(b.eventName||'').trim().slice(0,100);
       }else if(op==='control'){
         const allowed={waiting:['running'],running:['paused','ended'],paused:['running','ended'],ended:[]};
         if(!allowed[project.status]?.includes(b.status))return send(res,409,{error:'현재 상태에서 변경할 수 없습니다'});
         next.status=b.status;
+        if(b.status==='ended'){const record={eventName:project.eventName||'',endedAt:Date.now(),players:projectState().players};next.history=[...(project.history||[]),record].slice(-30);next.players={};liveFrames.clear();}
       }else if(op==='new'){
         if(b.confirm!=='새 행사')return send(res,400,{error:'확인 문구 오류'});
         if(['running','paused'].includes(project.status))return send(res,409,{error:'먼저 행사를 종료하세요'});
-        next=newProject(); liveFrames.clear();
+        next={...newProject(),history:project.history||[],limit:project.limit,mode:project.mode}; liveFrames.clear();
       }else return send(res,404,{error:'없는 API'});
       await saveProject(next); return send(res,200,projectState());
     }
