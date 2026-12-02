@@ -729,11 +729,11 @@ mask: none !important;
 
 <h2 style="color:#ffffff; margin:0 0 10px; padding-right:130px; font-size:20px;">
 
-  🗺️ SH 실시간 탐험 지도
+  🗺️ 무료체험 가상 탐험 지도
 </h2>
  
 <p class="small" style="color:#d6e4ff;">
-    파란색 점은 내 위치,
+    파란색 점은 가상 탐험 위치,
     빨간색 핀은 미션 장소입니다.
   </p>
   <div id="exploreMap"
@@ -757,7 +757,7 @@ mask: none !important;
 
 <footer>SH에듀컴퍼니 · SH AI TREASURE HUNTER</footer>
 
-<script>(()=>{const K='fieldTrialTeam', G='fieldTrialGPS';const mission={"id": 1, "category": "협동", "title": "팀워크 암호", "place": "관리자 지정 장소 1", "description": "팀원마다 아래 네 단어 중 하나를 맡아 읽고, 모두의 첫 글자를 순서대로 합치세요. 보라색 / 물방울 / 지구 / 도서관. 완성된 네 글자를 띄어쓰기 없이 입력하세요.", "type": "answer", "answer": "보물지도", "points": 100, "hints": ["각 단어의 첫 글자만 보세요.", "앞 두 글자는 보, 물입니다.", "뒤 두 글자는 지, 도입니다."]};const original=window.fetch.bind(window);window.fetch=async(url,opt={})=>{if(typeof url!=='string'||!url.startsWith('/api/'))return original(url,opt);let team=JSON.parse(sessionStorage.getItem(K)||'null');const body=JSON.parse(opt.body||'{}');const reply=(x,status=200)=>new Response(JSON.stringify(x),{status,headers:{'Content-Type':'application/json'}});if(url==='/api/config'){const {answer,hints,...publicMission}=mission;return reply({open:true,testMode:false,missions:[{...publicMission,gps:JSON.parse(sessionStorage.getItem(G)||'null')}]});}if(url==='/api/join'){team={name:body.name,done:[false],pending:[],score:0};sessionStorage.setItem(K,JSON.stringify(team));return reply({token:'trial',team});}if(!team)return reply({error:'체험팀 등록 필요'},403);if(url==='/api/me')return reply({team,open:true});if(url==='/api/submit'&&Number(body.mission)===1){if(String(body.answer).trim()!==mission.answer)return reply({error:'답을 다시 확인해주세요.'},400);team.done=[true];team.score=100;sessionStorage.setItem(K,JSON.stringify(team));return reply({team,correct:true,success:true});}return reply({error:'무료체험은 첫 미션만 가능합니다.'},403);};})();</script><script>
+<script>(()=>{const K='fieldTrialTeam', G='fieldTrialGPS';const mission={"id": 1, "category": "협동", "title": "팀워크 암호", "place": "관리자 지정 장소 1", "description": "팀원마다 아래 네 단어 중 하나를 맡아 읽고, 모두의 첫 글자를 순서대로 합치세요. 보라색 / 물방울 / 지구 / 도서관. 완성된 네 글자를 띄어쓰기 없이 입력하세요.", "type": "answer", "answer": "보물지도", "points": 100, "hints": ["각 단어의 첫 글자만 보세요.", "앞 두 글자는 보, 물입니다.", "뒤 두 글자는 지, 도입니다."]};const original=window.fetch.bind(window);window.fetch=async(url,opt={})=>{if(typeof url!=='string'||!url.startsWith('/api/'))return original(url,opt);let team=JSON.parse(sessionStorage.getItem(K)||'null');const body=JSON.parse(opt.body||'{}');const reply=(x,status=200)=>new Response(JSON.stringify(x),{status,headers:{'Content-Type':'application/json'}});if(url==='/api/config'){const {answer,hints,...publicMission}=mission;return reply({open:true,testMode:false,missions:[{...publicMission,gps:{lat:37.5665,lng:126.9780}}]});}if(url==='/api/join'){team={name:body.name,done:[false],pending:[],score:0};sessionStorage.setItem(K,JSON.stringify(team));return reply({token:'trial',team});}if(!team)return reply({error:'체험팀 등록 필요'},403);if(url==='/api/me')return reply({team,open:true});if(url==='/api/submit'&&Number(body.mission)===1){if(String(body.answer).trim()!==mission.answer)return reply({error:'답을 다시 확인해주세요.'},400);team.done=[true];team.score=100;sessionStorage.setItem(K,JSON.stringify(team));return reply({team,correct:true,success:true});}return reply({error:'무료체험은 첫 미션만 가능합니다.'},403);};})();</script><script>
 const $=id=>document.getElementById(id);
 const TOTAL=1;
 let config=null;
@@ -1095,7 +1095,26 @@ function startExploreMap() {
     exploreMapInstance.relayout();
   }, 300);
 showMissionPins();
-  startLiveGPS(updateMyLocation);
+  stopLiveGPS();
+  const id = activeMissionId;
+  const target = config?.missions?.find(m=>Number(m.id)===id)?.gps;
+  if(!target) return;
+  const start = performance.now();
+  const from = {lat:target.lat-0.0012,lng:target.lng-0.0012};
+  exploreMapInstance.setLevel(4);
+  exploreMapInstance.setCenter(new kakao.maps.LatLng(target.lat-0.0006,target.lng-0.0006));
+  const dot=document.createElement('div');
+  dot.className='shPulse';dot.style.cssText='width:22px;height:22px;border:3px solid white;border-radius:50%;background:#1683ff';
+  if(myLocationMarker)myLocationMarker.setMap(null);
+  myLocationMarker=new kakao.maps.CustomOverlay({map:exploreMapInstance,position:new kakao.maps.LatLng(from.lat,from.lng),content:dot,xAnchor:.5,yAnchor:.5,zIndex:10});
+  function frame(now){
+    if(activeMissionId!==id || $('exploreMapCard').classList.contains('hidden'))return;
+    const t=Math.min(1,(now-start)/5000);
+    myLocationMarker.setPosition(new kakao.maps.LatLng(from.lat+(target.lat-from.lat)*t,from.lng+(target.lng-from.lng)*t));
+    $('mapStatus').textContent='가상 탐험 중 · 실제 이동 없이 체험하세요.';
+    if(t<1)requestAnimationFrame(frame);else location.href='/trial-ar.html?mission='+id;
+  }
+  requestAnimationFrame(frame);
 }
 
 let missionMarkers = [];
@@ -1409,7 +1428,7 @@ if (Number.isFinite(lat) &&
     Number.isFinite(lng) &&
     !(lat === 0 && lng === 0) &&
 exploreMapInstance) {
-  exploreMapInstance.setLevel(2);
+  exploreMapInstance.setLevel(4);
   exploreMapInstance.setCenter(new kakao.maps.LatLng(lat, lng));
 }
   }, 300);
@@ -2250,5 +2269,5 @@ function shGemReward(i,last){
 }
 </script>
 <style>#game #missions article.mission.done[data-id][data-kind],#game #missions article.mission.done[data-id][data-kind].focused{filter:grayscale(1)!important;animation:none!important;box-shadow:none!important;opacity:.85!important}#game #missions article.mission.done .mission-status{display:block;text-align:center;font-weight:900;letter-spacing:2px}</style>
-<script>(()=>{if(sessionStorage.getItem('fieldTrialGPS'))return;const d=document.createElement('dialog');d.style.cssText='background:#101827;color:white;border:1px solid #eac36b;border-radius:20px;padding:24px;max-width:85vw';d.innerHTML='<h2>무료체험 장소 설정</h2><p>지도자와 함께 안전한 활동 구역에서 미션 지점을 지정하세요. 이동 중에는 화면을 보지 마세요.</p><button id="trialSetGPS">현재 위치를 미션 지점으로 지정</button><p id="trialGPSStatus"></p><a style="color:white" href="/demo.html">돌아가기</a>';document.body.append(d);d.showModal();d.addEventListener('cancel',e=>e.preventDefault());d.querySelector('button').onclick=()=>{if(!navigator.geolocation){d.querySelector('p:last-of-type').textContent='GPS를 사용할 수 없습니다.';return;}navigator.geolocation.getCurrentPosition(pos=>{sessionStorage.setItem('fieldTrialGPS',JSON.stringify({lat:pos.coords.latitude,lng:pos.coords.longitude}));location.reload();},()=>{d.querySelector('p:last-of-type').textContent='위치 권한과 GPS를 확인하세요.';},{enableHighAccuracy:true,timeout:20000,maximumAge:0});};})();</script></body>
+</body>
 </html>
