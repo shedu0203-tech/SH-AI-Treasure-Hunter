@@ -647,6 +647,8 @@ if (![
   'admin.html',
   'ar-test.html',
   'rookie-mission-test.html',
+   'ace-test.html',
+   'ace.glb',
 'atlasaudio-adventure-522409(3).mp3',
   'sh-character.glb',
   'sh_idle.glb',
