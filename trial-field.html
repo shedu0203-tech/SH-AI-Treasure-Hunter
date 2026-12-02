@@ -757,9 +757,9 @@ mask: none !important;
 
 <footer>SH에듀컴퍼니 · SH AI TREASURE HUNTER</footer>
 
-<script>(()=>{const K='fieldTrialTeam', G='fieldTrialGPS';const mission={"id": 1, "category": "협동", "title": "팀워크 암호", "place": "관리자 지정 장소 1", "description": "팀원마다 아래 네 단어 중 하나를 맡아 읽고, 모두의 첫 글자를 순서대로 합치세요. 보라색 / 물방울 / 지구 / 도서관. 완성된 네 글자를 띄어쓰기 없이 입력하세요.", "type": "answer", "answer": "보물지도", "points": 100, "hints": ["각 단어의 첫 글자만 보세요.", "앞 두 글자는 보, 물입니다.", "뒤 두 글자는 지, 도입니다."]};const original=window.fetch.bind(window);window.fetch=async(url,opt={})=>{if(typeof url!=='string'||!url.startsWith('/api/'))return original(url,opt);let team=JSON.parse(sessionStorage.getItem(K)||'null');const body=JSON.parse(opt.body||'{}');const reply=(x,status=200)=>new Response(JSON.stringify(x),{status,headers:{'Content-Type':'application/json'}});if(url==='/api/config'){const {answer,hints,...publicMission}=mission;return reply({open:true,testMode:false,missions:[{...publicMission,gps:{lat:37.5665,lng:126.9780}}]});}if(url==='/api/join'){team={name:body.name,done:[false],pending:[],score:0};sessionStorage.setItem(K,JSON.stringify(team));return reply({token:'trial',team});}if(!team)return reply({error:'체험팀 등록 필요'},403);if(url==='/api/me')return reply({team,open:true});if(url==='/api/submit'&&Number(body.mission)===1){if(String(body.answer).trim()!==mission.answer)return reply({error:'답을 다시 확인해주세요.'},400);team.done=[true];team.score=100;sessionStorage.setItem(K,JSON.stringify(team));return reply({team,correct:true,success:true});}return reply({error:'무료체험은 첫 미션만 가능합니다.'},403);};})();</script><script>
+<script>(()=>{const K='fieldTrialTeam', G='fieldTrialGPS';const mission={"id": 1, "category": "협동", "title": "팀워크 암호", "place": "관리자 지정 장소 1", "description": "팀원마다 아래 네 단어 중 하나를 맡아 읽고, 모두의 첫 글자를 순서대로 합치세요. 보라색 / 물방울 / 지구 / 도서관. 완성된 네 글자를 띄어쓰기 없이 입력하세요.", "type": "answer", "answer": "보물지도", "points": 100, "hints": ["각 단어의 첫 글자만 보세요.", "앞 두 글자는 보, 물입니다.", "뒤 두 글자는 지, 도입니다."]};const original=window.fetch.bind(window);window.fetch=async(url,opt={})=>{if(typeof url!=='string'||!url.startsWith('/api/'))return original(url,opt);let team=JSON.parse(sessionStorage.getItem(K)||'null');const body=JSON.parse(opt.body||'{}');const reply=(x,status=200)=>new Response(JSON.stringify(x),{status,headers:{'Content-Type':'application/json'}});if(url==='/api/config'){const {answer,hints,...publicMission}=mission;return reply({open:true,testMode:false,missions:[{...publicMission,gps:{lat:37.5665,lng:126.9780}},...Array.from({length:9},(_,i)=>({id:i+2,category:"미션",title:"미션 "+String(i+2).padStart(2,"0"),hint:"정식 프로그램에서 공개",locked:true}))]});}if(url==='/api/join'){team={name:body.name,done:Array(10).fill(false),pending:[],score:0};sessionStorage.setItem(K,JSON.stringify(team));return reply({token:'trial',team});}if(!team)return reply({error:'체험팀 등록 필요'},403);if(url==='/api/me')return reply({team,open:true});if(url==='/api/submit'&&Number(body.mission)===1){if(String(body.answer).trim()!==mission.answer)return reply({error:'답을 다시 확인해주세요.'},400);team.done=Array.from({length:10},(_,i)=>i===0);team.score=100;sessionStorage.setItem(K,JSON.stringify(team));return reply({team,correct:true,success:true});}return reply({error:'무료체험은 첫 미션만 가능합니다.'},403);};})();</script><script>
 const $=id=>document.getElementById(id);
-const TOTAL=1;
+const TOTAL=10;
 let config=null;
 let state=null;
 let session=sessionStorage.getItem(('field_trial_token'+(new URLSearchParams(location.search).get('venue')||'')+':'))||'';
@@ -1112,7 +1112,7 @@ showMissionPins();
     const t=Math.min(1,(now-start)/5000);
     myLocationMarker.setPosition(new kakao.maps.LatLng(from.lat+(target.lat-from.lat)*t,from.lng+(target.lng-from.lng)*t));
     $('mapStatus').textContent='가상 탐험 중 · 실제 이동 없이 체험하세요.';
-    if(t<1)requestAnimationFrame(frame);else location.href='/trial-ar.html?v=38&mission='+id;
+    if(t<1)requestAnimationFrame(frame);else { $('mapStatus').textContent='미션 장소 도착!'; shFx('success'); setTimeout(()=>{if(activeMissionId===id&&!$('exploreMapCard').classList.contains('hidden'))location.href='/trial-ar.html?v=38&mission='+id;},1500); }
   }
   requestAnimationFrame(frame);
 }
@@ -1331,7 +1331,7 @@ if (finalButton) {
        <div class="mission-icon shArt">${cardArt[i%10]}</div>
        <h3>${esc(m.title||category)}</h3>
        <p class="mission-desc">힌트 · ${esc(m.hint||({협동:"팀원들의 생각을 하나로 모아보세요.",관찰:"작은 차이에도 주목하세요.",퀴즈:"알고 있는 지식을 떠올려보세요.",추리:"단서 사이의 관계를 생각하세요.",도전:"팀원과 함께 차근차근 해결하세요."}[category]||"현장에서 단서를 확인하세요."))}</p>
-       ${completed?'<strong class="mission-status">✔ 완료</strong>':waiting?'<strong class="mission-status">승인 대기</strong>':`<button type="button" ${config.open?'':'disabled'} onclick="shSelectMission(${id})">▶ 미션 도전하기</button>`}
+       ${id>1?'<button disabled>🔒 잠금</button>':completed?'<strong class="mission-status">✔ 완료</strong>':waiting?'<strong class="mission-status">승인 대기</strong>':`<button type="button" ${config.open?'':'disabled'} onclick="shSelectMission(${id})">▶ 미션 도전하기</button>`}
      </article>`;
    }).join('');
    rail.scrollLeft=old;
@@ -1366,6 +1366,7 @@ function shSelectMission(id) {
   openMissionMap(id, true);
 }
 function openMissionMap(id, selected = false) {
+ if(Number(id)!==1){notify("정식 프로그램에서 이용할 수 있습니다.");return;}
   const mapCard = $('exploreMapCard');
   if (!mapCard) {
   alert('지도 화면을 찾을 수 없습니다.');
@@ -2269,5 +2270,5 @@ function shGemReward(i,last){
 }
 </script>
 <style>#game #missions article.mission.done[data-id][data-kind],#game #missions article.mission.done[data-id][data-kind].focused{filter:grayscale(1)!important;animation:none!important;box-shadow:none!important;opacity:.85!important}#game #missions article.mission.done .mission-status{display:block;text-align:center;font-weight:900;letter-spacing:2px}</style>
-</body>
+<style>#game #missions article.mission[data-id]:not([data-id="1"]){filter:grayscale(.8)}#game #missions button:disabled{background:#394554!important;color:#ddd!important;box-shadow:none!important}#trialEnd{position:fixed;bottom:75px;left:12px;right:12px;z-index:1000;background:#102b46;border:1px solid #d4af37;border-radius:12px;padding:8px;text-align:center}#trialEnd h2,#trialEnd p{margin:3px}#trialEnd h2{font-size:16px}#trialEnd p{font-size:12px}</style></body>
 </html>
