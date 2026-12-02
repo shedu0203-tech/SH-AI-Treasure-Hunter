@@ -926,7 +926,7 @@ function updateMyLocation(gps) {
   if (arrivedMissionId !== activeMissionId) {
     arrivedMissionId = activeMissionId;
     notify('미션 장소에 도착했습니다!');
-    window.location.href = '/trial-ar.html?v=38&mission=' + activeMissionId;
+    window.location.href = '/trial-ar.html?v=40&mission=' + activeMissionId;
   }
 }
     }
@@ -1112,7 +1112,7 @@ showMissionPins();
     const t=Math.min(1,(now-start)/5000);
     myLocationMarker.setPosition(new kakao.maps.LatLng(from.lat+(target.lat-from.lat)*t,from.lng+(target.lng-from.lng)*t));
     $('mapStatus').textContent='가상 탐험 중 · 실제 이동 없이 체험하세요.';
-    if(t<1)requestAnimationFrame(frame);else { $('mapStatus').textContent='미션 장소 도착!'; shFx('success'); setTimeout(()=>{if(activeMissionId===id&&!$('exploreMapCard').classList.contains('hidden'))location.href='/trial-ar.html?v=38&mission='+id;},1500); }
+    if(t<1)requestAnimationFrame(frame);else { $('mapStatus').textContent='미션 장소 도착!'; shFx('success'); setTimeout(()=>{if(activeMissionId===id&&!$('exploreMapCard').classList.contains('hidden'))location.href='/trial-ar.html?v=40&mission='+id;},1500); }
   }
   requestAnimationFrame(frame);
 }
@@ -1291,7 +1291,7 @@ const prior=window.shPreviousDone || (()=>{try{return JSON.parse(sessionStorage.
 const newlyCompleted=prior?done.map((v,i)=>v&&!prior[i]):[];
 window.shPreviousDone=[...done];
 sessionStorage.setItem(('fieldTrialDone:'+(new URLSearchParams(location.search).get('venue')||'')+':')+session,JSON.stringify(done));
-if(newlyCompleted.some(Boolean)) setTimeout(()=>shGemReward(newlyCompleted.findIndex(Boolean),false),0);
+if(done[0]&&sessionStorage.getItem('fieldTrialRewardPending')==='1'){sessionStorage.removeItem('fieldTrialRewardPending');setTimeout(()=>shGemReward(0,false),350);}else if(newlyCompleted.some(Boolean)) setTimeout(()=>shGemReward(newlyCompleted.findIndex(Boolean),false),350);
 
 $('treasure').classList.toggle(
   'hidden',
@@ -1439,7 +1439,7 @@ async function showMissionDistance(id) {
   try {
     if (config?.testMode === true) {
       notify('테스트 모드에서는 GPS 거리를 확인하지 않습니다.');
-      window.location.href = '/trial-ar.html?v=38&mission=' + id;
+      window.location.href = '/trial-ar.html?v=40&mission=' + id;
       return;
     }
 
@@ -1465,7 +1465,7 @@ async function showMissionDistance(id) {
 
     if (distance <= GPS_RADIUS) {
       notify('🏁 미션 장소에 도착했습니다!');
-      window.location.href = '/trial-ar.html?v=38&mission=' + id;
+      window.location.href = '/trial-ar.html?v=40&mission=' + id;
     } else {
       notify('📍 미션 장소까지 약 ' + Math.round(distance) + 'm 남았습니다.');
     }
@@ -2262,7 +2262,7 @@ function shLightning(){if($('lightningNotice')||$('shRulesPanel')||shRegistering
 function shGemReward(i,last){
  if(document.getElementById('shReward'))return;
  const el=document.createElement('div');el.id='shReward';el.innerHTML='<h2>MISSION CLEAR</h2><div id="shRewardGem">💎</div><p id="shRewardScore"></p>';document.body.append(el);shFx('success');
- const gem=el.querySelector('#shRewardGem');const score=el.querySelector('#shRewardScore');
+ const gem=el.querySelector('#shRewardGem');gem.style.color='#ffd34e';gem.style.filter='sepia(1) saturate(6) drop-shadow(0 0 22px gold)';const score=el.querySelector('#shRewardScore');
  setTimeout(()=>{score.textContent='보석 획득 · 총 '+(state.score??state.done.filter(Boolean).length*100)+'점'},2000);
  setTimeout(()=>{el.style.background='transparent';el.querySelector('h2').style.visibility='hidden';score.style.visibility='hidden';$('treasure').classList.add('hidden');$('exploreMapCard').classList.add('hidden');$('missionPopup').hidden=true;const target=$('pieces').children[i];if(!target)return;target.scrollIntoView({block:'nearest'});const a=gem.getBoundingClientRect(),b=target.getBoundingClientRect();gem.style.animation='none';gem.animate([{transform:'translate(0,0) scale(1)'},{transform:`translate(${b.x+b.width/2-a.x-a.width/2}px,${b.y+b.height/2-a.y-a.height/2}px) scale(.2)`,opacity:.2}],{duration:1000,delay:500,fill:'forwards',easing:'ease-in-out'});},3000);
  setTimeout(()=>{const target=$('pieces').children[i];target?.animate([{filter:'brightness(1)'},{filter:'brightness(2.5)'},{filter:'brightness(1)'}],{duration:500});shFx('success');if(!last)el.remove();else{el.style.background='radial-gradient(ellipse,#493519,#080b15)';el.innerHTML='<h2>ALL GEMS COLLECTED</h2><div id="shRewardGem">✨💎✨</div><p>모든 보석 획득!</p>'; }},4500);
