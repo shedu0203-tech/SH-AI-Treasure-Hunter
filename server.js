@@ -636,6 +636,7 @@ if (Array.isArray(b.gps) && b.gps.length === COUNT) {
 
 if (![
   'arena-admin.html','arena-screen.html','arena.html',
+  'arena-mc-v21.html','arena-mc.glb',
   'demo.html',
   'adventure-share.jpg',
   'trial-field.html',
