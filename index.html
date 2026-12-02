@@ -926,7 +926,7 @@ function updateMyLocation(gps) {
   if (arrivedMissionId !== activeMissionId) {
     arrivedMissionId = activeMissionId;
     notify('미션 장소에 도착했습니다!');
-    window.location.href = '/ar-test.html?mission=' + activeMissionId + '&venue=' + encodeURIComponent(new URLSearchParams(location.search).get('venue')||'');
+    window.location.href = '/ar-test.html?v=ace1&mission=' + activeMissionId + '&venue=' + encodeURIComponent(new URLSearchParams(location.search).get('venue')||'');
   }
 }
     }
@@ -1419,7 +1419,7 @@ async function showMissionDistance(id) {
   try {
     if (config?.testMode === true) {
       notify('테스트 모드에서는 GPS 거리를 확인하지 않습니다.');
-      window.location.href = '/ar-test.html?mission=' + id + '&venue=' + encodeURIComponent(new URLSearchParams(location.search).get('venue')||'');
+      window.location.href = '/ar-test.html?v=ace1&mission=' + id + '&venue=' + encodeURIComponent(new URLSearchParams(location.search).get('venue')||'');
       return;
     }
 
@@ -1445,7 +1445,7 @@ async function showMissionDistance(id) {
 
     if (distance <= GPS_RADIUS) {
       notify('🏁 미션 장소에 도착했습니다!');
-      window.location.href = '/ar-test.html?mission=' + id + '&venue=' + encodeURIComponent(new URLSearchParams(location.search).get('venue')||'');
+      window.location.href = '/ar-test.html?v=ace1&mission=' + id + '&venue=' + encodeURIComponent(new URLSearchParams(location.search).get('venue')||'');
     } else {
       notify('📍 미션 장소까지 약 ' + Math.round(distance) + 'm 남았습니다.');
     }
