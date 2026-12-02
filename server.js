@@ -712,6 +712,7 @@ if(req.method==='POST'){const b=await read(req);const validDate=x=>typeof x==='s
 else if(req.method!=='GET')return send(res,405,{error:'GET/POST'});
 for(const v of Object.values(venues))await get(v).initialize();
  return send(res,200,{venues:Object.values(venues).map(v=>({...v,programs:v.programs||['field','project'],active:active(v),...get(v).status()}))});}
+if(u.pathname==='/arena-mc-v9.html'&&req.method==='GET'){const file=path.join(root,'arena-mc-v9.html');if(!fs.existsSync(file))return send(res,404,{error:'V9 test file missing'});res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'});return res.end(fs.readFileSync(file));}
 if(u.pathname==='/arena-mc-test.html'&&req.method==='GET'){const file=path.join(root,'arena-mc-test.html');if(!fs.existsSync(file))return send(res,404,{error:'MC test file missing'});res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'});return res.end(fs.readFileSync(file));}
  if(u.pathname==='/arena-demo.html'){res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'});return res.end(fs.readFileSync(path.join(root,'arena-demo.html')));}
 if(u.pathname==='/arena.html'){res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'});return res.end(fs.readFileSync(path.join(root,'arena.html')));}
