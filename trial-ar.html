@@ -90,7 +90,7 @@ import { ARButton } from
 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/webxr/ARButton.js';
 import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js';
 const params=new URLSearchParams(location.search), venue=params.get('venue')||'', aceMode=[2,4,6,8].includes(Number(params.get('mission'))), legendMode=[5,7,9,10].includes(Number(params.get('mission'))), rookieMode=legendMode||aceMode||[1,2,3].includes(Number(params.get('mission')||1));
-const back='/trial-field.html?return=1&v=54';
+const back='/trial-field.html?return=1&v=55';
 document.querySelectorAll('a[href="/?return=1"]').forEach(a=>a.href=back);
 const api=(url,opt={})=>fetch(url,{...opt,headers:{...opt.headers,'x-venue':venue}});
 const scene = new THREE.Scene();
@@ -359,7 +359,7 @@ window.addEventListener('resize',fitAnswerCharacter);
 let patrolTime=0, viewYaw=0, exitTarget=null, approachTarget=null;
 function playSubtitles(lines,el,done){let i=0;function next(){if(i>=lines.length){el.textContent="";done();return;}const line=lines[i++];el.textContent=line;el.animate?.([{opacity:0},{opacity:1}],{duration:250});speak(line,"",()=>{el.animate?.([{opacity:1},{opacity:0}],{duration:250});setTimeout(()=>{el.textContent="";setTimeout(next,180);},250);});}next();}
 function rookieApproach(){try{audio ||= new (window.AudioContext||window.webkitAudioContext)();audio.resume();}catch(e){}discover();phase='rookieApproach';rookieTime=0;rookieStep=-1;rookieFrom=activeCharacter.position.clone();const dir=camera.getWorldDirection(new THREE.Vector3());dir.y=0;dir.normalize();approachTarget=camera.position.clone().addScaledVector(dir,2.6);approachTarget.y=0;rookiePlay(1);document.getElementById('cameraHint').hidden=true;}
-function faceTrialSpeaker(r){const p=camera.position.clone();p.y=r.position.y;r.lookAt(p);if(aceMode)r.rotateY(Math.PI);}
+function faceTrialSpeaker(r){const p=camera.position.clone();p.y=r.position.y;r.lookAt(p);}
 function explain51(){faceTrialSpeaker(activeCharacter);phase='rookieExplain';rookiePlay(2);const box=document.getElementById('missionBox');box.style.display='block';startButton.style.display='none';const text=rookieMission.title+'. '+rookieMission.description;document.getElementById('npcDialogue').textContent=text;speak(text,'',()=>{if(phase!=='rookieExplain')return;box.style.display='none';startButton.click();phase='rookieExit';rookieTime=0;rookieStep=-1;rookieFrom=activeCharacter.position.clone();const right=new THREE.Vector3(1,0,0).applyQuaternion(camera.quaternion);right.y=0;right.normalize();exitTarget=rookieFrom.clone().addScaledVector(right,5);rookiePlay(1);});}
 function turnToward(r,target,dt){const d=target.clone().sub(r.position);const yaw=Math.atan2(d.x,d.z);const diff=Math.atan2(Math.sin(yaw-r.rotation.y),Math.cos(yaw-r.rotation.y));r.rotation.y+=diff*Math.min(1,dt*9);}
 function rookieTick(dt){if(!activeCharacter)return;dt=Math.min(dt,.1);rookieTime+=dt;const r=activeCharacter;
