@@ -2,7 +2,7 @@
 
 <!DOCTYPE html>
 <html lang="ko">
-<head><script>if(sessionStorage.getItem("fieldTrialRewardPending")==="1")document.documentElement.classList.add("rewardPending");</script><style>html.rewardPending body{visibility:hidden}html.rewardPending #shReward{visibility:visible}</style>
+<head><script>if(sessionStorage.getItem("fieldTrialRewardPending"))document.documentElement.classList.add("rewardPending");</script><style>html.rewardPending body{visibility:hidden}html.rewardPending #shReward{visibility:visible}</style>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#123c69">
@@ -757,7 +757,7 @@ mask: none !important;
 
 <footer>SH에듀컴퍼니 · SH AI TREASURE HUNTER</footer>
 
-<script>(()=>{const K='fieldTrialTeam', G='fieldTrialGPS';const mission={"id": 1, "category": "협동", "title": "팀워크 암호", "place": "관리자 지정 장소 1", "description": "다음 네 단어에서 지정된 위치의 글자를 찾아 순서대로 연결하세요. ① 정보 — 두 번째 글자 ② 보물 — 두 번째 글자 ③ 지구 — 첫 번째 글자 ④ 온도 — 두 번째 글자. 완성된 네 글자의 비밀 암호를 입력하세요.", "type": "answer", "answer": "보물지도", "points": 100, "hints": ["각 단어에서 지정된 위치의 글자를 찾으세요.", "앞 두 글자는 보, 물입니다.", "뒤 두 글자는 지, 도입니다."]};const original=window.fetch.bind(window);window.fetch=async(url,opt={})=>{if(typeof url!=='string'||!url.startsWith('/api/'))return original(url,opt);let team=JSON.parse(sessionStorage.getItem(K)||'null');const body=JSON.parse(opt.body||'{}');const reply=(x,status=200)=>new Response(JSON.stringify(x),{status,headers:{'Content-Type':'application/json'}});if(url==='/api/config'){const {answer,hints,...publicMission}=mission;return reply({open:true,testMode:false,missions:[{...publicMission,gps:{lat:37.5665,lng:126.9780}},...Array.from({length:9},(_,i)=>({id:i+2,category:"미션",title:"미션 "+String(i+2).padStart(2,"0"),hint:"정식 프로그램에서 공개",locked:true}))]});}if(url==='/api/join'){team={name:body.name,done:Array(10).fill(false),pending:[],score:0};sessionStorage.setItem(K,JSON.stringify(team));return reply({token:'trial',team});}if(!team)return reply({error:'체험팀 등록 필요'},403);if(url==='/api/me')return reply({team,open:true});if(url==='/api/submit'&&Number(body.mission)===1){if(String(body.answer).trim()!==mission.answer)return reply({error:'답을 다시 확인해주세요.'},400);team.done=Array.from({length:10},(_,i)=>i===0);team.score=100;sessionStorage.setItem(K,JSON.stringify(team));return reply({team,correct:true,success:true});}return reply({error:'무료체험은 첫 미션만 가능합니다.'},403);};})();</script><script>
+<script>(()=>{const K='fieldTrialTeam', G='fieldTrialGPS';const missions=[{"id": 1, "category": "협동", "title": "팀워크 암호", "place": "관리자 지정 장소 1", "description": "정보의 두 번째 글자. 보물의 두 번째 글자. 지구의 첫 번째 글자. 온도의 두 번째 글자. 네 글자를 순서대로 연결하세요.", "type": "answer", "answer": "보물지도", "points": 100, "hints": ["각 단어에서 지정된 위치의 글자를 찾으세요.", "앞 두 글자는 보, 물입니다.", "뒤 두 글자는 지, 도입니다."], "intro": "팀원들과 힘을 합쳐 비밀 암호를 해독하라!"}, {"id": 2, "category": "추리", "title": "비밀요원의 기억", "intro": "요원이 전달하는 단서를 기억하고 비밀을 밝혀라!", "description": "세 개의 보석을 기억하세요. 첫 번째는 파란색입니다. 두 번째는 초록색입니다. 세 번째는 빨간색입니다. 두 번째 보석의 색을 입력하세요.", "type": "answer", "answer": "초록색", "points": 100, "place": "체험 장소 2"}];const original=window.fetch.bind(window);window.fetch=async(url,opt={})=>{if(typeof url!=='string'||!url.startsWith('/api/'))return original(url,opt);let team=JSON.parse(sessionStorage.getItem(K)||'null');const body=JSON.parse(opt.body||'{}');const reply=(x,status=200)=>new Response(JSON.stringify(x),{status,headers:{'Content-Type':'application/json'}});if(url==='/api/config'){return reply({open:true,testMode:false,missions:[...missions.map(({answer,hints,...m},i)=>({...m,gps:{lat:37.5665+i*.002,lng:126.978+i*.002}})),...Array.from({length:8},(_,i)=>({id:i+3,category:'미션',title:'미션 '+String(i+3).padStart(2,'0'),intro:'정식 프로그램에서 이용 가능',locked:true}))]});}if(url==='/api/join'){team={name:body.name,done:Array(10).fill(false),pending:[],score:0};sessionStorage.setItem(K,JSON.stringify(team));return reply({token:'trial',team});}if(!team)return reply({error:'체험팀 등록 필요'},403);if(url==='/api/me')return reply({team,open:true});if(url==='/api/submit'){const m=missions.find(x=>x.id===Number(body.mission));if(!m)return reply({error:'잠긴 미션'},403);const ans=String(body.answer).replace(/\s/g,'');if(ans!==m.answer&&!(m.id===2&&ans==='초록'))return reply({error:'답을 다시 확인해주세요.'},400);team.done=Array.from({length:10},(_,i)=>Boolean(team.done?.[i]||i===m.id-1));team.score=team.done.filter(Boolean).length*100;sessionStorage.setItem(K,JSON.stringify(team));return reply({team,correct:true,success:true});}return reply({error:'무료체험은 두 미션까지 가능합니다.'},403);};})();</script><script>
 const $=id=>document.getElementById(id);
 const TOTAL=10;
 let config=null;
@@ -926,7 +926,7 @@ function updateMyLocation(gps) {
   if (arrivedMissionId !== activeMissionId) {
     arrivedMissionId = activeMissionId;
     notify('미션 장소에 도착했습니다!');
-    window.location.href = '/trial-ar.html?v=41&mission=' + activeMissionId;
+    window.location.href = '/trial-ar.html?v=42&mission=' + activeMissionId;
   }
 }
     }
@@ -1112,7 +1112,7 @@ showMissionPins();
     const t=Math.min(1,(now-start)/5000);
     myLocationMarker.setPosition(new kakao.maps.LatLng(from.lat+(target.lat-from.lat)*t,from.lng+(target.lng-from.lng)*t));
     $('mapStatus').textContent='가상 탐험 중 · 실제 이동 없이 체험하세요.';
-    if(t<1)requestAnimationFrame(frame);else { $('mapStatus').textContent='미션 장소 도착!'; shFx('success'); setTimeout(()=>{if(activeMissionId===id&&!$('exploreMapCard').classList.contains('hidden'))location.href='/trial-ar.html?v=41&mission='+id;},1500); }
+    if(t<1)requestAnimationFrame(frame);else { $('mapStatus').textContent='미션 장소 도착!'; shFx('success'); setTimeout(()=>{if(activeMissionId===id&&!$('exploreMapCard').classList.contains('hidden'))location.href='/trial-ar.html?v=42&mission='+id;},1500); }
   }
   requestAnimationFrame(frame);
 }
@@ -1291,7 +1291,7 @@ const prior=window.shPreviousDone || (()=>{try{return JSON.parse(sessionStorage.
 const newlyCompleted=prior?done.map((v,i)=>v&&!prior[i]):[];
 window.shPreviousDone=[...done];
 sessionStorage.setItem(('fieldTrialDone:'+(new URLSearchParams(location.search).get('venue')||'')+':')+session,JSON.stringify(done));
-if(done[0]&&sessionStorage.getItem('fieldTrialRewardPending')==='1'){sessionStorage.removeItem('fieldTrialRewardPending');shGemReward(0,false);}else if(newlyCompleted.some(Boolean)) shGemReward(newlyCompleted.findIndex(Boolean),false);
+const rewardId=Number(sessionStorage.getItem('fieldTrialRewardPending'));if(rewardId&&done[rewardId-1]){sessionStorage.removeItem('fieldTrialRewardPending');shGemReward(rewardId-1,false);}else if(newlyCompleted.some(Boolean)) shGemReward(newlyCompleted.findIndex(Boolean),false);
 
 $('treasure').classList.toggle(
   'hidden',
@@ -1330,14 +1330,14 @@ if (finalButton) {
        <div class="mission-number">MISSION ${String(id).padStart(2,'0')}</div>
        <div class="mission-icon shArt">${cardArt[i%10]}</div>
        <h3>${esc(m.title||category)}</h3>
-       <p class="mission-desc">힌트 · ${esc(m.hint||({협동:"팀원들의 생각을 하나로 모아보세요.",관찰:"작은 차이에도 주목하세요.",퀴즈:"알고 있는 지식을 떠올려보세요.",추리:"단서 사이의 관계를 생각하세요.",도전:"팀원과 함께 차근차근 해결하세요."}[category]||"현장에서 단서를 확인하세요."))}</p>
-       ${id>1?'<button disabled>🔒 잠금</button>':completed?'<strong class="mission-status">✔ 완료</strong>':waiting?'<strong class="mission-status">승인 대기</strong>':`<button type="button" ${config.open?'':'disabled'} onclick="shSelectMission(${id})">▶ 미션 도전하기</button>`}
+       <p class="mission-desc">${esc(category)} · ${esc(m.intro||"정식 프로그램에서 이용 가능")}</p>
+       ${id>2?'<button disabled>🔒 잠금</button>':completed?'<strong class="mission-status">✔ 완료</strong>':waiting?'<strong class="mission-status">승인 대기</strong>':`<button type="button" ${config.open?'':'disabled'} onclick="shSelectMission(${id})">▶ 미션 도전하기</button>`}
      </article>`;
    }).join('');
    rail.scrollLeft=old;
    requestAnimationFrame(updateMissionFocus);
  }
- if(count===1&&!document.getElementById('trialEnd')){const b=document.createElement('div');b.id='trialEnd';b.innerHTML='<h2>무료체험 완료!</h2><p>첫 번째 보석을 획득했습니다.</p><button onclick="location.href=\'/demo.html\'">프로그램 안내로 돌아가기</button>';document.getElementById('game').append(b);} if(!config.open)notify('현재 행사가 종료되었거나 일시 중지되었습니다.',true);
+ if(count===2&&!document.getElementById('trialEnd')){const b=document.createElement('div');b.id='trialEnd';b.innerHTML='<h2>무료체험 완료!</h2><p>두 개의 보석을 획득했습니다.</p><button onclick="location.href=\'/demo.html\'">프로그램 안내로 돌아가기</button>';document.getElementById('game').append(b);} if(!config.open)notify('현재 행사가 종료되었거나 일시 중지되었습니다.',true);
 }
 function updateMissionFocus(){
  const rail=$('missions');
@@ -1366,7 +1366,7 @@ function shSelectMission(id) {
   openMissionMap(id, true);
 }
 function openMissionMap(id, selected = false) {
- if(Number(id)!==1){notify("정식 프로그램에서 이용할 수 있습니다.");return;}
+ if(![1,2].includes(Number(id))){notify("정식 프로그램에서 이용할 수 있습니다.");return;}
   const mapCard = $('exploreMapCard');
   if (!mapCard) {
   alert('지도 화면을 찾을 수 없습니다.');
@@ -1439,7 +1439,7 @@ async function showMissionDistance(id) {
   try {
     if (config?.testMode === true) {
       notify('테스트 모드에서는 GPS 거리를 확인하지 않습니다.');
-      window.location.href = '/trial-ar.html?v=41&mission=' + id;
+      window.location.href = '/trial-ar.html?v=42&mission=' + id;
       return;
     }
 
@@ -1465,7 +1465,7 @@ async function showMissionDistance(id) {
 
     if (distance <= GPS_RADIUS) {
       notify('🏁 미션 장소에 도착했습니다!');
-      window.location.href = '/trial-ar.html?v=41&mission=' + id;
+      window.location.href = '/trial-ar.html?v=42&mission=' + id;
     } else {
       notify('📍 미션 장소까지 약 ' + Math.round(distance) + 'm 남았습니다.');
     }
@@ -1934,7 +1934,7 @@ function openMissionPopup(id) {
     id + '. ' + mission.title;
 
   document.getElementById('popupMissionDesc').textContent =
-    mission.description || '';
+    mission.intro || '';
 
   const popup = document.getElementById('missionPopup');
   popup.hidden = false;
@@ -2270,5 +2270,5 @@ function shGemReward(i,last){
 }
 </script>
 <style>#game #missions article.mission.done[data-id][data-kind],#game #missions article.mission.done[data-id][data-kind].focused{filter:grayscale(1)!important;animation:none!important;box-shadow:none!important;opacity:.85!important}#game #missions article.mission.done .mission-status{display:block;text-align:center;font-weight:900;letter-spacing:2px}</style>
-<style>#game #missions article.mission[data-id]:not([data-id="1"]){filter:grayscale(.8)}#game #missions button:disabled{background:#394554!important;color:#ddd!important;box-shadow:none!important}#trialEnd{position:fixed;bottom:75px;left:12px;right:12px;z-index:1000;background:#102b46;border:1px solid #d4af37;border-radius:12px;padding:8px;text-align:center}#trialEnd h2,#trialEnd p{margin:3px}#trialEnd h2{font-size:16px}#trialEnd p{font-size:12px}</style><script>setTimeout(()=>document.documentElement.classList.remove("rewardPending"),2500);</script></body>
+<style>#game #missions article.mission[data-id]:not([data-id="1"]):not([data-id="2"]){filter:grayscale(.8)}#game #missions button:disabled{background:#394554!important;color:#ddd!important;box-shadow:none!important}#trialEnd{position:fixed;bottom:75px;left:12px;right:12px;z-index:1000;background:#102b46;border:1px solid #d4af37;border-radius:12px;padding:8px;text-align:center}#trialEnd h2,#trialEnd p{margin:3px}#trialEnd h2{font-size:16px}#trialEnd p{font-size:12px}</style><script>setTimeout(()=>document.documentElement.classList.remove("rewardPending"),2500);</script></body>
 </html>
