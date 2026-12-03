@@ -639,6 +639,7 @@ if (![
   'arena-mc-v21.html','arena-mc.glb',
   'demo.html',
   'adventure-share.jpg',
+  'adventure-share-v56.jpg',
   'trial-field.html',
   'trial-ar.html',
   'escape.html',
