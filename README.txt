@@ -1,1 +1,1 @@
-V3 draft assets. Car sprites extracted from concept sheet; edge cleanup may be needed. Scene JPGs include static roads and are references, not scrolling road textures. Asphalt sample is small and needs a seamless replacement. Props use approximate dark-background removal. HUD should be rendered in code. No game code changed.
+Replace racing-test.html only. Images are embedded. V3 visual and camera testing required.
