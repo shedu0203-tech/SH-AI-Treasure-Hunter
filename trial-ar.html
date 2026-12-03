@@ -82,7 +82,7 @@ body.briefing.answerPortrait #portrait{display:block!important;top:1dvh;height:3
   좋아! 다음 이야기를 들려줘 ▶
   </button>
 </div>
-<script type="module">
+<script>window.trialCameraPromise=navigator.mediaDevices?.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false}).catch(()=>null);window.trialCameraPromise?.then(s=>{if(!s)return;const show=()=>{const v=document.getElementById('cameraFeed');if(!v)return;v.srcObject=s;v.play().catch(()=>{});document.getElementById('intro').style.display='none';document.getElementById('cameraHint').hidden=false;};show();});</script><script type="module">
 import * as THREE from
 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 
@@ -90,7 +90,7 @@ import { ARButton } from
 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/webxr/ARButton.js';
 import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js';
 const params=new URLSearchParams(location.search), venue=params.get('venue')||'', aceMode=[2,4,6,8].includes(Number(params.get('mission'))), legendMode=[5,7,9,10].includes(Number(params.get('mission'))), rookieMode=legendMode||aceMode||[1,2,3].includes(Number(params.get('mission')||1));
-const back='/trial-field.html?return=1&v=49';
+const back='/trial-field.html?return=1&v=50';
 document.querySelectorAll('a[href="/?return=1"]').forEach(a=>a.href=back);
 const api=(url,opt={})=>fetch(url,{...opt,headers:{...opt.headers,'x-venue':venue}});
 const scene = new THREE.Scene();
@@ -214,13 +214,13 @@ const mixers = [];
 async function startCamera(){
  const retry=document.getElementById('retryCamera'),err=document.getElementById('cameraError');retry.hidden=true;err.textContent='';
  try{
-  cameraStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});
+  cameraStream=await window.trialCameraPromise || await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});
   const video=document.getElementById('cameraFeed');video.srcObject=cameraStream;await video.play();
   cameraMode=true;camera.position.set(0,1.55,0);camera.lookAt(0,.65,-3);camera.getWorldPosition(cameraPos);
   if(rookieMode){document.getElementById('intro').style.display='none';document.getElementById('cameraHint').hidden=false;await startRookie();return;} const g=walkAsset||await loader.loadAsync('./sh-character.glb');walkAsset=g;
   setModel(idleAsset||g,'idle');activeCharacter.position.set(0,0,-3);activeCharacter.scale.setScalar(.5);faceViewer();phase='ready';
   document.getElementById('intro').style.display='none';document.getElementById('cameraHint').hidden=false;
- }catch(e){console.error('Trial AR load',e);stopCamera();err.textContent='카메라 또는 캐릭터를 불러오지 못했습니다. 권한을 확인하고 다시 시도하세요.';retry.hidden=false;}
+ }catch(e){console.error('Trial AR load',e);stopCamera();document.getElementById('intro').style.display='flex';err.textContent='카메라 또는 캐릭터를 불러오지 못했습니다. 권한을 확인하고 다시 시도하세요.';retry.hidden=false;}
 }
 document.getElementById('retryCamera').onclick=startCamera;
 renderer.domElement.addEventListener('pointerup',e=>{
@@ -334,7 +334,7 @@ startButton.addEventListener('click', async () => {
  input.style.cssText='position:absolute;width:1px;height:1px;opacity:0;pointer-events:none';const cameraButton=document.createElement('button');cameraButton.type='button';cameraButton.textContent='📷 사진 찍기';cameraButton.style.cssText='width:100%;margin:8px 0;background:linear-gradient(135deg,#ffe39a,#c99528);color:#10243a';cameraButton.onclick=()=>input.click();input.before(cameraButton);const preview=document.createElement('img');preview.alt='촬영 사진 미리보기';preview.style.cssText='display:none;width:100%;max-height:160px;object-fit:contain';input.after(preview);let url;const button=document.getElementById('submitAnswer');button.disabled=true;button.textContent='사진 인증 완료 ▶';input.onchange=()=>{if(url)URL.revokeObjectURL(url);button.disabled=true;preview.style.display='none';if(!input.files[0])return;url=URL.createObjectURL(input.files[0]);preview.onload=()=>{preview.style.display='block';cameraButton.textContent='📷 다시 찍기';button.disabled=false;};preview.onerror=()=>{document.getElementById('answerStatus').textContent='사진을 다시 촬영해 주세요.';};preview.src=url;};
  }
  document.getElementById('submitAnswer').addEventListener('click',async()=>{const btn=document.getElementById('submitAnswer');btn.disabled=true;try{const r=await api('/api/submit',{method:'POST',headers:{'Content-Type':'application/json','x-team-token':localStorage.getItem('sh_treasure_token'+venue+':')||''},body:JSON.stringify({mission:missionId,answer:missionId===2?'':document.getElementById('answer').value,photoConfirmed:missionId===2&&!!document.getElementById('answer').files?.length})});const result=await r.json();if(!r.ok)throw Error(result.error);if(result.correct===false||result.success===false){throw Error(result.message||'답을 다시 확인해주세요.');}sessionStorage.setItem('fieldTrialRewardPending',String(missionId));try{renderer.setAnimationLoop(null);const xr=renderer.xr.getSession();if(xr)xr.end().catch(()=>{});document.querySelectorAll('video').forEach(v=>v.srcObject?.getTracks?.().forEach(t=>t.stop()));}catch(e){}location.replace(back+'&reward='+missionId);}catch(e){document.getElementById('answerStatus').textContent=e.message;btn.disabled=false;}});
-    speak(mission.title + '. ' + mission.description, '');
+    if(!rookieMode)speak(mission.title + '. ' + mission.description, '');
 
   } catch (error) {
     startButton.disabled=false;alert('미션을 불러오지 못했습니다.');
@@ -360,9 +360,9 @@ function fitAnswerCharacter(){if(renderer.domElement.id!=='answerCharacter')retu
 window.addEventListener('resize',fitAnswerCharacter);
 let patrolTime=0, viewYaw=0, exitTarget=null, approachTarget=null;
 function playSubtitles(lines,el,done){let i=0;function next(){if(i>=lines.length){el.textContent="";done();return;}const line=lines[i++];el.textContent=line;el.animate?.([{opacity:0},{opacity:1}],{duration:250});speak(line,"",()=>{el.animate?.([{opacity:1},{opacity:0}],{duration:250});setTimeout(()=>{el.textContent="";setTimeout(next,180);},250);});}next();}
-function rookieApproach(){try{audio ||= new (window.AudioContext||window.webkitAudioContext)();audio.resume();}catch(e){}discover();phase='rookieApproach';rookieTime=0;rookieFrom=activeCharacter.position.clone();const forward=new THREE.Vector3();camera.getWorldDirection(forward);forward.y=0;forward.normalize();approachTarget=camera.position.clone().addScaledVector(forward,-.7);approachTarget.y=0;rookiePlay(1);document.getElementById('cameraHint').hidden=true;}
+function rookieApproach(){try{audio ||= new (window.AudioContext||window.webkitAudioContext)();audio.resume();}catch(e){}discover();phase='rookieExplain';rookieTime=0;rookiePlay(2);document.getElementById('cameraHint').hidden=true;const box=document.getElementById('missionBox');box.style.display='block';startButton.style.display='none';const text=rookieMission.title+'. '+rookieMission.description;document.getElementById('npcDialogue').textContent=text;speak(text,'',()=>{if(phase!=='rookieExplain')return;box.style.display='none';phase='rookieApproach';rookieTime=0;rookieStep=-1;rookieFrom=activeCharacter.position.clone();const dir=camera.position.clone().sub(rookieFrom);dir.y=0;dir.normalize();approachTarget=camera.position.clone().addScaledVector(dir,1.1);approachTarget.y=0;rookiePlay(1);});}
 function turnToward(r,target,dt){const d=target.clone().sub(r.position);const yaw=Math.atan2(d.x,d.z);const diff=Math.atan2(Math.sin(yaw-r.rotation.y),Math.cos(yaw-r.rotation.y));r.rotation.y+=diff*Math.min(1,dt*9);}
-function rookieTick(dt){if(!activeCharacter||!rookieActions.length)return;dt=Math.min(dt,.1);rookieTime+=dt;const r=activeCharacter;
+function rookieTick(dt){if(!activeCharacter)return;dt=Math.min(dt,.1);rookieTime+=dt;const r=activeCharacter;
  if(['rookieSearch','ready'].includes(phase)){viewYaw=THREE.MathUtils.degToRad(-searchTurn+searchDrag);camera.lookAt(Math.sin(viewYaw)*5,.8,-Math.cos(viewYaw)*5);camera.updateMatrixWorld(true);patrolTime+=dt;const a=.85+Math.sin(patrolTime*.65)*.95;const next=new THREE.Vector3(Math.sin(a)*5,0,-Math.cos(a)*5);turnToward(r,next,dt);r.position.copy(next);if(phase==='rookieSearch'&&rookieTime>1&&(Math.abs(searchTurn)>18||Math.abs(searchDrag)>18)){r.visible=true;phase='ready';document.getElementById('cameraHint').firstChild.textContent='요원을 찾아 터치하세요. 제자리에서 탐색하세요. ';}return;}
  if(phase==='rookieApproach'){turnToward(r,approachTarget,dt);const t=Math.min(1,rookieTime/4);r.position.lerpVectors(rookieFrom,approachTarget,t);const step=Math.floor(rookieTime/.4);if(step!==rookieStep){rookieStep=step;footstep();}if(t>=1){phase='brief';r.visible=false;stopCamera();document.body.classList.add('briefing','trialQuestion');document.getElementById('missionBox').style.display='block';startButton.click();}}
  if(phase==='rookieExplain'){turnToward(r,camera.position,dt);}
