@@ -89,7 +89,7 @@ import { ARButton } from
 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/webxr/ARButton.js';
 import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js';
 const params=new URLSearchParams(location.search), venue=params.get('venue')||'', aceMode=[2,4,6,8].includes(Number(params.get('mission'))), legendMode=[5,7,9,10].includes(Number(params.get('mission'))), rookieMode=legendMode||aceMode||[1,2,3].includes(Number(params.get('mission')||1));
-const back='/trial-field.html?return=1&v=45';
+const back='/trial-field.html?return=1&v=46';
 document.querySelectorAll('a[href="/?return=1"]').forEach(a=>a.href=back);
 const api=(url,opt={})=>fetch(url,{...opt,headers:{...opt.headers,'x-venue':venue}});
 const scene = new THREE.Scene();
