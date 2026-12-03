@@ -656,6 +656,7 @@ if (![
   'demo.html',
   'adventure-share.jpg',
   'adventure-share-v56.jpg',
+  'trial-arena.html',
   'trial-field.html',
   'trial-ar.html',
   'escape.html',
