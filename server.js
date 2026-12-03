@@ -192,6 +192,7 @@ const freshArena=()=>({eventId:crypto.randomUUID(),registrations:{},round:null,e
 let arena=freshArena();try{arena={...arena,...JSON.parse(fs.readFileSync(arenaFile,'utf8'))}}catch{}
 const arenaPublic=()=>{const {history,registrations,...state}=arena;return {...state,serverTime:Date.now()}};
 
+let motion={token:'',session:'',expires:0,at:0,players:[false,false],scores:[0,0]};
 const liveFrames=new Map();
 function projectState(){return {...project,players:Object.values(project.players).map(({token,...p})=>p)};}
 
@@ -201,6 +202,20 @@ return {registration:()=>({limit:project.limit,status:project.status,eventName:p
     const u = new URL(req.url, 'http://localhost');
 
 
+    if(u.pathname.startsWith('/api/arena/motion/')){
+      const op=u.pathname.split('/').pop(), now=Date.now();
+      if(op==='state'&&req.method==='GET')return send(res,200,{connected:!!motion.token&&now-motion.at<2500,players:now-motion.at<2500?motion.players:[false,false],scores:motion.scores,session:motion.session});
+      if(req.method!=='POST')return send(res,405,{error:'POST 필요'});
+      const b=await read(req);
+      if(op==='pair'||op==='disconnect'){
+        if(!auth(req))return send(res,401,{error:'관리자 인증 필요'});
+        motion={token:op==='pair'?crypto.randomBytes(24).toString('hex'):'',session:crypto.randomUUID(),expires:now+3600000,at:0,players:[false,false],scores:[0,0]};
+        return send(res,200,{token:motion.token});
+      }
+      if(op!=='frame'||now>motion.expires||!equal(b.token,motion.token))return send(res,403,{error:'카메라 재연결 필요'});
+      if(!Array.isArray(b.players)||b.players.length!==2||!b.players.every(x=>typeof x==='boolean')||!Array.isArray(b.scores)||b.scores.length!==2||!b.scores.every(x=>Number.isInteger(x)&&x>=0&&x<=100000))return send(res,400,{error:'데이터 오류'});
+      motion.at=now;motion.players=b.players;motion.scores=b.scores;return send(res,200,{ok:true});
+    }
     if(u.pathname==='/api/arena/join'&&req.method==='POST'){
       const b=await read(req);if(!equal(b.password,fixedPassword(v)))return send(res,403,{error:'비밀번호 확인'});
       if(!['waiting','running','paused'].includes(arena.status)||!arena.eventName||!Number.isInteger(b.team)||!arena.teams[b.team])return send(res,409,{error:'행사 설정 또는 종료 상태 확인'});
@@ -635,7 +650,7 @@ if (Array.isArray(b.gps) && b.gps.length === COUNT) {
     
 
 if (![
-  'arena-admin.html','arena-screen.html','arena.html','arena-motion-test.html',
+  'arena-admin.html','arena-screen.html','arena.html','arena-motion-test.html','arena-camera.html',
   'arena-mc-v21.html','arena-mc.glb',
   'demo.html',
   'adventure-share.jpg',
@@ -729,7 +744,7 @@ if(u.pathname==='/api/license'){
  const key=req.socket.remoteAddress+':'+id;const now=Date.now();if(licenseAttempts.size>10000)for(const [k,a] of licenseAttempts)if(a.until<now)licenseAttempts.delete(k);let a=licenseAttempts.get(key);if(!a||a.until<now){a={n:0,until:now+60000};licenseAttempts.set(key,a)}if(++a.n>10)return send(res,429,{error:'잠시 후 다시 시도하세요'});const b=await read(req); if(!v||!active(v)||!equal(b.pin,v.pin))return send(res,403,{error:'기관 인증 또는 계약 상태를 확인하세요'});
  return send(res,200,{name:v.name,start:v.start,end:v.end,programs:v.programs||['field','project']});
 }
-if(u.pathname.startsWith('/api/arena/')||u.pathname.startsWith('/api/admin/arena/')||['/arena-admin.html','/arena-screen.html'].includes(u.pathname)){if(!v||!active(v)||!(v.programs||[]).includes('arena'))return send(res,403,{error:'배틀 아레나 계약 권한 확인'});return get(v).handle(req,res);}
+if(u.pathname.startsWith('/api/arena/')||u.pathname.startsWith('/api/admin/arena/')||['/arena-admin.html','/arena-screen.html','/arena-camera.html'].includes(u.pathname)){if(!v||!active(v)||!(v.programs||[]).includes('arena'))return send(res,403,{error:'배틀 아레나 계약 권한 확인'});return get(v).handle(req,res);}
  if(v){const programs=v.programs||['field','project'];const project=u.pathname.startsWith('/api/project-x/')||u.pathname.startsWith('/api/admin/project-x/')||['/home.html','/live.html','/project-x-arcade.html'].includes(u.pathname);const escape=u.pathname.startsWith('/api/escape/')||u.pathname.startsWith('/api/admin/escape/')||u.pathname==='/escape.html';const field=u.pathname.startsWith('/api/')&&!project&&!escape&&u.pathname!=='/api/admin/state'||['/index.html','/student/','/'].includes(u.pathname);if((escape&&!programs.includes('escape'))||(project&&!programs.includes('project'))||(field&&!programs.includes('field')))return send(res,403,{error:'계약 프로그램 이용 권한 없음'});}
 if(u.pathname==='/project-x-arcade.html'&&(!v||!active(v)))return send(res,403,{error:'기관 인증 필요'});
 if(u.pathname==='/home.html'){res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'});return res.end(fs.readFileSync(path.join(root,'home.html')));}
