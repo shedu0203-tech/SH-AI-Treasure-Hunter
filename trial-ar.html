@@ -35,8 +35,8 @@ body.briefing.answerPortrait #portrait{display:block!important;top:1dvh;height:3
   }
 }
   </script>
-<meta name="trial-version" content="48">
-<style>.trialNotice{background:#ffe19a;color:#172b46;font-weight:900;font-size:16px;padding:12px;border-radius:10px;text-align:center;margin-bottom:12px}body.trialQuestion #missionBox{top:50%;bottom:auto!important;transform:translateY(-50%);max-height:90dvh!important}body.trialQuestion #portrait{display:none!important}</style></head>
+<meta name="trial-version" content="51">
+<style>.trialNotice{background:#ffe19a;color:#172b46;font-weight:900;font-size:16px;padding:12px;border-radius:10px;text-align:center;margin-bottom:12px}body.trialQuestion #missionBox{top:50%;bottom:auto!important;transform:translateY(-50%);max-height:90dvh!important}body.trialQuestion #portrait{display:none!important}</style><style>.trialNotice{font-size:clamp(20px,5.5vw,28px)!important;border:2px solid #fff1aa;animation:trialPulse51 2s ease-in-out infinite}@keyframes trialPulse51{50%{box-shadow:0 0 18px #ffcf55;background:#fff0bc}}@media(prefers-reduced-motion:reduce){.trialNotice{animation:none}}</style></head>
 
 <body>
 <video id="cameraFeed" autoplay muted playsinline></video><div id="cameraHint" hidden>제자리에 멈춰 스마트폰을 좌우로 움직여 요원을 찾아보세요. <a href="/?return=1" style="color:white">돌아가기</a></div><div id="intro">
@@ -90,7 +90,7 @@ import { ARButton } from
 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/webxr/ARButton.js';
 import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js';
 const params=new URLSearchParams(location.search), venue=params.get('venue')||'', aceMode=[2,4,6,8].includes(Number(params.get('mission'))), legendMode=[5,7,9,10].includes(Number(params.get('mission'))), rookieMode=legendMode||aceMode||[1,2,3].includes(Number(params.get('mission')||1));
-const back='/trial-field.html?return=1&v=50';
+const back='/trial-field.html?return=1&v=51';
 document.querySelectorAll('a[href="/?return=1"]').forEach(a=>a.href=back);
 const api=(url,opt={})=>fetch(url,{...opt,headers:{...opt.headers,'x-venue':venue}});
 const scene = new THREE.Scene();
@@ -360,13 +360,13 @@ function fitAnswerCharacter(){if(renderer.domElement.id!=='answerCharacter')retu
 window.addEventListener('resize',fitAnswerCharacter);
 let patrolTime=0, viewYaw=0, exitTarget=null, approachTarget=null;
 function playSubtitles(lines,el,done){let i=0;function next(){if(i>=lines.length){el.textContent="";done();return;}const line=lines[i++];el.textContent=line;el.animate?.([{opacity:0},{opacity:1}],{duration:250});speak(line,"",()=>{el.animate?.([{opacity:1},{opacity:0}],{duration:250});setTimeout(()=>{el.textContent="";setTimeout(next,180);},250);});}next();}
-function rookieApproach(){try{audio ||= new (window.AudioContext||window.webkitAudioContext)();audio.resume();}catch(e){}discover();phase='rookieExplain';rookieTime=0;rookiePlay(2);document.getElementById('cameraHint').hidden=true;const box=document.getElementById('missionBox');box.style.display='block';startButton.style.display='none';const text=rookieMission.title+'. '+rookieMission.description;document.getElementById('npcDialogue').textContent=text;speak(text,'',()=>{if(phase!=='rookieExplain')return;box.style.display='none';phase='rookieApproach';rookieTime=0;rookieStep=-1;rookieFrom=activeCharacter.position.clone();const dir=camera.position.clone().sub(rookieFrom);dir.y=0;dir.normalize();approachTarget=camera.position.clone().addScaledVector(dir,1.1);approachTarget.y=0;rookiePlay(1);});}
+function rookieApproach(){try{audio ||= new (window.AudioContext||window.webkitAudioContext)();audio.resume();}catch(e){}discover();phase='rookieApproach';rookieTime=0;rookieStep=-1;rookieFrom=activeCharacter.position.clone();const dir=rookieFrom.clone().sub(camera.position);dir.y=0;dir.normalize();approachTarget=camera.position.clone().addScaledVector(dir,2.6);approachTarget.y=0;rookiePlay(1);document.getElementById('cameraHint').hidden=true;}
+function explain51(){phase='rookieExplain';rookiePlay(2);const box=document.getElementById('missionBox');box.style.display='block';startButton.style.display='none';const text=rookieMission.title+'. '+rookieMission.description;document.getElementById('npcDialogue').textContent=text;speak(text,'',()=>{if(phase!=='rookieExplain')return;box.style.display='none';phase='rookieExit';rookieTime=0;rookieStep=-1;rookieFrom=activeCharacter.position.clone();const right=new THREE.Vector3(1,0,0).applyQuaternion(camera.quaternion);right.y=0;right.normalize();exitTarget=rookieFrom.clone().addScaledVector(right,5);rookiePlay(1);});}
 function turnToward(r,target,dt){const d=target.clone().sub(r.position);const yaw=Math.atan2(d.x,d.z);const diff=Math.atan2(Math.sin(yaw-r.rotation.y),Math.cos(yaw-r.rotation.y));r.rotation.y+=diff*Math.min(1,dt*9);}
 function rookieTick(dt){if(!activeCharacter)return;dt=Math.min(dt,.1);rookieTime+=dt;const r=activeCharacter;
  if(['rookieSearch','ready'].includes(phase)){viewYaw=THREE.MathUtils.degToRad(-searchTurn+searchDrag);camera.lookAt(Math.sin(viewYaw)*5,.8,-Math.cos(viewYaw)*5);camera.updateMatrixWorld(true);patrolTime+=dt;const a=.85+Math.sin(patrolTime*.65)*.95;const next=new THREE.Vector3(Math.sin(a)*5,0,-Math.cos(a)*5);turnToward(r,next,dt);r.position.copy(next);if(phase==='rookieSearch'&&rookieTime>1&&(Math.abs(searchTurn)>18||Math.abs(searchDrag)>18)){r.visible=true;phase='ready';document.getElementById('cameraHint').firstChild.textContent='요원을 찾아 터치하세요. 제자리에서 탐색하세요. ';}return;}
- if(phase==='rookieApproach'){turnToward(r,approachTarget,dt);const t=Math.min(1,rookieTime/4);r.position.lerpVectors(rookieFrom,approachTarget,t);const step=Math.floor(rookieTime/.4);if(step!==rookieStep){rookieStep=step;footstep();}if(t>=1){phase='brief';r.visible=false;stopCamera();document.body.classList.add('briefing','trialQuestion');document.getElementById('missionBox').style.display='block';startButton.click();}}
- if(phase==='rookieExplain'){turnToward(r,camera.position,dt);}
- if(phase==='rookieExit'){turnToward(r,exitTarget,dt);const t=Math.min(1,rookieTime/5);r.position.lerpVectors(rookieFrom,exitTarget,t);const step=Math.floor(rookieTime/.45);if(step!==rookieStep){rookieStep=step;footstep();}if(t===1){phase='brief';r.visible=false;stopCamera();document.body.classList.add('briefing');document.getElementById('portrait').style.display='none'; showAnswerCharacter();document.getElementById('missionBox').style.display='block';startButton.click();}}
+ if(phase==='rookieApproach'||phase==='rookieExit'){const exiting=phase==='rookieExit',target=exiting?exitTarget:approachTarget;turnToward(r,target,dt);const t=Math.min(1,rookieTime/(exiting?3.2:2.8));r.position.lerpVectors(rookieFrom,target,t);const step=Math.floor(rookieTime/.42);if(step!==rookieStep){rookieStep=step;footstep();}if(t>=1){if(!exiting){explain51();}else{phase='brief';r.visible=false;stopCamera();document.body.classList.add('briefing','trialQuestion');document.getElementById('missionBox').style.display='block';startButton.click();}}}
+ if(phase==='rookieExplain')turnToward(r,camera.position,dt);
 }
 
 setTimeout(()=>{try{audio ||= new (window.AudioContext||window.webkitAudioContext)();audio.resume().then(()=>{if(audio.state==='running')fanfare();});}catch(e){}startCamera();},0);
