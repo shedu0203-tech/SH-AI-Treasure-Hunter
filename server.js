@@ -651,7 +651,7 @@ if (Array.isArray(b.gps) && b.gps.length === COUNT) {
 
 if (![
   'arena-admin.html','arena-screen.html','arena.html','arena-motion-test.html','arena-camera.html','arena-basketball-test.html','racing-test.html',
-  'race-v13-red-front.png','race-v13-blue-front.png','race-v13-red-rear.png','race-v13-blue-rear.png','race-v13-city-bg.jpg','race-v13-chevron.png','race-v13-boost-pad.png','arena-image-test.html','blue-front.png','red-front.png','blue-back.png','red-back.png',
+  'arena-image-test.html','blue-front.png','red-front.png','blue-back.png','red-back.png',
   'arena-mc-v21.html','arena-mc.glb',
   'demo.html',
   'adventure-share.jpg',
@@ -669,6 +669,7 @@ if (![
   'legend-test.html',
   'legend.glb',
 'atlasaudio-adventure-522409(3).mp3',
+  'kulakovka-racing-281126.mp3',
   'sh-character.glb',
   'sh_idle.glb',
   'manifest.json',
