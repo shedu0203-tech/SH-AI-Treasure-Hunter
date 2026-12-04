@@ -654,6 +654,7 @@ if (![
   'arena-image-test.html','blue-front.png','red-front.png','blue-back.png','red-back.png',
   'arena-mc-v21.html','arena-mc.glb',
   'demo.html',
+  'project-x-test.html',
   'adventure-share.jpg',
   'adventure-share-v56.jpg',
   'trial-arena.html',
