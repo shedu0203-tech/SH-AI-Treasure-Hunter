@@ -655,7 +655,7 @@ if (![
   'arena-mc-v21.html','arena-mc.glb',
   'demo.html',
   'project-x-test.html',
-  'moodmode-summer-festival-pop-211222.mp3',
+   'project-x-mc-test.html','project-x-mc.glb','project-x-stage.png',
   'adventure-share.jpg',
   'adventure-share-v56.jpg',
   'trial-arena.html',
