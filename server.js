@@ -1,3 +1,4 @@
+let trialCountQueue=Promise.resolve();
 
 const SUPABASE_URL = process.env.SUPABASE_URL;
 const SUPABASE_SERVICE_ROLE_KEY =
@@ -722,6 +723,11 @@ const u=new URL(req.url,'http://localhost');
 if (['/admin-manifest.json','/admin-icon-192.png','/admin-icon-512.png','/master-manifest.json','/master-icon-192.png','/master-icon-512.png','/project-x-manifest.json','/project-x-icon-192.png','/project-x-icon-512.png','/escape-manifest.json'].includes(u.pathname)) { const f=u.pathname.slice(1); res.writeHead(200,{'Content-Type':f.endsWith('.json')?'application/manifest+json':'image/png'}); return res.end(fs.readFileSync(path.join(root,f))); }
 if(u.pathname==='/master'){res.writeHead(302,{'Location':'/master/'+u.search,'Cache-Control':'no-store'});return res.end();}
 if(u.pathname==='/master.html'||u.pathname==='/master/'){res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'});return res.end(fs.readFileSync(path.join(root,'master.html')))}
+if(u.pathname==='/api/trial-count'||u.pathname==='/api/master/trial-count'){
+const admin=u.pathname.includes('/master/');if(admin&&!master(req))return send(res,401,{error:'관리자 인증 필요'});if(req.method!==(admin?'GET':'POST'))return send(res,405,{error:'Method not allowed'});
+const b=admin?null:await read(req);const keys=['field','arena','escape','project'];if(!admin&&!keys.includes(b.program))return send(res,400,{error:'프로그램 확인'});
+const job=async()=>{const r=await storageRequest('?id=eq.trial-counts.json&select=data');const rows=await r.json();const counts=Object.fromEntries(keys.map(k=>[k,Number(rows[0]?.data?.[k])||0]));if(!admin){counts[b.program]++;await durableWrite(path.join(path.dirname(FILE),'trial-counts.json'),counts);}return counts;};
+const pending=trialCountQueue.then(job);trialCountQueue=pending.catch(()=>{});return send(res,200,{counts:await pending});}
 if(u.pathname==='/api/consult'||u.pathname==='/api/master/consult'){
 const admin=u.pathname.includes('/master/');if(admin&&!master(req))return send(res,401,{error:'관리자 인증 필요'});
 if(!admin&&req.method!=='POST')return send(res,405,{error:'POST만 허용'});
@@ -733,7 +739,7 @@ if(admin&&req.method==='GET')return send(res,200,{items});
 if(req.method!=='POST')return send(res,405,{error:'POST만 허용'});
 const b=await read(req);
 if(admin){const item=items.find(x=>x.id===b.id);if(!item)return send(res,404,{error:'상담 없음'});if(b.action==='delete')items=items.filter(x=>x.id!==b.id);else if(b.action==='memo'&&typeof b.memo==='string'){item.memo=b.memo.slice(0,2000);}else if(['신규','상담 진행 중','계약 완료','종료'].includes(b.status))item.status=b.status;else return send(res,400,{error:'상태 확인'});}
-else{const clean=(v,n)=>typeof v==='string'?v.trim().slice(0,n):'';const institution=clean(b.institution,100),contact=clean(b.contact,60),phone=clean(b.phone,40);const programs=Array.isArray(b.programs)?[...new Set(b.programs.filter(x=>['트레저헌터','프로젝트 X','이스케이프 제로'].includes(x)))]:[];const product=clean(b.product,50);if(!institution||!contact||!phone||!programs.length||!['전문 지도자 방문형','당일 대여형','월간 이용권','연간 이용권','상담 후 결정'].includes(product)||b.consent!==true)return send(res,400,{error:'필수 항목과 동의를 확인하세요'});if(items.length>=2000)return send(res,503,{error:'접수 한도 초과'});items.unshift({id:crypto.randomUUID(),created:new Date().toISOString(),institution,contact,phone,programs,product,people:clean(b.people,20),date:clean(b.date,30),note:clean(b.note,1000),status:'신규',consent:true});}
+else{const clean=(v,n)=>typeof v==='string'?v.trim().slice(0,n):'';const institution=clean(b.institution,100),contact=clean(b.contact,60),phone=clean(b.phone,40);const category=b.category==='DREAM UP CAMP'?'DREAM UP CAMP':'AI ADVENTURE';const allowed=category==='DREAM UP CAMP'?['하나되기 프로젝트','미래과학 탐험대','에코 챌린지','드림온 클래스','액티브 페스티벌','캠프 패키지 상담']:['트레저헌터','프로젝트 X','이스케이프 제로','배틀아레나'];const programs=Array.isArray(b.programs)?[...new Set(b.programs.filter(x=>allowed.includes(x)))]:[];const product=clean(b.product,50);if(!institution||!contact||!phone||!programs.length||!(category==='DREAM UP CAMP'?['상담 후 결정','찾아가는 체험형','당일 캠프','1박 2일','2박 3일']:['전문 지도자 방문형','당일 대여형','월간 이용권','연간 이용권','상담 후 결정']).includes(product)||b.consent!==true)return send(res,400,{error:'필수 항목과 동의를 확인하세요'});if(items.length>=2000)return send(res,503,{error:'접수 한도 초과'});items.unshift({id:crypto.randomUUID(),created:new Date().toISOString(),institution,contact,phone,category,programs,product,people:clean(b.people,20),date:clean(b.date,30),note:clean(b.note,1000),status:'신규',consent:true});}
 await durableWrite(file,items);return send(res,200,{ok:true});}
 if(u.pathname==='/api/master/venues'){
 if(!master(req))return send(res,401,{error:'통합 관리자 인증 필요'});
