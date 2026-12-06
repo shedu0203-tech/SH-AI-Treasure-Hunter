@@ -726,8 +726,8 @@ if(u.pathname==='/master.html'||u.pathname==='/master/'){res.writeHead(200,{'Con
 if(u.pathname==='/api/trial-count'||u.pathname==='/api/master/trial-count'){
 const admin=u.pathname.includes('/master/');if(admin&&!master(req))return send(res,401,{error:'관리자 인증 필요'});if(req.method!==(admin?'GET':'POST'))return send(res,405,{error:'Method not allowed'});
 const b=admin?null:await read(req);const keys=['field','arena','escape','project'];if(!admin&&!keys.includes(b.program))return send(res,400,{error:'프로그램 확인'});
-const job=async()=>{const r=await storageRequest('?id=eq.trial-counts.json&select=data');const rows=await r.json();const counts=Object.fromEntries(keys.map(k=>[k,Number(rows[0]?.data?.[k])||0]));if(!admin){counts[b.program]++;await durableWrite(path.join(path.dirname(FILE),'trial-counts.json'),counts);}return counts;};
-const pending=trialCountQueue.then(job);trialCountQueue=pending.catch(()=>{});return send(res,200,{counts:await pending});}
+const job=async()=>{const r=await storageRequest('?id=eq.trial-counts.json&select=data');const rows=await r.json();const old=rows[0]?.data||{};const normalize=o=>Object.fromEntries(keys.map(k=>[k,Math.max(0,Number(o?.[k])||0)]));const counts=normalize(old.counts||old);const days=old.days||{};const day=new Date(Date.now()+9*3600000).toISOString().slice(0,10);const today=normalize(days[day]);if(!admin){counts[b.program]++;today[b.program]++;days[day]=today;await durableWrite(path.join(path.dirname(FILE),'trial-counts.json'),{counts,days});}const month=normalize();for(const [date,values] of Object.entries(days))if(date.startsWith(day.slice(0,7)))for(const k of keys)month[k]+=normalize(values)[k];return {counts,today,month,day};};
+const pending=trialCountQueue.then(job);trialCountQueue=pending.catch(()=>{});return send(res,200,await pending);}
 if(u.pathname==='/api/consult'||u.pathname==='/api/master/consult'){
 const admin=u.pathname.includes('/master/');if(admin&&!master(req))return send(res,401,{error:'관리자 인증 필요'});
 if(!admin&&req.method!=='POST')return send(res,405,{error:'POST만 허용'});
