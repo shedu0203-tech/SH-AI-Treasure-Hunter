@@ -720,8 +720,27 @@ if (![
 }}}
 function get(v){if(!handlers.has(v.id))handlers.set(v.id,makeVenue(v));return handlers.get(v.id)}
 const licenseAttempts=new Map();
+const cameraRooms=new Map();
+async function cameraTestApi(req,res,u){
+ if(req.method!=='POST')return send(res,405,{error:'POST 필요'});
+ const b=await read(req),op=u.pathname.split('/').pop(),now=Date.now();
+ for(const [k,r] of cameraRooms)if(r.expires<now)cameraRooms.delete(k);
+ if(op==='create'){
+  if(cameraRooms.size>=100)return send(res,503,{error:'테스트 방 한도'});
+  if(!Array.isArray(b.groups)||b.groups.length<1||b.groups.length>5||b.groups.some(g=>!Array.isArray(g)||g.length<1||g.length>5||g.some(n=>!Number.isInteger(n)||n<1||n>12))||new Set(b.groups.flat()).size!==b.groups.flat().length)return send(res,400,{error:'학급 배정 확인'});
+  const id=crypto.randomBytes(12).toString('hex'),host=crypto.randomBytes(24).toString('hex');const slots=b.groups.map(classes=>({classes,key:crypto.randomBytes(24).toString('hex'),at:0,ready:false,values:[]}));cameraRooms.set(id,{host,slots,expires:now+4*3600000});return send(res,200,{id,host,slots:slots.map(s=>({classes:s.classes,key:s.key}))});
+ }
+ const r=cameraRooms.get(b.id);if(!r)return send(res,404,{error:'테스트 방 만료'});
+ if(op==='state'||op==='end'){if(!equal(b.host,r.host))return send(res,403,{error:'관리자 인증'});if(op==='end'){cameraRooms.delete(b.id);return send(res,200,{ok:true})}return send(res,200,{slots:r.slots.map(s=>({classes:s.classes,connected:now-s.at<4000,ready:now-s.at<4000&&s.ready,values:now-s.at<4000&&s.ready?s.values:[]}))});}
+ const s=r.slots.find(s=>equal(b.key,s.key));if(!s)return send(res,403,{error:'연결 키 확인'});
+ if(op==='join')return send(res,200,{classes:s.classes});
+ if(op==='sample'){if(typeof b.ready!=='boolean'||!Array.isArray(b.values)||b.values.length!==s.classes.length||!b.values.every(x=>Number.isInteger(x)&&x>=0&&x<=100))return send(res,400,{error:'측정값 확인'});if(now-s.at>=250){s.at=now;s.ready=b.ready;s.values=b.ready?b.values:[];}return send(res,200,{ok:true});}
+ return send(res,404,{error:'없는 API'});
+}
+
 async function route(req,res){try{
 const u=new URL(req.url,'http://localhost');
+ if(u.pathname.startsWith('/api/px-camera-test/'))return await cameraTestApi(req,res,u);
 if (['/admin-manifest.json','/admin-icon-192.png','/admin-icon-512.png','/master-manifest.json','/master-icon-192.png','/master-icon-512.png','/project-x-manifest.json','/project-x-icon-192.png','/project-x-icon-512.png','/escape-manifest.json'].includes(u.pathname)) { const f=u.pathname.slice(1); res.writeHead(200,{'Content-Type':f.endsWith('.json')?'application/manifest+json':'image/png'}); return res.end(fs.readFileSync(path.join(root,f))); }
 if(u.pathname==='/master'){res.writeHead(302,{'Location':'/master/'+u.search,'Cache-Control':'no-store'});return res.end();}
 if(u.pathname==='/master.html'||u.pathname==='/master/'){res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'});return res.end(fs.readFileSync(path.join(root,'master.html')))}
