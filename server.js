@@ -784,7 +784,7 @@ async function pxConnect(req,res,u,v){
  }
  const r=pxRooms.get(b.id);if(!r)return send(res,404,{error:'행사가 종료되었거나 연결이 만료되었습니다'});
  if(r.venue&&(!venues[r.venue]||!active(venues[r.venue])))return send(res,403,{error:'계약 상태 확인'});
- const state=()=>({event:r.event,names:r.names,started:r.started,measuring:!!r.measuring,energy:r.names.map((_,i)=>{const a=r.slots[i];return r.measuring&&a&&now-(a.sampleAt||0)<2500?Math.round(a.energy||0):0}),scores:r.scores||null,micReady:r.names.map((_,i)=>!!r.slots[i]?.micAt&&now-r.slots[i].micAt<3000),levels:r.names.map((_,i)=>now-(r.slots[i]?.micAt||0)<3000?Math.round(r.slots[i].level||0):0),testPassed:r.names.map((_,i)=>!!r.slots[i]?.passed&&now-(r.slots[i]?.micAt||0)<3000),connected:r.names.map((_,i)=>!!r.slots[i]&&now-r.slots[i].at<12000),occupied:r.names.map((_,i)=>!!r.slots[i])});
+ const state=()=>({round:r.round?{kind:r.round.kind,id:r.round.id,start:r.round.start,paused:r.round.paused||0,submitted:Object.keys(r.round.answers),closed:r.round.closed||false}:null,totals:r.totals||r.names.map(()=>0),event:r.event,names:r.names,started:r.started,measuring:!!r.measuring,energy:r.names.map((_,i)=>{const a=r.slots[i];return r.measuring&&a&&now-(a.sampleAt||0)<2500?Math.round(a.energy||0):0}),scores:r.scores||null,micReady:r.names.map((_,i)=>!!r.slots[i]?.micAt&&now-r.slots[i].micAt<3000),levels:r.names.map((_,i)=>now-(r.slots[i]?.micAt||0)<3000?Math.round(r.slots[i].level||0):0),testPassed:r.names.map((_,i)=>!!r.slots[i]?.passed&&now-(r.slots[i]?.micAt||0)<3000),connected:r.names.map((_,i)=>!!r.slots[i]&&now-r.slots[i].at<12000),occupied:r.names.map((_,i)=>!!r.slots[i])});
  if(op==='state')return send(res,200,state());
  if(op==='controller-state'||op==='controller-command'||op==='controller-sync'){
   if(!equal(b.host,r.host))return send(res,403,{error:'지도자 인증 필요'});
@@ -797,8 +797,17 @@ async function pxConnect(req,res,u,v){
   if(r.started||!Number.isInteger(b.team)||b.team<0||b.team>=r.names.length||r.slots[b.team])return send(res,409,{error:'이미 등록된 반 또는 시작된 행사입니다'});
   const token=crypto.randomBytes(24).toString('hex');r.slots[b.team]={token,at:now};return send(res,200,{token,team:b.team,...state()});
  }
+ if(op==='game-answer'){
+ const a=r.slots[b.team],g=r.round;if(!a||!equal(b.token,a.token))return send(res,403,{error:'다시 연결해 주세요'});
+ if(!g||g.closed||g.id!==b.round||g.paused)return send(res,409,{error:'현재 입력 시간이 아닙니다'});
+ const elapsed=now-g.start;if(g.kind==='rps'){if(elapsed>30000||!Number.isInteger(b.value)||b.value<0||b.value>200)return send(res,400,{error:'인원 또는 시간 확인'});if(g.answers[b.team]===undefined)g.answers[b.team]=b.value;}
+ else {const k=b.value;if(!Number.isInteger(k)||k<0||k>4||elapsed<k*18000+14000||elapsed>=k*18000+17000)return send(res,409,{error:'터치 시간 종료'});const key=b.team+':'+k;if(g.answers[key]===undefined)g.answers[key]=20;}
+ return send(res,200,state());}
  if(op==='heartbeat'||op==='sample'){const slot=r.slots[b.team];if(!slot||!equal(b.token,slot.token))return send(res,403,{error:'다시 연결해 주세요'});slot.at=now;if(op==='sample'&&Number.isFinite(b.value)){slot.micAt=now;slot.level=Math.max(0,Math.min(100,b.value));if(r.testAt&&!r.started){const t=now-r.testAt;if(t<2000){slot.baseSum=(slot.baseSum||0)+slot.level;slot.baseN=(slot.baseN||0)+1;}else if(t<5000&&slot.baseN&&slot.level>Math.max(12,slot.baseSum/slot.baseN+5))slot.passed=true;}}if(op==='sample'&&r.measuring&&Number.isFinite(b.value)&&now-(slot.sampleAt||0)>=400){slot.sampleAt=now;slot.energy=Math.max(0,Math.min(100,b.value));slot.sum=(slot.sum||0)+slot.energy;slot.n=(slot.n||0)+1;}return send(res,200,state());}
  if(!equal(b.host,r.host))return send(res,403,{error:'지도자 인증 필요'});
+ if(op==='game-open'&&r.started){if(!['rps','reverse'].includes(b.kind)||r.round&&!r.round.closed||r.completed?.includes(b.kind))return send(res,409,{error:'게임 상태 확인'});r.totals ||= r.names.map((_,i)=>r.slots[i]?.n?100:0);r.round={kind:b.kind,id:crypto.randomBytes(8).toString('hex'),start:now+ (b.kind==='reverse'?3000:0),answers:{}};return send(res,200,state());}
+ if(op==='game-pause'&&r.round&&!r.round.closed&&r.round.kind==='reverse'){const g=r.round;if(g.paused){g.start+=now-g.paused;g.paused=0;}else g.paused=now;return send(res,200,state());}
+ if(op==='game-close'&&r.round){const g=r.round;if(!g.closed){if(!b.skip&&(g.paused||now-g.start<(g.kind==='rps'?30000:90000)))return send(res,409,{error:'게임 진행 중'});if(!b.skip){if(g.kind==='rps'){const best=Math.max(0,...Object.values(g.answers));r.names.forEach((_,i)=>{if(best>0&&g.answers[i]===best)r.totals[i]+=100;});}else r.names.forEach((_,i)=>{for(let k=0;k<5;k++)r.totals[i]+=g.answers[i+':'+k]||0;});}g.closed=true;(r.completed ||= []).push(g.kind);}return send(res,200,state());}
  if(op==='test'&&!r.started){r.testAt=now;for(const a of Object.values(r.slots)){a.passed=false;a.baseSum=0;a.baseN=0;}return send(res,200,state());}
  if(op==='start'){if(!state().testPassed.every(Boolean))return send(res,409,{error:'모든 반 연결을 확인하세요'});r.started=true;return send(res,200,state());}
  if(op==='energy-start'&&r.started&&!r.measuring&&!r.scores){r.measuring=true;for(const a of Object.values(r.slots)){a.sum=0;a.n=0;a.energy=0;a.sampleAt=0;}return send(res,200,state());}
