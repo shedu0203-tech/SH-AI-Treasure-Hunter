@@ -784,15 +784,17 @@ async function pxConnect(req,res,u,v){
  }
  const r=pxRooms.get(b.id);if(!r)return send(res,404,{error:'행사가 종료되었거나 연결이 만료되었습니다'});
  if(r.venue&&(!venues[r.venue]||!active(venues[r.venue])))return send(res,403,{error:'계약 상태 확인'});
- const state=()=>({event:r.event,names:r.names,started:r.started,connected:r.names.map((_,i)=>!!r.slots[i]&&now-r.slots[i].at<12000),occupied:r.names.map((_,i)=>!!r.slots[i])});
+ const state=()=>({event:r.event,names:r.names,started:r.started,measuring:!!r.measuring,energy:r.names.map((_,i)=>{const a=r.slots[i];return r.measuring&&a&&now-(a.sampleAt||0)<2500?Math.round(a.energy||0):0}),scores:r.scores||null,connected:r.names.map((_,i)=>!!r.slots[i]&&now-r.slots[i].at<12000),occupied:r.names.map((_,i)=>!!r.slots[i])});
  if(op==='state')return send(res,200,state());
  if(op==='join'){
   if(r.started||!Number.isInteger(b.team)||b.team<0||b.team>=r.names.length||r.slots[b.team])return send(res,409,{error:'이미 등록된 반 또는 시작된 행사입니다'});
   const token=crypto.randomBytes(24).toString('hex');r.slots[b.team]={token,at:now};return send(res,200,{token,team:b.team,...state()});
  }
- if(op==='heartbeat'){const slot=r.slots[b.team];if(!slot||!equal(b.token,slot.token))return send(res,403,{error:'다시 연결해 주세요'});slot.at=now;return send(res,200,state());}
+ if(op==='heartbeat'||op==='sample'){const slot=r.slots[b.team];if(!slot||!equal(b.token,slot.token))return send(res,403,{error:'다시 연결해 주세요'});slot.at=now;if(op==='sample'&&r.measuring&&Number.isFinite(b.value)&&now-(slot.sampleAt||0)>=400){slot.sampleAt=now;slot.energy=Math.max(0,Math.min(100,b.value));slot.sum=(slot.sum||0)+slot.energy;slot.n=(slot.n||0)+1;}return send(res,200,state());}
  if(!equal(b.host,r.host))return send(res,403,{error:'지도자 인증 필요'});
  if(op==='start'){if(!state().connected.every(Boolean))return send(res,409,{error:'모든 반 연결을 확인하세요'});r.started=true;return send(res,200,state());}
+ if(op==='energy-start'&&r.started&&!r.measuring&&!r.scores){r.measuring=true;for(const a of Object.values(r.slots)){a.sum=0;a.n=0;a.energy=0;a.sampleAt=0;}return send(res,200,state());}
+ if(op==='energy-end'&&r.started){if(!r.scores)r.scores=r.names.map((_,i)=>{const a=r.slots[i];return Math.round((a?.sum||0)/Math.max(1,a?.n||0));});r.measuring=false;return send(res,200,state());}
  if(op==='release'&&!r.started){delete r.slots[b.team];return send(res,200,state());}
  if(op==='end'){pxRooms.delete(b.id);return send(res,200,{ok:true});}
  return send(res,404,{error:'없음'});
