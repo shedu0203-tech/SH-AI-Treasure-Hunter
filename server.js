@@ -678,6 +678,7 @@ if (![
 'atlasaudio-adventure-522409(3).mp3',
   'kulakovka-racing-281126.mp3',
   'atlasaudio-energetic-rock-593043.mp3',
+   'atlasaudio-kids-617587.mp3',
   'race-v13-red-front.png','race-v13-blue-front.png','race-v13-red-rear.png','race-v13-blue-rear.png','race-v13-city-bg.jpg','race-v13-chevron.png','race-v13-boost-pad.png',
   'sh-character.glb',
   'sh_idle.glb',
