@@ -659,6 +659,7 @@ if (![
   'project-x.html',
   'project-x-camera-test.html',
   'project-x-pose-test.html',
+   'project-x-motion-test.html','project-x-motion-test.glb',
    'project-x-mc-test.html','project-x-mc.glb','project-x-stage.png','project-x-opening.mp3',
   'adventure-share.jpg',
   'adventure-share-v56.jpg',
