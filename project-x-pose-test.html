@@ -1,4 +1,4 @@
-<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PROJECT X 자세 테스트</title><style>body{margin:0;background:#101827;color:white;font:16px sans-serif;text-align:center}#stage{height:58dvh;width:100%;overflow:hidden}h2{font-size:20px;margin:12px 4px}#buttons{display:flex;flex-wrap:wrap;justify-content:center}#status{font-size:16px}body{overflow-x:hidden}button{padding:10px 12px;margin:4px;border:1px solid #64748b;border-radius:8px;background:#24344e;color:white;font-size:16px}button.active{background:#2563eb}p{color:#b9c7da}canvas{display:block}</style><h2>PROJECT X · 동작 테스트 V4</h2><div id="stage"></div><h2 id="status">모델 로딩 중</h2><div id="buttons"></div><button id="cycle">순서대로 테스트</button><p>드래그: 시점 회전 · 확대/축소 가능</p><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script><script type="module">
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PROJECT X 자세 테스트</title><style>body{margin:0;background:#101827;color:white;font:16px sans-serif;text-align:center}#stage{height:58dvh;width:100%;overflow:hidden}h2{font-size:20px;margin:12px 4px}#buttons{display:flex;flex-wrap:wrap;justify-content:center}#status{font-size:16px}body{overflow-x:hidden}button{padding:10px 12px;margin:4px;border:1px solid #64748b;border-radius:8px;background:#24344e;color:white;font-size:16px}button.active{background:#2563eb}p{color:#b9c7da}canvas{display:block}</style><h2>PROJECT X · 동작 테스트 V5</h2><div id="stage"></div><h2 id="status">모델 로딩 중</h2><div id="buttons"></div><button id="cycle">순서대로 테스트</button><p>드래그: 시점 회전 · 확대/축소 가능</p><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script><script type="module">
 import * as T from 'three';import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 const stage=document.querySelector('#stage'),status=document.querySelector('#status'),scene=new T.Scene();scene.background=new T.Color(0x101827);const camera=new T.PerspectiveCamera(35,1,.01,100);const renderer=new T.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));stage.append(renderer.domElement);const controls=new OrbitControls(camera,renderer.domElement);scene.add(new T.HemisphereLight(0xffffff,0x8794ab,2.5));const light=new T.DirectionalLight(0xffffff,3);light.position.set(3,5,4);scene.add(light);function resize(){renderer.setSize(stage.clientWidth,stage.clientHeight);camera.aspect=stage.clientWidth/stage.clientHeight;camera.updateProjectionMatrix()}window.addEventListener('resize',resize);resize();const V=(x,y,z)=>new T.Vector3(x,y,z);let bones={},rest=new Map(),targets=new Map(),model,ready=false,timer;const names=['대기','위로','아래로','안으로','밖으로'];
 function world(b){return b.getWorldPosition(new T.Vector3())}function aim(b,child,d){model.updateMatrixWorld(true);const from=world(child).sub(world(b)).normalize();const delta=new T.Quaternion().setFromUnitVectors(from,d.clone().normalize());const q=b.getWorldQuaternion(new T.Quaternion());const p=b.parent.getWorldQuaternion(new T.Quaternion());b.quaternion.copy(p.invert().multiply(delta.multiply(q)));model.updateMatrixWorld(true)}
@@ -8,10 +8,17 @@ function pose(i){if(!ready)return;for(const [b,q] of rest)b.quaternion.copy(q);m
 if(i!==0)for(const side of ['Left','Right']){
  const a=bones[side+'Arm'],f=bones[side+'ForeArm'],h=bones[side+'Hand'],m=bones[side+'HandMiddle1'],idx=bones[side+'HandIndex1'],pk=bones[side+'HandPinky1'];
  const sign=Math.sign(world(a).x-world(bones.Hips).x);
- const dirs=[null,[V(sign*.24,.96,.10),V(-sign*.12,1,.04)],[V(sign*.24,-1,.18),V(-sign*.23,-1,.35)],[V(sign*.40,-.12,.90),V(-sign*.65,.08,.75)],[V(sign,.03,.12),V(sign,.04,.22)]];
+ const dirs=[null,[V(sign*.13,1,.12),V(sign*.10,1,.14)],[V(sign*.24,-1,.18),V(-sign*.23,-1,.35)],[V(sign*.40,-.12,.90),V(-sign*.65,.08,.75)],[V(sign,-.12,.18),V(sign,-.09,.32)]];
  const [u,v]=dirs[i].map(d=>d.normalize());
  // Preserve original upper-arm roll with shortest-arc swing; no guessed hinge-axis twist.
- aim(a,f,u);aim(f,h,v);
+ aim(a,f,u);
+ if(i===1||i===4){
+  const axis=world(f).sub(world(a)).normalize();
+  const bend=world(h).sub(world(f)).normalize();
+  const wanted=v.clone().addScaledVector(axis,-v.dot(axis));
+  if(wanted.lengthSq()>.0001 && bend.clone().cross(axis).lengthSq()>.0001) twist(a,axis,bend,wanted);
+ }
+ aim(f,h,v);
  if(m&&idx&&pk){
   aim(h,m,v);
   const axis=world(m).sub(world(h)).normalize();
@@ -22,7 +29,7 @@ if(i!==0)for(const side of ['Left','Right']){
   const proj=(x)=>x.clone().addScaledVector(axis,-x.dot(axis)).normalize();
   const n0=proj(n),n1=proj(desired);let ang=Math.atan2(axis.dot(n0.clone().cross(n1)),n0.dot(n1));
   const roll=(bone,theta)=>{const q=bone.getWorldQuaternion(new T.Quaternion()),parent=bone.parent.getWorldQuaternion(new T.Quaternion());bone.quaternion.copy(parent.invert().multiply(new T.Quaternion().setFromAxisAngle(axis,theta).multiply(q)));model.updateMatrixWorld(true)};
-  roll(f,ang*.65);roll(h,T.MathUtils.clamp(ang*.35,-.65,.65));
+  if(i===1||i===4){roll(f,ang*.8);roll(h,ang*.2);}else{roll(f,ang*.65);roll(h,T.MathUtils.clamp(ang*.35,-.65,.65));}
  }
 }
 for(const [b] of rest)targets.set(b,b.quaternion.clone());for(const [b,q] of previous)b.quaternion.copy(q);status.textContent=names[i];document.querySelectorAll('#buttons button').forEach((b,j)=>b.classList.toggle('active',i===j));}
