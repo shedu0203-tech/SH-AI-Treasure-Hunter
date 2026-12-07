@@ -755,6 +755,7 @@ if(u.pathname==='/arena.html'){res.writeHead(200,{'Content-Type':'text/html; cha
 if(u.pathname==='/api/project-login'||u.pathname==='/api/arena-login'){if(req.method!=='POST')return send(res,405,{error:'POST만 허용'});const key='pxlogin:'+req.socket.remoteAddress;const now=Date.now();let a=licenseAttempts.get(key);if(!a||a.until<now){a={n:0,until:now+60000};licenseAttempts.set(key,a)}if(++a.n>30)return send(res,429,{error:'잠시 후 다시 시도하세요'});const b=await read(req);const matches=Object.values(venues).filter(v=>active(v)&&(v.programs||['field','project']).includes(u.pathname==='/api/arena-login'?'arena':'project')&&equal(b.password,fixedPassword(v)));if(matches.length!==1)return send(res,403,{error:'비밀번호 또는 계약 상태 확인'});return send(res,200,{venue:matches[0].id,...get(matches[0]).registration()});}
 const id=String(req.headers['x-venue']||u.searchParams.get('venue')||'');
 const v=Object.hasOwn(venues,id)?venues[id]:null;
+if(u.pathname.startsWith('/api/px-connect/')){if(id&&!v)return send(res,403,{error:'기관 코드 확인'});return pxConnect(req,res,u,v);}
 if(u.pathname==='/api/license'){
  if(req.method!=='POST')return send(res,405,{error:'POST만 허용'});
  const key=req.socket.remoteAddress+':'+id;const now=Date.now();if(licenseAttempts.size>10000)for(const [k,a] of licenseAttempts)if(a.until<now)licenseAttempts.delete(k);let a=licenseAttempts.get(key);if(!a||a.until<now){a={n:0,until:now+60000};licenseAttempts.set(key,a)}if(++a.n>10)return send(res,429,{error:'잠시 후 다시 시도하세요'});const b=await read(req); if(!v||!active(v)||!equal(b.pin,v.pin))return send(res,403,{error:'기관 인증 또는 계약 상태를 확인하세요'});
@@ -768,6 +769,35 @@ if(u.pathname.startsWith('/api/')&&(!v||!active(v)))return send(res,403,{error:'
 if(v){const h=get(v);if(u.pathname.startsWith('/api/'))await h.initialize();return h.handle(req,res);}
 return get({id:'public',pin:crypto.randomBytes(24).toString('hex')}).handle(req,res);
 }catch(e){return send(res,503,{error:'요청 처리 실패'})}}
+
+const pxRooms=new Map();
+async function pxConnect(req,res,u,v){
+ const now=Date.now();for(const [k,r] of pxRooms)if(r.expires<now)pxRooms.delete(k);
+ if(req.method!=='POST')return send(res,405,{error:'POST 필요'});
+ const b=await read(req),op=u.pathname.split('/').pop();
+ if(op==='create'){
+  if(v&&(!active(v)||!(v.programs||['field','project']).includes('project')||!equal(b.pin,v.pin)&&!master(req)))return send(res,403,{error:'기관 인증 필요'});
+  if(pxRooms.size>=300)return send(res,429,{error:'행사 생성 한도'});
+  if(!Array.isArray(b.names)||b.names.length<2||b.names.length>12)return send(res,400,{error:'반 수 확인'});
+  const id=crypto.randomBytes(16).toString('hex'),host=crypto.randomBytes(24).toString('hex');
+  pxRooms.set(id,{host,venue:v?.id||'',event:String(b.event||'').slice(0,80),names:b.names.map(x=>String(x).slice(0,40)),slots:{},started:false,expires:now+12*3600000});return send(res,200,{id,host});
+ }
+ const r=pxRooms.get(b.id);if(!r)return send(res,404,{error:'행사가 종료되었거나 연결이 만료되었습니다'});
+ if(r.venue&&(!venues[r.venue]||!active(venues[r.venue])))return send(res,403,{error:'계약 상태 확인'});
+ const state=()=>({event:r.event,names:r.names,started:r.started,connected:r.names.map((_,i)=>!!r.slots[i]&&now-r.slots[i].at<12000),occupied:r.names.map((_,i)=>!!r.slots[i])});
+ if(op==='state')return send(res,200,state());
+ if(op==='join'){
+  if(r.started||!Number.isInteger(b.team)||b.team<0||b.team>=r.names.length||r.slots[b.team])return send(res,409,{error:'이미 등록된 반 또는 시작된 행사입니다'});
+  const token=crypto.randomBytes(24).toString('hex');r.slots[b.team]={token,at:now};return send(res,200,{token,team:b.team,...state()});
+ }
+ if(op==='heartbeat'){const slot=r.slots[b.team];if(!slot||!equal(b.token,slot.token))return send(res,403,{error:'다시 연결해 주세요'});slot.at=now;return send(res,200,state());}
+ if(!equal(b.host,r.host))return send(res,403,{error:'지도자 인증 필요'});
+ if(op==='start'){if(!state().connected.every(Boolean))return send(res,409,{error:'모든 반 연결을 확인하세요'});r.started=true;return send(res,200,state());}
+ if(op==='release'&&!r.started){delete r.slots[b.team];return send(res,200,state());}
+ if(op==='end'){pxRooms.delete(b.id);return send(res,200,{ok:true});}
+ return send(res,404,{error:'없음'});
+}
+
 let queue=Promise.resolve();
 async function start(){venues=await restoreStorage();http.createServer((req,res)=>{if(!new URL(req.url,'http://localhost').pathname.startsWith('/api/'))return route(req,res);const task=queue.then(()=>route(req,res));queue=task.catch(()=>{});}).listen(PORT,()=>console.log('Supabase storage ready; listening on '+PORT));}
 start().catch(e=>{console.error('Storage startup failed:',e.message);process.exit(1)});
