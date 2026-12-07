@@ -786,6 +786,13 @@ async function pxConnect(req,res,u,v){
  if(r.venue&&(!venues[r.venue]||!active(venues[r.venue])))return send(res,403,{error:'계약 상태 확인'});
  const state=()=>({event:r.event,names:r.names,started:r.started,measuring:!!r.measuring,energy:r.names.map((_,i)=>{const a=r.slots[i];return r.measuring&&a&&now-(a.sampleAt||0)<2500?Math.round(a.energy||0):0}),scores:r.scores||null,micReady:r.names.map((_,i)=>!!r.slots[i]?.micAt&&now-r.slots[i].micAt<3000),levels:r.names.map((_,i)=>now-(r.slots[i]?.micAt||0)<3000?Math.round(r.slots[i].level||0):0),testPassed:r.names.map((_,i)=>!!r.slots[i]?.passed&&now-(r.slots[i]?.micAt||0)<3000),connected:r.names.map((_,i)=>!!r.slots[i]&&now-r.slots[i].at<12000),occupied:r.names.map((_,i)=>!!r.slots[i])});
  if(op==='state')return send(res,200,state());
+ if(op==='controller-state'||op==='controller-command'||op==='controller-sync'){
+  if(!equal(b.host,r.host))return send(res,403,{error:'지도자 인증 필요'});
+  if(op==='controller-sync'){r.display={phase:String(b.phase||'').slice(0,40),title:String(b.title||'').slice(0,100),actions:Array.isArray(b.actions)?b.actions.filter(x=>['launch','gameStart','gamePause','gameSkip','skip','pause'].includes(x)):[]};return send(res,200,{command:r.command||null});}
+  if(op==='controller-command'){if(!['launch','gameStart','gamePause','gameSkip','skip','pause'].includes(b.action))return send(res,400,{error:'조작 확인'});if(r.command&&r.command.seq>(r.ack||0))return send(res,409,{error:'이전 조작 처리 대기'});r.command={action:b.action,seq:(r.command?.seq||0)+1};}
+  if(Number.isInteger(b.ack)&&b.ack===r.command?.seq)r.ack=b.ack;
+  return send(res,200,{display:r.display||{},command:r.command||null,ack:r.ack||0});
+ }
  if(op==='join'){
   if(r.started||!Number.isInteger(b.team)||b.team<0||b.team>=r.names.length||r.slots[b.team])return send(res,409,{error:'이미 등록된 반 또는 시작된 행사입니다'});
   const token=crypto.randomBytes(24).toString('hex');r.slots[b.team]={token,at:now};return send(res,200,{token,team:b.team,...state()});
