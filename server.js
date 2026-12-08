@@ -657,6 +657,7 @@ if (![
   'demo.html',
   'project-x-test.html',
   'project-x.html',
+   'px-rps-stage.jpg','px-rps-guide.png','px-rps-idle.png','px-rps-paper.png','px-rps-rock.png','px-rps-scissors.png',
   'project-x-camera-test.html',
   'project-x-pose-test.html',
    'project-x-rhythm-test.html',
