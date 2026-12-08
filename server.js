@@ -660,6 +660,7 @@ if (![
   'project-x-camera-test.html',
   'project-x-pose-test.html',
    'project-x-rhythm-test.html',
+   'project-x-rhythm-v4.html','rhythm-music.mp3',
    'project-x-motion-test.html','project-x-motion-test.glb','39582_default.glb','project-x-motion-compare.html',
    'project-x-mc-test.html','project-x-mc.glb','project-x-stage.png','project-x-opening.mp3',
   'adventure-share.jpg',
