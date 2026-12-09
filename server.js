@@ -733,7 +733,7 @@ async function cameraTestApi(req,res,u){
  for(const [k,r] of cameraRooms)if(r.expires<now)cameraRooms.delete(k);
  if(op==='create'){
   if(cameraRooms.size>=100)return send(res,503,{error:'테스트 방 한도'});
-  if(!Array.isArray(b.groups)||b.groups.length<1||b.groups.length>5||b.groups.some(g=>!Array.isArray(g)||g.length<1||g.length>5||g.some(n=>!Number.isInteger(n)||n<1||n>12))||new Set(b.groups.flat()).size!==b.groups.flat().length)return send(res,400,{error:'학급 배정 확인'});
+  if(!Array.isArray(b.groups)||b.groups.length<1||b.groups.length>3||b.groups.some(g=>!Array.isArray(g)||g.length<1||g.length>5||g.some(n=>!Number.isInteger(n)||n<1||n>12))||new Set(b.groups.flat()).size!==b.groups.flat().length)return send(res,400,{error:'학급 배정 확인'});
   const id=crypto.randomBytes(12).toString('hex'),host=crypto.randomBytes(24).toString('hex');const slots=b.groups.map(classes=>({classes,key:crypto.randomBytes(24).toString('hex'),at:0,ready:false,values:[]}));cameraRooms.set(id,{host,slots,expires:now+4*3600000});return send(res,200,{id,host,slots:slots.map(s=>({classes:s.classes,key:s.key}))});
  }
  const r=cameraRooms.get(b.id);if(!r)return send(res,404,{error:'테스트 방 만료'});
@@ -805,8 +805,9 @@ async function pxConnect(req,res,u,v){
   if(v&&(!active(v)||!(v.programs||['field','project']).includes('project')||!equal(b.pin,v.pin)&&!master(req)))return send(res,403,{error:'기관 인증 필요'});
   if(pxRooms.size>=300)return send(res,429,{error:'행사 생성 한도'});
   if(!Array.isArray(b.names)||b.names.length<2||b.names.length>12)return send(res,400,{error:'반 수 확인'});
+  if(b.headcounts!==undefined&&(!Array.isArray(b.headcounts)||b.headcounts.length!==b.names.length||b.headcounts.some(n=>!Number.isInteger(n)||n<1||n>200)))return send(res,400,{error:'반별 인원 확인'});
   const id=crypto.randomBytes(16).toString('hex'),host=crypto.randomBytes(24).toString('hex');
-  pxRooms.set(id,{host,venue:v?.id||'',event:String(b.event||'').slice(0,80),names:b.names.map(x=>String(x).slice(0,40)),slots:{},started:false,expires:now+12*3600000});return send(res,200,{id,host});
+  pxRooms.set(id,{host,venue:v?.id||'',event:String(b.event||'').slice(0,80),names:b.names.map(x=>String(x).slice(0,40)),headcounts:b.headcounts||null,slots:{},started:false,expires:now+12*3600000});return send(res,200,{id,host});
  }
  const r=pxRooms.get(b.id);if(!r)return send(res,404,{error:'행사가 종료되었거나 연결이 만료되었습니다'});
  if(r.venue&&(!venues[r.venue]||!active(venues[r.venue])))return send(res,403,{error:'계약 상태 확인'});
@@ -832,7 +833,7 @@ async function pxConnect(req,res,u,v){
  return send(res,200,state());}
  if(op==='heartbeat'||op==='sample'){const slot=r.slots[b.team];if(!slot||!equal(b.token,slot.token))return send(res,403,{error:'다시 연결해 주세요'});slot.at=now;if(op==='sample'&&Number.isFinite(b.value)){slot.micAt=now;slot.level=Math.max(0,Math.min(100,b.value));if(r.testAt&&!r.started){const t=now-r.testAt;if(t<2000){slot.baseSum=(slot.baseSum||0)+slot.level;slot.baseN=(slot.baseN||0)+1;}else if(t<5000&&slot.baseN&&slot.level>Math.max(12,slot.baseSum/slot.baseN+5))slot.passed=true;}}if(op==='sample'&&r.measuring&&Number.isFinite(b.value)&&now-(slot.sampleAt||0)>=400){slot.sampleAt=now;slot.energy=Math.max(0,Math.min(100,b.value));slot.sum=(slot.sum||0)+slot.energy;slot.n=(slot.n||0)+1;}return send(res,200,state());}
  if(!equal(b.host,r.host))return send(res,403,{error:'지도자 인증 필요'});
- if(op==='camera-create'&&!r.started){const groups=b.groups;if(!Array.isArray(groups)||groups.length<1||groups.length>5||groups.some(g=>!Array.isArray(g)||g.length<1||g.length>5)||JSON.stringify(groups.flat())!==JSON.stringify(r.names.map((_,i)=>i+1)))return send(res,400,{error:'학급 배정 확인'});if(r.cameraId)cameraRooms.delete(r.cameraId);const id=crypto.randomBytes(12).toString('hex');const slots=groups.map(classes=>({classes,key:crypto.randomBytes(24).toString('hex'),at:0,ready:false,values:[]}));cameraRooms.set(id,{host:r.host,slots,expires:r.expires,eventId:b.id});r.cameraId=id;return send(res,200,{id,slots:slots.map(({classes,key})=>({classes,key}))});}
+ if(op==='camera-create'&&!r.started){const groups=b.groups;if(!Array.isArray(groups)||groups.length<1||groups.length>3||groups.some(g=>!Array.isArray(g)||g.length<1||g.length>5)||JSON.stringify(groups.flat())!==JSON.stringify(r.names.map((_,i)=>i+1)))return send(res,400,{error:'학급 배정 확인'});if(r.cameraId)cameraRooms.delete(r.cameraId);const id=crypto.randomBytes(12).toString('hex');const slots=groups.map(classes=>({classes,key:crypto.randomBytes(24).toString('hex'),at:0,ready:false,values:[]}));cameraRooms.set(id,{host:r.host,slots,expires:r.expires,eventId:b.id});r.cameraId=id;return send(res,200,{id,slots:slots.map(({classes,key})=>({classes,key}))});}
  if(op==='game-open'&&r.started){if(!['rps','reverse'].includes(b.kind)||r.round&&!r.round.closed||r.completed?.includes(b.kind))return send(res,409,{error:'게임 상태 확인'});r.totals ||= r.names.map((_,i)=>(r.cameraId?r.camCounts?.[i]:r.slots[i]?.n)?100:0);r.round={kind:b.kind,id:crypto.randomBytes(8).toString('hex'),start:now+ (b.kind==='reverse'?3000:0),answers:{}};return send(res,200,state());}
  if(op==='game-pause'&&r.round&&!r.round.closed&&r.round.kind==='reverse'){const g=r.round;if(g.paused){g.start+=now-g.paused;g.paused=0;}else g.paused=now;return send(res,200,state());}
  if(op==='game-close'&&r.round){const g=r.round;if(!g.closed){if(!b.skip&&(g.paused||now-g.start<(g.kind==='rps'?30000:90000)))return send(res,409,{error:'게임 진행 중'});if(!b.skip){if(g.kind==='rps'){const best=Math.max(0,...Object.values(g.answers));r.names.forEach((_,i)=>{if(best>0&&g.answers[i]===best)r.totals[i]+=100;});}else r.names.forEach((_,i)=>{for(let k=0;k<5;k++)r.totals[i]+=g.answers[i+':'+k]||0;});}g.closed=true;(r.completed ||= []).push(g.kind);}return send(res,200,state());}
