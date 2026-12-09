@@ -716,7 +716,7 @@ if (![
 : name.endsWith('.mp3')
 ? 'audio/mpeg'
 : 'application/json',
-        'Cache-Control': 'no-store'
+        'Cache-Control': /\.(png|jpg|glb|mp3)$/i.test(name) ? 'public, max-age=3600' : 'no-store'
       });
       res.end(data);
     });

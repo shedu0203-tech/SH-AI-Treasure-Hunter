@@ -35,7 +35,7 @@ body.briefing.answerPortrait #portrait{display:block!important;top:1dvh;height:3
   }
 }
   </script>
-<meta name="trial-version" content="100">
+<meta name="trial-version" content="105">
 <style>.trialNotice{background:#ffe19a;color:#172b46;font-weight:900;font-size:16px;padding:12px;border-radius:10px;text-align:center;margin-bottom:12px}body.trialQuestion #missionBox{top:50%;bottom:auto!important;transform:translateY(-50%);max-height:90dvh!important}body.trialQuestion #portrait{display:none!important}</style><style>.trialNotice{font-size:clamp(20px,5.5vw,28px)!important;border:2px solid #fff1aa;animation:trialPulse51 2s ease-in-out infinite}@keyframes trialPulse51{50%{box-shadow:0 0 18px #ffcf55;background:#fff0bc}}@media(prefers-reduced-motion:reduce){.trialNotice{animation:none}}</style><style>.trialNotice{font-size:clamp(22px,6vw,30px)!important;line-height:1.35;animation:trialPulse53 2s ease-in-out infinite!important}@keyframes trialPulse53{0%,100%{background:#ffd15b;color:#172b46;box-shadow:0 0 5px #ffcf55}50%{background:#fff;color:#172b46;box-shadow:0 0 22px #ffcf55}}@media(prefers-reduced-motion:reduce){.trialNotice{animation:none!important}}</style></head>
 
 <body>
@@ -86,11 +86,10 @@ body.briefing.answerPortrait #portrait{display:block!important;top:1dvh;height:3
 import * as THREE from
 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 
-import { ARButton } from
-'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/webxr/ARButton.js';
+
 import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js';
 const params=new URLSearchParams(location.search), venue=params.get('venue')||'', aceMode=[2,4,6,8].includes(Number(params.get('mission'))), legendMode=[5,7,9,10].includes(Number(params.get('mission'))), rookieMode=legendMode||aceMode||[1,2,3].includes(Number(params.get('mission')||1));
-const back='/trial-field.html?return=1&v=97'+(parent!==window?'&inner=1':'');
+const back='/trial-field.html?return=1&v=105'+(parent!==window?'&inner=1':'');
 document.querySelectorAll('a[href="/?return=1"]').forEach(a=>a.href=back);
 const api=(url,opt={})=>fetch(url,{...opt,headers:{...opt.headers,'x-venue':venue}});
 const scene = new THREE.Scene();
@@ -105,7 +104,7 @@ const renderer = new THREE.WebGLRenderer({
 });
 
 renderer.setSize(innerWidth, innerHeight);
-renderer.xr.enabled = true;
+renderer.xr.enabled = false;
 renderer.xr.addEventListener('sessionstart', () => {
   document.getElementById('intro').style.display = 'none'; document.body.style.background='transparent';
 });
@@ -117,13 +116,7 @@ renderer.xr.addEventListener('sessionend', () => {
 });
 document.body.appendChild(renderer.domElement);
 
-document.body.appendChild(
-  ARButton.createButton(renderer, {
-    requiredFeatures: ['hit-test'],
-optionalFeatures: ['dom-overlay'],
-domOverlay: { root: document.body }
-  })
-);
+
 
 const ring = new THREE.Mesh(
   new THREE.RingGeometry(0.12, 0.15, 32)
