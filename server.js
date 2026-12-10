@@ -751,10 +751,19 @@ async function heygenCheck(req,res){
  if(!key)return send(res,503,{error:'HEYGEN_API_KEY 환경변수 확인'});
  const identityId='7a05be58daf34340ba27f5bd04c9c1ac',voiceId='0077225a877e457db4572ccaf245910b';
  try{
- const r=await fetch('https://api.heygen.com/v2/voices',{headers:{'X-Api-Key':key},signal:AbortSignal.timeout(10000)});
+ let voiceFound=null, token='', seen=new Set();
+ for(let i=0;i<30;i++){
+ const url=new URL('https://api.heygen.com/v3/voices');url.searchParams.set('limit','100');if(token)url.searchParams.set('token',token);
+ const r=await fetch(url,{headers:{'X-Api-Key':key},signal:AbortSignal.timeout(10000)});
  if(!r.ok)return send(res,502,{error:'HeyGen 연결 실패',providerStatus:r.status});
- const data=await r.json(),voices=data?.data?.voices;
- return send(res,200,{connected:true,identityId,voiceId,voiceFound:Array.isArray(voices)?voices.some(v=>v.voice_id===voiceId):null});
+ const data=await r.json(),voices=data?.data;
+ if(!Array.isArray(voices))break;
+ if(voices.some(v=>v.voice_id===voiceId)){voiceFound=true;break;}
+ if(data.has_more===false){voiceFound=false;break;}
+ if(!data.next_token||seen.has(data.next_token))break;
+ token=data.next_token;seen.add(token);
+ }
+ return send(res,200,{connected:true,identityId,voiceId,voiceFound});
  }catch{return send(res,502,{error:'HeyGen 연결 확인 실패'});}
 }
 async function route(req,res){try{
