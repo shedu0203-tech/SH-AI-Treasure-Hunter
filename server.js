@@ -833,8 +833,8 @@ async function heygenVideo(req,res,u){
 }
 
 let speechQueue=Promise.resolve();
-async function mcSpeech(req,res,u){
- if(!master(req))return send(res,401,{error:'관리자 인증 필요'});
+async function mcSpeech(req,res,u,internal=null){
+ if(!internal&&!master(req))return send(res,401,{error:'관리자 인증 필요'});
  const job=async()=>{
  const file=path.join(path.dirname(FILE),'mc-audio-library.json');
  const rows=await (await storageRequest('?id=eq.mc-audio-library.json&select=data')).json();
@@ -846,10 +846,11 @@ async function mcSpeech(req,res,u){
  const signed=await mcStorage('object/sign/'+mcBucket+'/'+item.objectPath,{method:'POST',body:JSON.stringify({expiresIn:3600})});
  return send(res,200,{...item,audioUrl:storageBase+'/storage/v1'+(await signed.json()).signedURL});}
  if(req.method!=='POST')return send(res,405,{error:'GET 또는 POST 필요'});
- const b=await read(req), text=String(b.text||'').trim(),title=String(b.title||'').trim();
+ const b=internal||await read(req), text=String(b.text||'').trim(),title=String(b.title||'').trim();
  if(b.confirm!==true||!text||text.length>500||!title||title.length>80)return send(res,400,{error:'제목 및 멘트 500자 이내 확인'});
  const voiceId='0077225a877e457db4572ccaf245910b';
- const old=items.find(x=>x.text===text&&x.voiceId===voiceId&&x.status!=='rejected');if(old)return send(res,200,old);
+ const reply=async item=>{if(!internal)return send(res,200,item);if(!item.objectPath)return send(res,409,{error:'음성 저장 대기 또는 미확인'});const signed=await mcStorage('object/sign/'+mcBucket+'/'+item.objectPath,{method:'POST',body:JSON.stringify({expiresIn:3600})});return send(res,200,{audioUrl:storageBase+'/storage/v1'+(await signed.json()).signedURL});};
+ const old=items.find(x=>x.text===text&&x.voiceId===voiceId&&x.status!=='rejected');if(old)return reply(old);
  if(items.length>=500)return send(res,409,{error:'음성 보관 한도'});
  const key=process.env.HEYGEN_API_KEY;if(!key)return send(res,503,{error:'API 키 설정 확인'});
  await mcEnsureBucket();const item={id:crypto.randomUUID(),title,text,voiceId,status:'requesting',created:new Date().toISOString()};items.unshift(item);await save();
@@ -860,7 +861,7 @@ async function mcSpeech(req,res,u){
  const a=await fetch(url,{signal:AbortSignal.timeout(45000)});if(!a.ok)throw Error('음성 다운로드 실패');
  const reader=a.body.getReader(),chunks=[];let size=0;while(true){const {done,value}=await reader.read();if(done)break;size+=value.length;if(size>10*1024*1024){await reader.cancel();throw Error('음성 용량 초과');}chunks.push(Buffer.from(value));}
  const bytes=Buffer.concat(chunks);const mp3=bytes.length>3&&(bytes.toString('ascii',0,3)==='ID3'||(bytes[0]===255&&(bytes[1]&224)===224));const wav=bytes.toString('ascii',0,4)==='RIFF'&&bytes.toString('ascii',8,12)==='WAVE';if(!mp3&&!wav)throw Error('음성 형식 확인 실패');
- const objectPath='audio/'+item.id+(mp3?'.mp3':'.wav');await mcStorage('object/'+mcBucket+'/'+objectPath,{method:'POST',headers:{'Content-Type':mp3?'audio/mpeg':'audio/wav','x-upsert':'true'},body:bytes});item.objectPath=objectPath;item.status='saved';item.duration=d.duration;await save();return send(res,200,item);
+ const objectPath='audio/'+item.id+(mp3?'.mp3':'.wav');await mcStorage('object/'+mcBucket+'/'+objectPath,{method:'POST',headers:{'Content-Type':mp3?'audio/mpeg':'audio/wav','x-upsert':'true'},body:bytes});item.objectPath=objectPath;item.status='saved';item.duration=d.duration;await save();return reply(item);
  }catch(e){item.status='unknown';await save();return send(res,502,{error:'생성 또는 저장 결과 미확인. 중복 요청 방지: '+e.message});}
  };const pending=speechQueue.then(job);speechQueue=pending.catch(()=>{});return pending;
 }
@@ -937,6 +938,14 @@ async function pxConnect(req,res,u,v){
  if(r.venue&&(!venues[r.venue]||!active(venues[r.venue])))return send(res,403,{error:'계약 상태 확인'});
  const camera=()=>cameraRooms.get(r.cameraId); const camValue=i=>{const a=camera()?.slots.find(s=>s.classes.includes(i+1));return a&&a.ready&&now-a.at<4000?a.values[a.classes.indexOf(i+1)]:null;};
  const state=()=>({cameraMode:!!r.cameraId,headcounts:r.headcounts,deviceMic:(camera()?.slots||[]).map(s=>now-s.at<4000&&Number.isFinite(s.sound)),sound:(()=>{const a=(camera()?.slots||[]).filter(s=>now-s.at<4000&&Number.isFinite(s.sound));return a.length?Math.round(a.reduce((n,s)=>n+s.sound,0)/a.length):null})(),cameraReady:r.names.map((_,i)=>camValue(i)!==null),round:r.round?{kind:r.round.kind,id:r.round.id,start:r.round.start,paused:r.round.paused||0,submitted:Object.keys(r.round.answers),results:r.round.kind==='rps'?r.names.map((_,i)=>r.round.answers[i]??null):null,closed:r.round.closed||false}:null,totals:r.totals||r.names.map(()=>0),event:r.event,names:r.names,started:r.started,measuring:!!r.measuring,energy:r.names.map((_,i)=>{const a=r.slots[i];return r.cameraId?(r.measuring?camValue(i):null):r.measuring&&a&&now-(a.sampleAt||0)<2500?Math.round(a.energy||0):0}),scores:r.scores||null,micReady:r.names.map((_,i)=>!!r.slots[i]?.micAt&&now-r.slots[i].micAt<3000),levels:r.names.map((_,i)=>r.cameraId?camValue(i):now-(r.slots[i]?.micAt||0)<3000?Math.round(r.slots[i].level||0):0),testPassed:r.names.map((_,i)=>!!r.slots[i]?.passed&&now-(r.slots[i]?.micAt||0)<3000),connected:r.names.map((_,i)=>!!r.slots[i]&&now-r.slots[i].at<12000),occupied:r.names.map((_,i)=>!!r.slots[i])});
+ if(op==='mc-speech'){
+  if(!r.venue||!r.started||!equal(b.host,r.host))return send(res,403,{error:'인증된 실제 행사에서만 사용 가능'});
+  const text=typeof b.text==='string'?b.text.trim():'';
+  if(!text||text.length>250||b.confirm!==true)return send(res,400,{error:'음성 요청 확인'});
+  if(r.speechBusy|| (r.speechCount||0)>=8 || now-(r.speechAt||0)<8000)return send(res,429,{error:'행사 음성 요청 한도'});
+  r.speechBusy=true;r.speechAt=now;r.speechCount=(r.speechCount||0)+1;
+  try{return await mcSpeech(req,res,u,{text,title:'PROJECT X 경기 결과',confirm:true});}finally{r.speechBusy=false;}
+ }
  if(op==='mc-playback'){
   if(!equal(b.host,r.host))return send(res,403,{error:'지도자 인증 필요'});
   if(!['opening','energy','rps','rhythm','results','ending'].includes(b.slot))return send(res,400,{error:'영상 구분 확인'});
@@ -980,5 +989,5 @@ async function pxConnect(req,res,u,v){
 }
 
 let queue=Promise.resolve();
-async function start(){venues=await restoreStorage();http.createServer((req,res)=>{if(!new URL(req.url,'http://localhost').pathname.startsWith('/api/'))return route(req,res);const task=queue.then(()=>route(req,res));queue=task.catch(()=>{});}).listen(PORT,()=>console.log('Supabase storage ready; listening on '+PORT));}
+async function start(){venues=await restoreStorage();http.createServer((req,res)=>{const pathname=new URL(req.url,'http://localhost').pathname;if(!pathname.startsWith('/api/')||pathname==='/api/px-connect/mc-speech')return route(req,res);const task=queue.then(()=>route(req,res));queue=task.catch(()=>{});}).listen(PORT,()=>console.log('Supabase storage ready; listening on '+PORT));}
 start().catch(e=>{console.error('Storage startup failed:',e.message);process.exit(1)});
