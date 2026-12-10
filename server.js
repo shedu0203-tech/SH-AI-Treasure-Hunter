@@ -751,19 +751,19 @@ async function heygenCheck(req,res){
  if(!key)return send(res,503,{error:'HEYGEN_API_KEY 환경변수 확인'});
  const identityId='7a05be58daf34340ba27f5bd04c9c1ac',voiceId='0077225a877e457db4572ccaf245910b';
  try{
- let voiceFound=null, token='', seen=new Set();
+ let voiceFound=null, voiceName=null, token='', seen=new Set();
  for(let i=0;i<30;i++){
  const url=new URL('https://api.heygen.com/v3/voices');url.searchParams.set('limit','100');if(token)url.searchParams.set('token',token);
  const r=await fetch(url,{headers:{'X-Api-Key':key},signal:AbortSignal.timeout(10000)});
  if(!r.ok)return send(res,502,{error:'HeyGen 연결 실패',providerStatus:r.status});
  const data=await r.json(),voices=data?.data;
  if(!Array.isArray(voices))break;
- if(voices.some(v=>v.voice_id===voiceId)){voiceFound=true;break;}
+ const match=voices.find(v=>v.voice_id===voiceId);if(match){voiceFound=true;voiceName=match.name||match.voice_name||null;break;}
  if(data.has_more===false){voiceFound=false;break;}
  if(!data.next_token||seen.has(data.next_token))break;
  token=data.next_token;seen.add(token);
  }
- return send(res,200,{connected:true,identityId,voiceId,voiceFound});
+ return send(res,200,{connected:true,identityId,voiceId,voiceFound,voiceName});
  }catch{return send(res,502,{error:'HeyGen 연결 확인 실패'});}
 }
 let mcQueue=Promise.resolve();
@@ -831,9 +831,44 @@ async function heygenVideo(req,res,u){
  }catch{if(create){item.status='unknown';await save();}return send(res,502,{error:'요청 결과 미확인. 중복 생성하지 말고 보관함을 확인하세요.'});}
  };const pending=mcQueue.then(job);mcQueue=pending.catch(()=>{});return pending;
 }
+
+let speechQueue=Promise.resolve();
+async function mcSpeech(req,res,u){
+ if(!master(req))return send(res,401,{error:'관리자 인증 필요'});
+ const job=async()=>{
+ const file=path.join(path.dirname(FILE),'mc-audio-library.json');
+ const rows=await (await storageRequest('?id=eq.mc-audio-library.json&select=data')).json();
+ const items=Array.isArray(rows[0]?.data)?rows[0].data:[];
+ const save=()=>durableWrite(file,items);
+ if(req.method==='GET'){
+ const id=u.searchParams.get('id');if(!id)return send(res,200,{items});
+ const item=items.find(x=>x.id===id&&x.objectPath);if(!item)return send(res,404,{error:'저장된 음성 없음'});
+ const signed=await mcStorage('object/sign/'+mcBucket+'/'+item.objectPath,{method:'POST',body:JSON.stringify({expiresIn:3600})});
+ return send(res,200,{...item,audioUrl:storageBase+'/storage/v1'+(await signed.json()).signedURL});}
+ if(req.method!=='POST')return send(res,405,{error:'GET 또는 POST 필요'});
+ const b=await read(req), text=String(b.text||'').trim(),title=String(b.title||'').trim();
+ if(b.confirm!==true||!text||text.length>500||!title||title.length>80)return send(res,400,{error:'제목 및 멘트 500자 이내 확인'});
+ const voiceId='0077225a877e457db4572ccaf245910b';
+ const old=items.find(x=>x.text===text&&x.voiceId===voiceId&&x.status!=='rejected');if(old)return send(res,200,old);
+ if(items.length>=500)return send(res,409,{error:'음성 보관 한도'});
+ const key=process.env.HEYGEN_API_KEY;if(!key)return send(res,503,{error:'API 키 설정 확인'});
+ await mcEnsureBucket();const item={id:crypto.randomUUID(),title,text,voiceId,status:'requesting',created:new Date().toISOString()};items.unshift(item);await save();
+ try{
+ const r=await fetch('https://api.heygen.com/v3/voices/speech',{method:'POST',headers:{'X-Api-Key':key,'Content-Type':'application/json'},body:JSON.stringify({voice_id:voiceId,text,input_type:'text',speed:1}),signal:AbortSignal.timeout(45000)});
+ if(!r.ok){item.status=r.status>=500?'unknown':'rejected';await save();return send(res,502,{error:'음성 생성 실패 또는 음성 호환성 확인 필요',providerStatus:r.status});}
+ const d=(await r.json()).data;const url=new URL(d.audio_url);if(url.protocol!=='https:')throw Error('음성 주소 오류');
+ const a=await fetch(url,{signal:AbortSignal.timeout(45000)});if(!a.ok)throw Error('음성 다운로드 실패');
+ const reader=a.body.getReader(),chunks=[];let size=0;while(true){const {done,value}=await reader.read();if(done)break;size+=value.length;if(size>10*1024*1024){await reader.cancel();throw Error('음성 용량 초과');}chunks.push(Buffer.from(value));}
+ const bytes=Buffer.concat(chunks);const mp3=bytes.length>3&&(bytes.toString('ascii',0,3)==='ID3'||(bytes[0]===255&&(bytes[1]&224)===224));const wav=bytes.toString('ascii',0,4)==='RIFF'&&bytes.toString('ascii',8,12)==='WAVE';if(!mp3&&!wav)throw Error('음성 형식 확인 실패');
+ const objectPath='audio/'+item.id+(mp3?'.mp3':'.wav');await mcStorage('object/'+mcBucket+'/'+objectPath,{method:'POST',headers:{'Content-Type':mp3?'audio/mpeg':'audio/wav','x-upsert':'true'},body:bytes});item.objectPath=objectPath;item.status='saved';item.duration=d.duration;await save();return send(res,200,item);
+ }catch(e){item.status='unknown';await save();return send(res,502,{error:'생성 또는 저장 결과 미확인. 중복 요청 방지: '+e.message});}
+ };const pending=speechQueue.then(job);speechQueue=pending.catch(()=>{});return pending;
+}
+
 async function route(req,res){try{
 const u=new URL(req.url,'http://localhost');
  if(['/api/master/heygen-video','/api/master/heygen-video-status','/api/master/heygen-library','/api/master/heygen-storage-check','/api/master/heygen-assignments'].includes(u.pathname))return await heygenVideo(req,res,u);
+ if(u.pathname==='/api/master/heygen-speech')return await mcSpeech(req,res,u);
  if(u.pathname==='/api/master/heygen-check')return await heygenCheck(req,res);
  if(u.pathname.startsWith('/api/px-camera-test/'))return await cameraTestApi(req,res,u);
 if (['/admin-manifest.json','/admin-icon-192.png','/admin-icon-512.png','/master-manifest.json','/master-icon-192.png','/master-icon-512.png','/project-x-manifest.json','/project-x-icon-192.png','/project-x-icon-512.png','/escape-manifest.json'].includes(u.pathname)) { const f=u.pathname.slice(1); res.writeHead(200,{'Content-Type':f.endsWith('.json')?'application/manifest+json':'image/png'}); return res.end(fs.readFileSync(path.join(root,f))); }
