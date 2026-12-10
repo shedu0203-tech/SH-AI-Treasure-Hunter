@@ -744,8 +744,22 @@ async function cameraTestApi(req,res,u){
  return send(res,404,{error:'없는 API'});
 }
 
+async function heygenCheck(req,res){
+ if(!master(req))return send(res,401,{error:'관리자 인증 필요'});
+ if(req.method!=='GET')return send(res,405,{error:'GET 필요'});
+ const key=process.env.HEYGEN_API_KEY;
+ if(!key)return send(res,503,{error:'HEYGEN_API_KEY 환경변수 확인'});
+ const identityId='7a05be58daf34340ba27f5bd04c9c1ac',voiceId='0077225a877e457db4572ccaf245910b';
+ try{
+ const r=await fetch('https://api.heygen.com/v2/voices',{headers:{'X-Api-Key':key},signal:AbortSignal.timeout(10000)});
+ if(!r.ok)return send(res,502,{error:'HeyGen 연결 실패',providerStatus:r.status});
+ const data=await r.json(),voices=data?.data?.voices;
+ return send(res,200,{connected:true,identityId,voiceId,voiceFound:Array.isArray(voices)?voices.some(v=>v.voice_id===voiceId):null});
+ }catch{return send(res,502,{error:'HeyGen 연결 확인 실패'});}
+}
 async function route(req,res){try{
 const u=new URL(req.url,'http://localhost');
+ if(u.pathname==='/api/master/heygen-check')return await heygenCheck(req,res);
  if(u.pathname.startsWith('/api/px-camera-test/'))return await cameraTestApi(req,res,u);
 if (['/admin-manifest.json','/admin-icon-192.png','/admin-icon-512.png','/master-manifest.json','/master-icon-192.png','/master-icon-512.png','/project-x-manifest.json','/project-x-icon-192.png','/project-x-icon-512.png','/escape-manifest.json'].includes(u.pathname)) { const f=u.pathname.slice(1); res.writeHead(200,{'Content-Type':f.endsWith('.json')?'application/manifest+json':'image/png'}); return res.end(fs.readFileSync(path.join(root,f))); }
 if(u.pathname==='/master'){res.writeHead(302,{'Location':'/master/'+u.search,'Cache-Control':'no-store'});return res.end();}
