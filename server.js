@@ -766,8 +766,24 @@ async function heygenCheck(req,res){
  return send(res,200,{connected:true,identityId,voiceId,voiceFound});
  }catch{return send(res,502,{error:'HeyGen 연결 확인 실패'});}
 }
+async function heygenVideo(req,res,u){
+ if(!master(req))return send(res,401,{error:'관리자 인증 필요'});
+ const key=process.env.HEYGEN_API_KEY;if(!key)return send(res,503,{error:'API 키 설정 확인'});
+ const create=u.pathname==='/api/master/heygen-video';
+ if(req.method!==(create?'POST':'GET'))return send(res,405,{error:'요청 방식 확인'});
+ const id=u.searchParams.get('id')||'';
+ if(!create&&!/^[a-zA-Z0-9_-]{1,128}$/.test(id))return send(res,400,{error:'영상 ID 확인'});
+ const headers={'X-Api-Key':key,'Content-Type':'application/json'};
+ if(create){const b=await read(req);if(b.confirm!==true||!/^[a-zA-Z0-9-]{36}$/.test(b.requestId||''))return send(res,400,{error:'생성 확인 필요'});headers['Idempotency-Key']=b.requestId;}
+ try{
+ const r=await fetch('https://api.heygen.com/v3/videos'+(create?'':'/'+encodeURIComponent(id)),{method:create?'POST':'GET',headers,signal:AbortSignal.timeout(25000),...(create?{body:JSON.stringify({type:'avatar',avatar_id:'7a05be58daf34340ba27f5bd04c9c1ac',voice_id:'0077225a877e457db4572ccaf245910b',script:'여러분, 반갑습니다! 지금부터 프로젝트 엑스를 시작합니다!',title:'Project X MC test',resolution:'720p',aspect_ratio:'16:9'})}:{})});
+ const j=await r.json();if(!r.ok)return send(res,502,{error:'HeyGen 영상 요청 실패',providerStatus:r.status});
+ const d=j.data||j;return send(res,200,{id:d.video_id||d.id||id,status:d.status||'pending',videoUrl:typeof d.video_url==='string'&&d.video_url.startsWith('https://')?d.video_url:null});
+ }catch{return send(res,502,{error:'영상 요청 결과 확인 실패. 중복 생성하지 말고 요청 상태를 확인하세요.'});}
+}
 async function route(req,res){try{
 const u=new URL(req.url,'http://localhost');
+ if(['/api/master/heygen-video','/api/master/heygen-video-status'].includes(u.pathname))return await heygenVideo(req,res,u);
  if(u.pathname==='/api/master/heygen-check')return await heygenCheck(req,res);
  if(u.pathname.startsWith('/api/px-camera-test/'))return await cameraTestApi(req,res,u);
 if (['/admin-manifest.json','/admin-icon-192.png','/admin-icon-512.png','/master-manifest.json','/master-icon-192.png','/master-icon-512.png','/project-x-manifest.json','/project-x-icon-192.png','/project-x-icon-512.png','/escape-manifest.json'].includes(u.pathname)) { const f=u.pathname.slice(1); res.writeHead(200,{'Content-Type':f.endsWith('.json')?'application/manifest+json':'image/png'}); return res.end(fs.readFileSync(path.join(root,f))); }
