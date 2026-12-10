@@ -767,6 +767,28 @@ async function heygenCheck(req,res){
  }catch{return send(res,502,{error:'HeyGen 연결 확인 실패'});}
 }
 let mcQueue=Promise.resolve();
+// Private durable MP4 storage; signed playback URLs are renewed on demand.
+const mcBucket='mc-videos';
+async function mcStorage(endpoint,options={}){
+ const r=await fetch(storageBase+'/storage/v1/'+endpoint,{...options,headers:{...storageHeaders,...options.headers},signal:AbortSignal.timeout(120000)});
+ if(!r.ok)throw Error('영상 저장소 HTTP '+r.status);return r;
+}
+async function mcEnsureBucket(){
+ try{await mcStorage('bucket/'+mcBucket);}catch(e){if(!/HTTP 404|HTTP 400/.test(e.message))throw e;await mcStorage('bucket',{method:'POST',body:JSON.stringify({id:mcBucket,name:mcBucket,public:false})});}
+}
+async function mcSigned(item){
+ const r=await mcStorage('object/sign/'+mcBucket+'/'+item.objectPath,{method:'POST',body:JSON.stringify({expiresIn:3600})});const j=await r.json();return {...item,videoUrl:storageBase+'/storage/v1'+j.signedURL};
+}
+async function mcArchive(item){
+ if(item.objectPath)return;
+ if(!item.videoUrl||!item.id||!/^[a-zA-Z0-9_-]+$/.test(item.id))throw Error('영상 주소 확인 필요');
+ await mcEnsureBucket();
+ const r=await fetch(item.videoUrl,{signal:AbortSignal.timeout(90000)});if(!r.ok)throw Error('원본 영상 다운로드 실패');
+ const limit=50*1024*1024;if(Number(r.headers.get('content-length'))>limit)throw Error('영상 50MB 한도 초과');
+ const reader=r.body.getReader();let size=0;const chunks=[];while(true){const {done,value}=await reader.read();if(done)break;size+=value.length;if(size>limit){await reader.cancel();throw Error('영상 50MB 한도 초과');}chunks.push(Buffer.from(value));}
+ const bytes=Buffer.concat(chunks);if(bytes.length<12||bytes.toString('ascii',4,8)!=='ftyp')throw Error('MP4 원본 확인 실패');
+ const objectPath=item.id+'.mp4';await mcStorage('object/'+mcBucket+'/'+objectPath,{method:'POST',headers:{'Content-Type':'video/mp4','x-upsert':'true'},body:bytes});item.objectPath=objectPath;item.archivedAt=new Date().toISOString();delete item.videoUrl;
+}
 async function heygenVideo(req,res,u){
  if(!master(req))return send(res,401,{error:'관리자 인증 필요'});
  const job=async()=>{
@@ -775,6 +797,8 @@ async function heygenVideo(req,res,u){
  const items=Array.isArray(rows[0]?.data)?rows[0].data:[];
  const save=()=>durableWrite(file,items);
  if(u.pathname.endsWith('library'))return req.method==='GET'?send(res,200,{items}):send(res,405,{error:'GET 필요'});
+ if(u.pathname.endsWith('heygen-storage-check')){await mcEnsureBucket();return send(res,200,{ready:true});}
+ if(u.pathname.endsWith('heygen-video-status')){const archived=items.find(x=>x.id===u.searchParams.get('id')&&x.objectPath);if(archived)return send(res,200,await mcSigned(archived));}
  const key=process.env.HEYGEN_API_KEY;if(!key)return send(res,503,{error:'API 키 설정 확인'});
  const create=u.pathname.endsWith('heygen-video');
  if(req.method!==(create?'POST':'GET'))return send(res,405,{error:'요청 방식 확인'});
@@ -786,18 +810,19 @@ async function heygenVideo(req,res,u){
  item=items.find(x=>x.script===script&&x.status!=='rejected'&&x.status!=='failed');
  if(item)return send(res,200,item);
  if(items.length>=200)return send(res,409,{error:'보관함 한도'});
+ await mcEnsureBucket();
  item={requestId:crypto.randomUUID(),title,script,status:'requesting',created:new Date().toISOString()};items.unshift(item);await save();headers['Idempotency-Key']=item.requestId;
  }else{item=items.find(x=>x.id===u.searchParams.get('id')&&x.id);if(!item)return send(res,404,{error:'영상 ID 없음'});}
  try{
  const r=await fetch('https://api.heygen.com/v3/videos'+(create?'':'/'+encodeURIComponent(item.id)),{method:create?'POST':'GET',headers,signal:AbortSignal.timeout(25000),...(create?{body:JSON.stringify({type:'avatar',avatar_id:'7a05be58daf34340ba27f5bd04c9c1ac',voice_id:'0077225a877e457db4572ccaf245910b',script:item.script,title:item.title,resolution:'720p',aspect_ratio:'16:9'})}:{})});
  const j=await r.json();if(!r.ok){if(create){item.status=[400,401,402,403,422].includes(r.status)?'rejected':'unknown';await save();}return send(res,502,{error:'HeyGen 영상 요청 실패',providerStatus:r.status});}
- const d=j.data||j;item.id=d.video_id||d.id||item.id;item.status=d.status||(item.id?'pending':'unknown');item.videoUrl=typeof d.video_url==='string'&&d.video_url.startsWith('https://')?d.video_url:null;await save();return send(res,200,item);
+ const d=j.data||j;item.id=d.video_id||d.id||item.id;item.status=d.status||(item.id?'pending':'unknown');item.videoUrl=typeof d.video_url==='string'&&d.video_url.startsWith('https://')?d.video_url:null;await save();if(item.videoUrl){try{await mcArchive(item);await save();return send(res,200,await mcSigned(item));}catch(e){return send(res,200,{...item,archiveError:e.message});}}return send(res,200,item);
  }catch{if(create){item.status='unknown';await save();}return send(res,502,{error:'요청 결과 미확인. 중복 생성하지 말고 보관함을 확인하세요.'});}
  };const pending=mcQueue.then(job);mcQueue=pending.catch(()=>{});return pending;
 }
 async function route(req,res){try{
 const u=new URL(req.url,'http://localhost');
- if(['/api/master/heygen-video','/api/master/heygen-video-status','/api/master/heygen-library'].includes(u.pathname))return await heygenVideo(req,res,u);
+ if(['/api/master/heygen-video','/api/master/heygen-video-status','/api/master/heygen-library','/api/master/heygen-storage-check'].includes(u.pathname))return await heygenVideo(req,res,u);
  if(u.pathname==='/api/master/heygen-check')return await heygenCheck(req,res);
  if(u.pathname.startsWith('/api/px-camera-test/'))return await cameraTestApi(req,res,u);
 if (['/admin-manifest.json','/admin-icon-192.png','/admin-icon-512.png','/master-manifest.json','/master-icon-192.png','/master-icon-512.png','/project-x-manifest.json','/project-x-icon-192.png','/project-x-icon-512.png','/escape-manifest.json'].includes(u.pathname)) { const f=u.pathname.slice(1); res.writeHead(200,{'Content-Type':f.endsWith('.json')?'application/manifest+json':'image/png'}); return res.end(fs.readFileSync(path.join(root,f))); }
