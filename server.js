@@ -796,6 +796,17 @@ async function heygenVideo(req,res,u){
  const rows=await (await storageRequest('?id=eq.mc-library.json&select=data')).json();
  const items=Array.isArray(rows[0]?.data)?rows[0].data:[];
  const save=()=>durableWrite(file,items);
+ if(u.pathname.endsWith('heygen-assignments')){
+ const slots=['opening','energy','rps','rhythm','results','ending'];
+ const assignmentFile=path.join(path.dirname(FILE),'mc-assignments.json');
+ const records=await (await storageRequest('?id=eq.mc-assignments.json&select=data')).json();
+ const current=records[0]?.data||{};
+ if(req.method==='GET')return send(res,200,{assignments:current,items:items.filter(x=>x.objectPath&&x.id).map(x=>({id:x.id,title:x.title}))});
+ if(req.method!=='POST')return send(res,405,{error:'GET 또는 POST 필요'});
+ const b=await read(req);if(!b.assignments||typeof b.assignments!=='object')return send(res,400,{error:'설정 확인'});
+ const next={};for(const slot of slots){const id=b.assignments[slot];if(id===''||id==null)continue;if(typeof id!=='string'||!items.some(x=>x.id===id&&x.objectPath))return send(res,400,{error:'영구 저장된 영상만 지정 가능'});next[slot]=id;}
+ await durableWrite(assignmentFile,next);return send(res,200,{assignments:next});
+ }
  if(u.pathname.endsWith('library'))return req.method==='GET'?send(res,200,{items}):send(res,405,{error:'GET 필요'});
  if(u.pathname.endsWith('heygen-storage-check')){await mcEnsureBucket();return send(res,200,{ready:true});}
  if(u.pathname.endsWith('heygen-video-status')){const archived=items.find(x=>x.id===u.searchParams.get('id')&&x.objectPath);if(archived)return send(res,200,await mcSigned(archived));}
@@ -822,7 +833,7 @@ async function heygenVideo(req,res,u){
 }
 async function route(req,res){try{
 const u=new URL(req.url,'http://localhost');
- if(['/api/master/heygen-video','/api/master/heygen-video-status','/api/master/heygen-library','/api/master/heygen-storage-check'].includes(u.pathname))return await heygenVideo(req,res,u);
+ if(['/api/master/heygen-video','/api/master/heygen-video-status','/api/master/heygen-library','/api/master/heygen-storage-check','/api/master/heygen-assignments'].includes(u.pathname))return await heygenVideo(req,res,u);
  if(u.pathname==='/api/master/heygen-check')return await heygenCheck(req,res);
  if(u.pathname.startsWith('/api/px-camera-test/'))return await cameraTestApi(req,res,u);
 if (['/admin-manifest.json','/admin-icon-192.png','/admin-icon-512.png','/master-manifest.json','/master-icon-192.png','/master-icon-512.png','/project-x-manifest.json','/project-x-icon-192.png','/project-x-icon-512.png','/escape-manifest.json'].includes(u.pathname)) { const f=u.pathname.slice(1); res.writeHead(200,{'Content-Type':f.endsWith('.json')?'application/manifest+json':'image/png'}); return res.end(fs.readFileSync(path.join(root,f))); }
