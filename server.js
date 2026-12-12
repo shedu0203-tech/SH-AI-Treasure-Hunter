@@ -951,11 +951,12 @@ function pxColor(req,res,r,b,op,now){
  function question(t){t.word=Math.random()*4|0;t.ink=Math.random()*4|0;t.options=[0,1,2,3];for(let i=3;i>0;i--){let j=Math.random()*(i+1)|0;[t.options[i],t.options[j]]=[t.options[j],t.options[i]]}t.q=(t.q||0)+1;}
  if(op==='color-open'&&host&&r.started&&!r.color){r.color={phase:'intro',round:1,deadline:0,teams:r.names.map(()=>{let t={score:0,combo:0,lock:0};question(t);return t})};}
  const g=r.color;if(!g)return send(res,409,{error:'경기 대기'});
- if(op==='color-select'&&host&&g.phase==='intro'){g.phase='select';g.deadline=now+30000;}
- while(g.deadline&&now>=g.deadline){if(['select','swap'].includes(g.phase)){g.phase='count';g.deadline+=4000;}else if(g.phase==='count'){g.phase='go';g.deadline+=700;}else if(g.phase==='go'){g.phase='play';g.deadline+=30000;g.teams.forEach(t=>{t.combo=0;t.lock=0;question(t)})}else if(g.phase==='play'&&g.round<3){g.round++;g.phase='swap';g.deadline+=10000;}else if(g.phase==='play'){g.phase='ending';g.deadline+=13000;}else if(g.phase==='ending'){g.phase='result';g.deadline+=25000;}else if(g.phase==='result'){g.phase='done';g.deadline=0;}else break;}
+ if(op==='color-select'&&host&&g.phase==='intro'){g.phase='guide';g.deadline=now+8000;g.teams.forEach(t=>t.ready=false);}
+ while(g.deadline&&now>=g.deadline){if(g.phase==='guide'){g.phase='select';g.deadline+=30000;}else if(['select','swap'].includes(g.phase)){g.phase='count';g.deadline+=4000;}else if(g.phase==='count'){g.phase='go';g.deadline+=700;}else if(g.phase==='go'){g.phase='play';g.deadline+=30000;g.teams.forEach(t=>{t.combo=0;t.lock=0;question(t)})}else if(g.phase==='play'&&g.round<3){g.round++;g.phase='swap';g.deadline+=10000;}else if(g.phase==='play'){g.phase='ending';g.deadline+=13000;}else if(g.phase==='ending'){g.phase='result';g.deadline+=25000;}else if(g.phase==='result'){g.phase='done';g.deadline=0;}else break;}
+ if(op==='color-ready'){if(!player||g.phase!=='select')return send(res,409,{error:'준비 시간에만 가능합니다'});g.teams[b.team].ready=true;}
  if(op==='color-answer'){if(!player||g.phase!=='play')return send(res,409,{error:'경기 대기'});let t=g.teams[b.team];if(t.q===b.q&&Number.isInteger(b.a)&&b.a>=0&&b.a<4&&now>=t.lock){if(b.a===t.ink){t.combo++;t.score+=t.combo%5===0?2:1;t.lock=now+180}else{t.combo=0;t.lock=now+1000}question(t)}}
  if(op==='color-finish'&&host&&g.phase==='done')g.closed=true;
- return send(res,200,{phase:g.phase,round:g.round,remaining:Math.max(0,g.deadline-now),names:r.names,teams:g.teams.map((t,i)=>({word:t.word,ink:t.ink,options:t.options,q:t.q,score:g.round===3&&!['result','done'].includes(g.phase)?0:t.score,combo:g.round===3?0:t.combo}))});
+ return send(res,200,{phase:g.phase,round:g.round,remaining:Math.max(0,g.deadline-now),names:r.names,teams:g.teams.map((t,i)=>({ready:!!t.ready,word:t.word,ink:t.ink,options:t.options,q:t.q,score:g.round===3&&!['result','done'].includes(g.phase)?0:t.score,combo:g.round===3?0:t.combo}))});
 }
 function pxSky(req,res,r,b,op,now){
  const host=equal(b.host,r.host),slot=r.slots[b.team],player=slot&&equal(b.token,slot.token);if(!host&&!player)return send(res,403,{error:'참가 인증 필요'});
