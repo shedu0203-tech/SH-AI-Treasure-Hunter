@@ -986,9 +986,9 @@ function pxTetris(req,res,r,b,op,now){
  if(op==='tetris-open'&&host&&r.started&&!r.tetris){r.tetris={phase:'intro',deadline:0,teams:r.names.map((name,i)=>{let t={i,b:Array.from({length:20},()=>Array(10).fill(0)),score:0,lines:0,combo:0,flash:'',ready:false};spawn(t);return t})}}
  const g=r.tetris;if(!g)return send(res,409,{error:'경기 대기'});
  if(op==='tetris-select'&&host&&g.phase==='intro'){g.phase='prep';g.deadline=now+30000}
- while(g.deadline&&now>=g.deadline){if(g.phase==='prep'){g.phase='count';g.deadline+=4000}else if(g.phase==='count'){g.phase='go';g.deadline+=700}else if(g.phase==='go'){g.phase='play';g.last=g.deadline;g.deadline+=90000}else if(g.phase==='play'){g.phase='done';g.deadline=0}else break}
- if(op==='tetris-ready'&&player&&g.phase==='prep')g.teams[b.team].ready=true;
- if(g.phase==='play'){while(now-g.last>=650){g.teams.forEach(t=>move(t,'down'));g.last+=650}if(op==='tetris-move'&&player&&['left','right','rotate','down','drop'].includes(b.action)){let t=g.teams[b.team];if(now-(t.actionAt||0)>=65){move(t,b.action);t.actionAt=now}}}
+ while(g.deadline&&now>=g.deadline){if(g.phase==='prep'){if(g.teams.some(t=>!t.ready)){g.phase='warning';g.deadline+=10000}else{g.phase='count';g.deadline+=4000}}else if(g.phase==='warning'){g.teams.forEach(t=>t.forfeit=!t.ready);g.phase='count';g.deadline+=4000}else if(g.phase==='count'){g.phase='go';g.deadline+=1500}else if(g.phase==='go'){g.phase='play';g.last=g.deadline;g.deadline+=90000}else if(g.phase==='play'){g.phase='done';g.deadline=0}else break}
+ if(op==='tetris-ready'&&player&&['prep','warning'].includes(g.phase))g.teams[b.team].ready=true;
+ if(g.phase==='play'){while(now-g.last>=650){g.teams.filter(t=>!t.forfeit).forEach(t=>move(t,'down'));g.last+=650}if(op==='tetris-move'&&player&&['left','right','rotate','down','drop'].includes(b.action)){let t=g.teams[b.team];if(!t.forfeit&&now-(t.actionAt||0)>=65){move(t,b.action);t.actionAt=now}}}
  if(op==='tetris-finish'&&host&&g.phase==='done')g.closed=true;
  return send(res,200,{phase:g.phase,remaining:Math.max(0,g.deadline-now),names:r.names,teams:g.teams,closed:!!g.closed});
 }
