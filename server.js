@@ -973,6 +973,19 @@ function pxSky(req,res,r,b,op,now){
  return send(res,200,{phase:g.phase,round:g.round,remaining:Math.max(0,g.deadline-now),now,names:r.names,teams:g.teams,closed:!!g.closed});
 }
 
+function pxTetris(req,res,r,b,op,now){
+ const host=equal(b.host,r.host),slot=r.slots[b.team],player=slot&&equal(b.token,slot.token);if(!host&&!player)return send(res,403,{error:'참가 인증 필요'});
+ const shapes=[[[1,1,1,1]],[[1,1],[1,1]],[[0,1,0],[1,1,1]],[[1,0,0],[1,1,1]],[[0,0,1],[1,1,1]],[[0,1,1],[1,1,0]],[[1,1,0],[0,1,1]]];function spawn(t){let k=t.upcoming??(Math.random()*7|0);t.upcoming=Math.random()*7|0;t.p=shapes[k].map(r=>r.map(v=>v*(k+1)));t.x=3;t.y=0;if(hit(t,t.x,t.y,t.p)){t.b=Array.from({length:20},()=>Array(10).fill(0));t.combo=0;t.flash='다시 도전!'}}function hit(t,x,y,p){return p.some((r,j)=>r.some((v,i)=>v&&(x+i<0||x+i>=10||y+j>=20||t.b[y+j]?.[x+i])))}function move(t,a){if(a==='rotate'){let p=t.p[0].map((_,i)=>t.p.map(r=>r[i]).reverse());for(let dx of [0,-1,1,-2,2])if(!hit(t,t.x+dx,t.y,p)){t.p=p;t.x+=dx;break}}else if(a==='left'||a==='right'){let x=t.x+(a==='left'?-1:1);if(!hit(t,x,t.y,t.p))t.x=x}else if(a==='drop'){while(!hit(t,t.x,t.y+1,t.p))t.y++;lock(t)}else if(!hit(t,t.x,t.y+1,t.p))t.y++;else lock(t)}function lock(t){t.p.forEach((r,j)=>r.forEach((v,i)=>{if(v)t.b[t.y+j][t.x+i]=v}));let b=t.b.filter(r=>r.some(v=>!v)),n=20-b.length;while(b.length<20)b.unshift(Array(10).fill(0));t.b=b;if(n){t.lines+=n;t.combo++;t.score+=[0,100,300,500,800][n]+(t.combo-1)*50;t.flash=n+' LINE!';t.until=Date.now()+900}else t.combo=0;spawn(t)}
+ if(op==='tetris-open'&&host&&r.started&&!r.tetris){r.tetris={phase:'intro',deadline:0,teams:r.names.map((name,i)=>{let t={i,b:Array.from({length:20},()=>Array(10).fill(0)),score:0,lines:0,combo:0,flash:'',ready:false};spawn(t);return t})}}
+ const g=r.tetris;if(!g)return send(res,409,{error:'경기 대기'});
+ if(op==='tetris-select'&&host&&g.phase==='intro'){g.phase='prep';g.deadline=now+30000}
+ while(g.deadline&&now>=g.deadline){if(g.phase==='prep'){g.phase='count';g.deadline+=4000}else if(g.phase==='count'){g.phase='go';g.deadline+=700}else if(g.phase==='go'){g.phase='play';g.last=g.deadline;g.deadline+=90000}else if(g.phase==='play'){g.phase='done';g.deadline=0}else break}
+ if(op==='tetris-ready'&&player&&g.phase==='prep')g.teams[b.team].ready=true;
+ if(g.phase==='play'){while(now-g.last>=650){g.teams.forEach(t=>move(t,'down'));g.last+=650}if(op==='tetris-move'&&player&&['left','right','rotate','down','drop'].includes(b.action)){let t=g.teams[b.team];if(now-(t.actionAt||0)>=65){move(t,b.action);t.actionAt=now}}}
+ if(op==='tetris-finish'&&host&&g.phase==='done')g.closed=true;
+ return send(res,200,{phase:g.phase,remaining:Math.max(0,g.deadline-now),names:r.names,teams:g.teams,closed:!!g.closed});
+}
+
 const pxRooms=new Map();
 async function pxConnect(req,res,u,v){
  const now=Date.now();for(const [k,r] of pxRooms)if(r.expires<now)pxRooms.delete(k);
@@ -989,7 +1002,7 @@ async function pxConnect(req,res,u,v){
  const r=pxRooms.get(b.id);if(!r)return send(res,404,{error:'행사가 종료되었거나 연결이 만료되었습니다'});
  if(r.venue&&(!venues[r.venue]||!active(venues[r.venue])))return send(res,403,{error:'계약 상태 확인'});
  const camera=()=>cameraRooms.get(r.cameraId); const camValue=i=>{const a=camera()?.slots.find(s=>s.classes.includes(i+1));return a&&a.ready&&now-a.at<4000?a.values[a.classes.indexOf(i+1)]:null;};
- const state=()=>({skyActive:!!r.sky&&!r.sky.closed,colorActive:!!r.color&&!r.color.closed,blockActive:!!r.block&&!r.block.closed,cameraMode:!!r.cameraId,headcounts:r.headcounts,deviceMic:(camera()?.slots||[]).map(s=>now-s.at<4000&&Number.isFinite(s.sound)),sound:(()=>{const a=(camera()?.slots||[]).filter(s=>now-s.at<4000&&Number.isFinite(s.sound));return a.length?Math.round(a.reduce((n,s)=>n+s.sound,0)/a.length):null})(),cameraReady:r.names.map((_,i)=>camValue(i)!==null),round:r.round?{kind:r.round.kind,id:r.round.id,start:r.round.start,paused:r.round.paused||0,submitted:Object.keys(r.round.answers),results:r.round.kind==='rps'?r.names.map((_,i)=>r.round.answers[i]??null):null,closed:r.round.closed||false}:null,totals:r.totals||r.names.map(()=>0),event:r.event,names:r.names,started:r.started,measuring:!!r.measuring,energy:r.names.map((_,i)=>{const a=r.slots[i];return r.cameraId?(r.measuring?camValue(i):null):r.measuring&&a&&now-(a.sampleAt||0)<2500?Math.round(a.energy||0):0}),scores:r.scores||null,micReady:r.names.map((_,i)=>!!r.slots[i]?.micAt&&now-r.slots[i].micAt<3000),levels:r.names.map((_,i)=>r.cameraId?camValue(i):now-(r.slots[i]?.micAt||0)<3000?Math.round(r.slots[i].level||0):0),testPassed:r.names.map((_,i)=>!!r.slots[i]?.passed&&now-(r.slots[i]?.micAt||0)<3000),connected:r.names.map((_,i)=>!!r.slots[i]&&now-r.slots[i].at<12000),occupied:r.names.map((_,i)=>!!r.slots[i])});
+ const state=()=>({tetrisActive:!!r.tetris&&!r.tetris.closed,skyActive:!!r.sky&&!r.sky.closed,colorActive:!!r.color&&!r.color.closed,blockActive:!!r.block&&!r.block.closed,cameraMode:!!r.cameraId,headcounts:r.headcounts,deviceMic:(camera()?.slots||[]).map(s=>now-s.at<4000&&Number.isFinite(s.sound)),sound:(()=>{const a=(camera()?.slots||[]).filter(s=>now-s.at<4000&&Number.isFinite(s.sound));return a.length?Math.round(a.reduce((n,s)=>n+s.sound,0)/a.length):null})(),cameraReady:r.names.map((_,i)=>camValue(i)!==null),round:r.round?{kind:r.round.kind,id:r.round.id,start:r.round.start,paused:r.round.paused||0,submitted:Object.keys(r.round.answers),results:r.round.kind==='rps'?r.names.map((_,i)=>r.round.answers[i]??null):null,closed:r.round.closed||false}:null,totals:r.totals||r.names.map(()=>0),event:r.event,names:r.names,started:r.started,measuring:!!r.measuring,energy:r.names.map((_,i)=>{const a=r.slots[i];return r.cameraId?(r.measuring?camValue(i):null):r.measuring&&a&&now-(a.sampleAt||0)<2500?Math.round(a.energy||0):0}),scores:r.scores||null,micReady:r.names.map((_,i)=>!!r.slots[i]?.micAt&&now-r.slots[i].micAt<3000),levels:r.names.map((_,i)=>r.cameraId?camValue(i):now-(r.slots[i]?.micAt||0)<3000?Math.round(r.slots[i].level||0):0),testPassed:r.names.map((_,i)=>!!r.slots[i]?.passed&&now-(r.slots[i]?.micAt||0)<3000),connected:r.names.map((_,i)=>!!r.slots[i]&&now-r.slots[i].at<12000),occupied:r.names.map((_,i)=>!!r.slots[i])});
  if(op==='mc-speech'){
   if(!r.venue||!r.started||!equal(b.host,r.host))return send(res,403,{error:'인증된 실제 행사에서만 사용 가능'});
   const text=typeof b.text==='string'?b.text.trim():'';
@@ -1007,6 +1020,7 @@ async function pxConnect(req,res,u,v){
   const item=(rows[0]?.data||[]).find(x=>x.id===id&&x.objectPath);if(!item)return send(res,200,{videoUrl:null});
   const signed=await mcSigned(item);return send(res,200,{videoUrl:signed.videoUrl});
  }
+ if(op.startsWith('tetris-'))return pxTetris(req,res,r,b,op,now);
  if(op.startsWith('sky-'))return pxSky(req,res,r,b,op,now);
  if(op.startsWith('color-'))return pxColor(req,res,r,b,op,now);
  if(op.startsWith('block-'))return pxBlock(req,res,r,b,op,now);
