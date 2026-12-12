@@ -658,6 +658,8 @@ if (![
   'project-x-test.html',
   'project-x-block-pop.html',
   'block-pop-intro.mp4',
+  'project-x-color-rush.html',
+  'color-rush-intro.mp4',
   'project-x.html',
    'px-rps-stage.jpg','px-rps-guide.png','px-rps-idle.png','px-rps-paper.png','px-rps-rock.png','px-rps-scissors.png',
   'px-rhythm-ending.mp4','px-rhythm-round-1.mp4','px-rhythm-round-2.mp4','px-rhythm-round-3.mp4','px-rhythm-transfer.mp4','px-rhythm-guide.mp4','px-rps-practice.mp4','px-rps-sub-1.mp4','px-rps-sub-2.mp4','px-rps-sub-3.mp4','px-rps-transfer.mp4','px-rps-guide.mp4','px-v10-opening.mp4','px-v10-rps.mp4','project-x-live-opening.html','px-live-mc.mp4','project-x-rps-test.html','px-rps-mc.mp4','project-x-camera-test.html','project-x-reactive-mc.html','project-x-motion-test.html',
