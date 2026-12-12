@@ -944,6 +944,17 @@ const rand=()=>Math.floor(Math.random()*5),adj=(a,b)=>Math.abs(a%7-b%7)+Math.abs
  return send(res,200,{phase:g.phase,round:g.round,remaining:Math.max(0,g.deadline-now),teams:g.teams.map(({b,score,ready})=>({b,score,ready})),names:r.names,closed:!!g.closed});
 }
 
+function pxColor(req,res,r,b,op,now){
+ const host=equal(b.host,r.host),slot=r.slots[b.team],player=slot&&equal(b.token,slot.token);if(!host&&!player)return send(res,403,{error:'참가 인증 필요'});
+ function question(t){t.word=Math.random()*4|0;t.ink=Math.random()*4|0;t.options=[0,1,2,3];for(let i=3;i>0;i--){let j=Math.random()*(i+1)|0;[t.options[i],t.options[j]]=[t.options[j],t.options[i]]}t.q=(t.q||0)+1;}
+ if(op==='color-open'&&host&&r.started&&!r.color){r.color={phase:'intro',round:1,deadline:0,teams:r.names.map(()=>{let t={score:0,combo:0,lock:0};question(t);return t})};}
+ const g=r.color;if(!g)return send(res,409,{error:'경기 대기'});
+ if(op==='color-select'&&host&&g.phase==='intro'){g.phase='select';g.deadline=now+30000;}
+ while(g.deadline&&now>=g.deadline){if(['select','swap'].includes(g.phase)){g.phase='count';g.deadline+=4000;}else if(g.phase==='count'){g.phase='go';g.deadline+=700;}else if(g.phase==='go'){g.phase='play';g.deadline+=30000;g.teams.forEach(t=>{t.combo=0;t.lock=0;question(t)})}else if(g.phase==='play'&&g.round<3){g.round++;g.phase='swap';g.deadline+=10000;}else if(g.phase==='play'){g.phase='ending';g.deadline+=13000;}else if(g.phase==='ending'){g.phase='result';g.deadline+=25000;}else if(g.phase==='result'){g.phase='done';g.deadline=0;}else break;}
+ if(op==='color-answer'){if(!player||g.phase!=='play')return send(res,409,{error:'경기 대기'});let t=g.teams[b.team];if(t.q===b.q&&Number.isInteger(b.a)&&b.a>=0&&b.a<4&&now>=t.lock){if(b.a===t.ink){t.combo++;t.score+=t.combo%5===0?2:1;t.lock=now+180}else{t.combo=0;t.lock=now+1000}question(t)}}
+ if(op==='color-finish'&&host&&g.phase==='done')g.closed=true;
+ return send(res,200,{phase:g.phase,round:g.round,remaining:Math.max(0,g.deadline-now),names:r.names,teams:g.teams.map((t,i)=>({word:t.word,ink:t.ink,options:t.options,q:t.q,score:g.round===3&&!['result','done'].includes(g.phase)?0:t.score,combo:g.round===3?0:t.combo}))});
+}
 const pxRooms=new Map();
 async function pxConnect(req,res,u,v){
  const now=Date.now();for(const [k,r] of pxRooms)if(r.expires<now)pxRooms.delete(k);
@@ -960,7 +971,7 @@ async function pxConnect(req,res,u,v){
  const r=pxRooms.get(b.id);if(!r)return send(res,404,{error:'행사가 종료되었거나 연결이 만료되었습니다'});
  if(r.venue&&(!venues[r.venue]||!active(venues[r.venue])))return send(res,403,{error:'계약 상태 확인'});
  const camera=()=>cameraRooms.get(r.cameraId); const camValue=i=>{const a=camera()?.slots.find(s=>s.classes.includes(i+1));return a&&a.ready&&now-a.at<4000?a.values[a.classes.indexOf(i+1)]:null;};
- const state=()=>({blockActive:!!r.block&&!r.block.closed,cameraMode:!!r.cameraId,headcounts:r.headcounts,deviceMic:(camera()?.slots||[]).map(s=>now-s.at<4000&&Number.isFinite(s.sound)),sound:(()=>{const a=(camera()?.slots||[]).filter(s=>now-s.at<4000&&Number.isFinite(s.sound));return a.length?Math.round(a.reduce((n,s)=>n+s.sound,0)/a.length):null})(),cameraReady:r.names.map((_,i)=>camValue(i)!==null),round:r.round?{kind:r.round.kind,id:r.round.id,start:r.round.start,paused:r.round.paused||0,submitted:Object.keys(r.round.answers),results:r.round.kind==='rps'?r.names.map((_,i)=>r.round.answers[i]??null):null,closed:r.round.closed||false}:null,totals:r.totals||r.names.map(()=>0),event:r.event,names:r.names,started:r.started,measuring:!!r.measuring,energy:r.names.map((_,i)=>{const a=r.slots[i];return r.cameraId?(r.measuring?camValue(i):null):r.measuring&&a&&now-(a.sampleAt||0)<2500?Math.round(a.energy||0):0}),scores:r.scores||null,micReady:r.names.map((_,i)=>!!r.slots[i]?.micAt&&now-r.slots[i].micAt<3000),levels:r.names.map((_,i)=>r.cameraId?camValue(i):now-(r.slots[i]?.micAt||0)<3000?Math.round(r.slots[i].level||0):0),testPassed:r.names.map((_,i)=>!!r.slots[i]?.passed&&now-(r.slots[i]?.micAt||0)<3000),connected:r.names.map((_,i)=>!!r.slots[i]&&now-r.slots[i].at<12000),occupied:r.names.map((_,i)=>!!r.slots[i])});
+ const state=()=>({colorActive:!!r.color&&!r.color.closed,blockActive:!!r.block&&!r.block.closed,cameraMode:!!r.cameraId,headcounts:r.headcounts,deviceMic:(camera()?.slots||[]).map(s=>now-s.at<4000&&Number.isFinite(s.sound)),sound:(()=>{const a=(camera()?.slots||[]).filter(s=>now-s.at<4000&&Number.isFinite(s.sound));return a.length?Math.round(a.reduce((n,s)=>n+s.sound,0)/a.length):null})(),cameraReady:r.names.map((_,i)=>camValue(i)!==null),round:r.round?{kind:r.round.kind,id:r.round.id,start:r.round.start,paused:r.round.paused||0,submitted:Object.keys(r.round.answers),results:r.round.kind==='rps'?r.names.map((_,i)=>r.round.answers[i]??null):null,closed:r.round.closed||false}:null,totals:r.totals||r.names.map(()=>0),event:r.event,names:r.names,started:r.started,measuring:!!r.measuring,energy:r.names.map((_,i)=>{const a=r.slots[i];return r.cameraId?(r.measuring?camValue(i):null):r.measuring&&a&&now-(a.sampleAt||0)<2500?Math.round(a.energy||0):0}),scores:r.scores||null,micReady:r.names.map((_,i)=>!!r.slots[i]?.micAt&&now-r.slots[i].micAt<3000),levels:r.names.map((_,i)=>r.cameraId?camValue(i):now-(r.slots[i]?.micAt||0)<3000?Math.round(r.slots[i].level||0):0),testPassed:r.names.map((_,i)=>!!r.slots[i]?.passed&&now-(r.slots[i]?.micAt||0)<3000),connected:r.names.map((_,i)=>!!r.slots[i]&&now-r.slots[i].at<12000),occupied:r.names.map((_,i)=>!!r.slots[i])});
  if(op==='mc-speech'){
   if(!r.venue||!r.started||!equal(b.host,r.host))return send(res,403,{error:'인증된 실제 행사에서만 사용 가능'});
   const text=typeof b.text==='string'?b.text.trim():'';
@@ -978,6 +989,7 @@ async function pxConnect(req,res,u,v){
   const item=(rows[0]?.data||[]).find(x=>x.id===id&&x.objectPath);if(!item)return send(res,200,{videoUrl:null});
   const signed=await mcSigned(item);return send(res,200,{videoUrl:signed.videoUrl});
  }
+ if(op.startsWith('color-'))return pxColor(req,res,r,b,op,now);
  if(op.startsWith('block-'))return pxBlock(req,res,r,b,op,now);
  if(op==='state')return send(res,200,state());
  if(op==='controller-state'||op==='controller-command'||op==='controller-sync'){
