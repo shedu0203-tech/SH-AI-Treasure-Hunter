@@ -923,6 +923,25 @@ if(v){const h=get(v);if(u.pathname.startsWith('/api/'))await h.initialize();retu
 return get({id:'public',pin:crypto.randomBytes(24).toString('hex')}).handle(req,res);
 }catch(e){return send(res,503,{error:'요청 처리 실패'})}}
 
+
+function pxBlock(req,res,r,b,op,now){
+const rand=()=>Math.floor(Math.random()*5),adj=(a,b)=>Math.abs(a%7-b%7)+Math.abs((a/7|0)-(b/7|0))===1;function matches(b){let s=new Set;for(let i=0;i<49;i++){for(let d of [1,7]){if(d===1&&i%7>4||d===7&&i>=35)continue;if(b[i]===b[i+d]&&b[i]===b[i+2*d]){s.add(i);s.add(i+d);s.add(i+2*d)}}}return [...s]}function swap(b,a,c){[b[a],b[c]]=[b[c],b[a]]}function moves(b){let m=[];for(let a=0;a<49;a++)for(let c of [a+1,a+7])if(c<49&&adj(a,c)){swap(b,a,c);if(matches(b).length)m.push([a,c]);swap(b,a,c)}return m}function fresh(){for(;;){let b=[];for(let i=0;i<49;i++){let v;do{v=rand()}while(i%7>=2&&b[i-1]===v&&b[i-2]===v||i>=14&&b[i-7]===v&&b[i-14]===v);b.push(v)}if(moves(b).length)return b}}
+ const host=equal(b.host,r.host), slot=r.slots[b.team], player=slot&&equal(b.token,slot.token);
+ if(op==='block-open'){if(!host||!r.started||r.block)return send(res,409,{error:'경기 시작 상태 확인'});r.block={phase:'intro',deadline:0,round:1,teams:r.names.map(()=>({b:fresh(),score:0,ready:false}))};}
+ const g=r.block;if(!g)return send(res,409,{error:'경기 대기'});
+ if(op==='block-lobby'&&host&&g.phase==='intro')g.phase='lobby';
+ if(op==='block-ready'&&player&&g.phase==='lobby'){g.teams[b.team].ready=true;if(g.teams.every(t=>t.ready)){g.phase='countdown';g.deadline=now+5000;}}
+ while(g.deadline&&now>=g.deadline&&g.phase!=='done'){
+ if(g.phase==='countdown'||g.phase==='break'){g.phase='launch';g.deadline+=1800;}
+ else if(g.phase==='launch'){g.phase='play';g.deadline+=60000;g.teams.forEach(t=>t.b=fresh());}
+ else if(g.phase==='play'&&g.round===1){g.phase='break';g.round=2;g.deadline+=30000;}
+ else if(g.phase==='play'){g.phase='done';g.deadline=0;break;}else break;}
+ if(op==='block-move'){if(!player||g.phase!=='play')return send(res,409,{error:'경기 시간이 아닙니다'});const t=g.teams[b.team],a=b.a,c=b.c;if(![a,c].every(x=>Number.isInteger(x)&&x>=0&&x<49)||!adj(a,c))return send(res,400,{error:'보석 위치 확인'});if(now-(t.last||0)<180)return send(res,429,{error:'잠시 후 이동'});t.last=now;swap(t.b,a,c);let m=matches(t.b),combo=0;if(!m.length)swap(t.b,a,c);while(m.length&&combo<30){combo++;t.score+=10*((m.length===3?1:m.length===4?2:3)+combo-1);for(let col=0;col<7;col++){let vals=[];for(let row=6;row>=0;row--)if(!m.includes(row*7+col))vals.push(t.b[row*7+col]);for(let row=6;row>=0;row--)t.b[row*7+col]=vals[6-row]??rand();}m=matches(t.b);}if(m.length||!moves(t.b).length)t.b=fresh();}
+ if(op==='block-finish'&&host&&g.phase==='done')g.closed=true;
+ if(!host&&!player)return send(res,403,{error:'참가 인증 필요'});
+ return send(res,200,{phase:g.phase,round:g.round,remaining:Math.max(0,g.deadline-now),teams:g.teams.map(({b,score,ready})=>({b,score,ready})),names:r.names,closed:!!g.closed});
+}
+
 const pxRooms=new Map();
 async function pxConnect(req,res,u,v){
  const now=Date.now();for(const [k,r] of pxRooms)if(r.expires<now)pxRooms.delete(k);
@@ -939,7 +958,7 @@ async function pxConnect(req,res,u,v){
  const r=pxRooms.get(b.id);if(!r)return send(res,404,{error:'행사가 종료되었거나 연결이 만료되었습니다'});
  if(r.venue&&(!venues[r.venue]||!active(venues[r.venue])))return send(res,403,{error:'계약 상태 확인'});
  const camera=()=>cameraRooms.get(r.cameraId); const camValue=i=>{const a=camera()?.slots.find(s=>s.classes.includes(i+1));return a&&a.ready&&now-a.at<4000?a.values[a.classes.indexOf(i+1)]:null;};
- const state=()=>({cameraMode:!!r.cameraId,headcounts:r.headcounts,deviceMic:(camera()?.slots||[]).map(s=>now-s.at<4000&&Number.isFinite(s.sound)),sound:(()=>{const a=(camera()?.slots||[]).filter(s=>now-s.at<4000&&Number.isFinite(s.sound));return a.length?Math.round(a.reduce((n,s)=>n+s.sound,0)/a.length):null})(),cameraReady:r.names.map((_,i)=>camValue(i)!==null),round:r.round?{kind:r.round.kind,id:r.round.id,start:r.round.start,paused:r.round.paused||0,submitted:Object.keys(r.round.answers),results:r.round.kind==='rps'?r.names.map((_,i)=>r.round.answers[i]??null):null,closed:r.round.closed||false}:null,totals:r.totals||r.names.map(()=>0),event:r.event,names:r.names,started:r.started,measuring:!!r.measuring,energy:r.names.map((_,i)=>{const a=r.slots[i];return r.cameraId?(r.measuring?camValue(i):null):r.measuring&&a&&now-(a.sampleAt||0)<2500?Math.round(a.energy||0):0}),scores:r.scores||null,micReady:r.names.map((_,i)=>!!r.slots[i]?.micAt&&now-r.slots[i].micAt<3000),levels:r.names.map((_,i)=>r.cameraId?camValue(i):now-(r.slots[i]?.micAt||0)<3000?Math.round(r.slots[i].level||0):0),testPassed:r.names.map((_,i)=>!!r.slots[i]?.passed&&now-(r.slots[i]?.micAt||0)<3000),connected:r.names.map((_,i)=>!!r.slots[i]&&now-r.slots[i].at<12000),occupied:r.names.map((_,i)=>!!r.slots[i])});
+ const state=()=>({blockActive:!!r.block&&!r.block.closed,cameraMode:!!r.cameraId,headcounts:r.headcounts,deviceMic:(camera()?.slots||[]).map(s=>now-s.at<4000&&Number.isFinite(s.sound)),sound:(()=>{const a=(camera()?.slots||[]).filter(s=>now-s.at<4000&&Number.isFinite(s.sound));return a.length?Math.round(a.reduce((n,s)=>n+s.sound,0)/a.length):null})(),cameraReady:r.names.map((_,i)=>camValue(i)!==null),round:r.round?{kind:r.round.kind,id:r.round.id,start:r.round.start,paused:r.round.paused||0,submitted:Object.keys(r.round.answers),results:r.round.kind==='rps'?r.names.map((_,i)=>r.round.answers[i]??null):null,closed:r.round.closed||false}:null,totals:r.totals||r.names.map(()=>0),event:r.event,names:r.names,started:r.started,measuring:!!r.measuring,energy:r.names.map((_,i)=>{const a=r.slots[i];return r.cameraId?(r.measuring?camValue(i):null):r.measuring&&a&&now-(a.sampleAt||0)<2500?Math.round(a.energy||0):0}),scores:r.scores||null,micReady:r.names.map((_,i)=>!!r.slots[i]?.micAt&&now-r.slots[i].micAt<3000),levels:r.names.map((_,i)=>r.cameraId?camValue(i):now-(r.slots[i]?.micAt||0)<3000?Math.round(r.slots[i].level||0):0),testPassed:r.names.map((_,i)=>!!r.slots[i]?.passed&&now-(r.slots[i]?.micAt||0)<3000),connected:r.names.map((_,i)=>!!r.slots[i]&&now-r.slots[i].at<12000),occupied:r.names.map((_,i)=>!!r.slots[i])});
  if(op==='mc-speech'){
   if(!r.venue||!r.started||!equal(b.host,r.host))return send(res,403,{error:'인증된 실제 행사에서만 사용 가능'});
   const text=typeof b.text==='string'?b.text.trim():'';
@@ -957,6 +976,7 @@ async function pxConnect(req,res,u,v){
   const item=(rows[0]?.data||[]).find(x=>x.id===id&&x.objectPath);if(!item)return send(res,200,{videoUrl:null});
   const signed=await mcSigned(item);return send(res,200,{videoUrl:signed.videoUrl});
  }
+ if(op.startsWith('block-'))return pxBlock(req,res,r,b,op,now);
  if(op==='state')return send(res,200,state());
  if(op==='controller-state'||op==='controller-command'||op==='controller-sync'){
   if(!equal(b.host,r.host))return send(res,403,{error:'지도자 인증 필요'});
