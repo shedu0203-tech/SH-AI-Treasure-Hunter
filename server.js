@@ -659,6 +659,7 @@ if (![
   'project-x-block-pop.html','block-pop-v6-test.html',
   'block-pop-intro.mp4',
   'project-x-color-rush.html',
+  'color-rush-v1-test.html',
   'color-rush-intro.mp4',
   'project-x-sky-tower.html',
   'sky-tower-intro.mp4',
