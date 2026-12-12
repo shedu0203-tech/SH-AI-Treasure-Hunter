@@ -665,6 +665,7 @@ if (![
   'project-x-sky-tower.html',
   'sky-tower-intro.mp4',
   'project-x-tetris.html',
+   'project-x-crazy-run-test.html',
   'tetris-intro.mp4',
   'px-player-select-30s.mp3','px-player-swap-10s.mp3','px-color-rush-game-30s.mp3','px-sky-tower-game-60s.mp3',
   'project-x.html',
