@@ -1421,7 +1421,7 @@ let pin=sessionStorage.getItem(('sh_admin_pin'+(new URLSearchParams(location.sea
 let loading=false;
 const eventAlias=new URLSearchParams(location.search).get('venue')||'';const eventMode=eventAlias.startsWith('evt-');
 let activeProgram=eventMode?'field':'hub';
-function showHub(){if(eventMode){location.href='/venue-admin-test.html?venue='+encodeURIComponent(data?.event?.parentId||'');return;} $('prep').classList.add('hidden');$('manual').classList.add('hidden'); $('ez').classList.add('hidden'); $('project').classList.add('hidden'); activeProgram='hub';$('dashboard').classList.add('hidden');$('hub').classList.remove('hidden');window.scrollTo(0,0);loadEventPlans();}
+function showHub(){if(eventMode){location.replace('/venue-admin-test.html?venue='+encodeURIComponent(data?.event?.parentId||''));return;} $('prep').classList.add('hidden');$('manual').classList.add('hidden'); $('ez').classList.add('hidden'); $('project').classList.add('hidden'); activeProgram='hub';$('dashboard').classList.add('hidden');$('hub').classList.remove('hidden');window.scrollTo(0,0);loadEventPlans();}
 function showField(){if(!data)return;$('project').classList.add('hidden');activeProgram='field';$('hub').classList.add('hidden');$('dashboard').classList.remove('hidden');window.scrollTo(0,0);load().catch(()=>{});}
 
 

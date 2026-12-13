@@ -81,6 +81,9 @@ const handlers=new Map();
 const equal=(a,b)=>{a=Buffer.from(String(a||''));b=Buffer.from(String(b||''));return b.length>0&&a.length===b.length&&crypto.timingSafeEqual(a,b)};
 const fixedPassword=v=>(venues[v.id]||v).projectPassword||crypto.createHmac("sha256",String(process.env.ADMIN_PIN||process.env.SUPABASE_SERVICE_ROLE_KEY||v.pin)).update("project-student:"+v.id).digest("hex").slice(0,12);
 function newStudentPassword(){const used=new Set(Object.values(venues).map(fixedPassword));if(used.size>=10000)throw Error('비밀번호 할당 한도');for(let i=0;i<10000;i++){const p=String(crypto.randomInt(10000)).padStart(4,'0');if(!used.has(p))return p;}for(let i=0;i<10000;i++){const p=String(i).padStart(4,'0');if(!used.has(p))return p;}throw Error('비밀번호 할당 한도');}
+// Remembered credentials are scoped, signed and expire after 30 days.
+function issueRemember(scope,pin){const exp=Date.now()+30*86400000;const payload=Buffer.from(JSON.stringify({scope,exp})).toString('base64url');return 'remember.'+payload+'.'+crypto.createHmac('sha256',String(pin)).update(payload).digest('base64url');}
+function validRemember(token,scope,pin){try{if(!pin)return false;const [prefix,payload,mac,extra]=String(token||'').split('.');if(prefix!=='remember'||extra!==undefined)return false;const d=JSON.parse(Buffer.from(payload,'base64url').toString());return d.scope===scope&&d.exp>Date.now()&&equal(mac,crypto.createHmac('sha256',String(pin)).update(payload).digest('base64url'));}catch{return false;}}
 const master=req=>equal(req.headers['x-admin-pin'],process.env.ADMIN_PIN);
 const today=()=>new Date(Date.now()+9*3600000).toISOString().slice(0,10);
 const active=v=>v.enabled&&v.start<=today()&&today()<=v.end;
@@ -905,6 +908,9 @@ async function usageReport(req,res,u){
 
 async function route(req,res){try{
 const u=new URL(req.url,'http://localhost');
+if(u.pathname==='/api/master/remember'){if(req.method!=='POST'||!master(req))return send(res,401,{error:'관리자 인증 필요'});return send(res,200,{token:issueRemember('master',process.env.ADMIN_PIN)});}
+if(validRemember(req.headers['x-admin-pin'],'master',process.env.ADMIN_PIN))req.headers['x-admin-pin']=process.env.ADMIN_PIN;
+
  if(u.pathname==='/venue-admin-test.html'){res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'});return res.end(fs.readFileSync(path.join(root,'venue-admin-test.html')));}
  if(u.pathname==='/api/master/usage')return await usageReport(req,res,u);
  if(['/api/master/heygen-video','/api/master/heygen-video-status','/api/master/heygen-library','/api/master/heygen-storage-check','/api/master/heygen-assignments'].includes(u.pathname))return await heygenVideo(req,res,u);
@@ -954,6 +960,7 @@ if(id.startsWith('evt-')&&u.pathname.startsWith('/api/')){
  if(u.pathname==='/api/admin/events'||u.pathname.startsWith('/api/master/')||/\/(arena|escape|project-x|px-connect)\//.test(u.pathname))return send(res,403,{error:'행사 전용 코드'});
  v={...found.parent,id,parentId:found.parent.id,event:found.e,programs:['field']};
 }
+if(v&&active(v)&&validRemember(req.headers['x-admin-pin'],v.parentId||v.id,v.pin))req.headers['x-admin-pin']=v.pin;
 if(u.pathname==='/api/master/event-history'){
  if(!master(req))return send(res,401,{error:'통합 관리자 인증 필요'});
  if(req.method!=='GET')return send(res,405,{error:'GET 필요'});
@@ -998,8 +1005,8 @@ if(u.pathname==='/api/admin/events'){
 if(u.pathname.startsWith('/api/px-connect/')){if(id&&!v)return send(res,403,{error:'기관 코드 확인'});return pxConnect(req,res,u,v);}
 if(u.pathname==='/api/license'||u.pathname==='/api/venue-admin/session'){
  if(req.method!=='POST')return send(res,405,{error:'POST만 허용'});
- const key=req.socket.remoteAddress+':'+id;const now=Date.now();if(licenseAttempts.size>10000)for(const [k,a] of licenseAttempts)if(a.until<now)licenseAttempts.delete(k);let a=licenseAttempts.get(key);if(!a||a.until<now){a={n:0,until:now+60000};licenseAttempts.set(key,a)}if(++a.n>10)return send(res,429,{error:'잠시 후 다시 시도하세요'});const b=await read(req); if(!v||!active(v)||!equal(b.pin,v.pin))return send(res,403,{error:'기관 인증 또는 계약 상태를 확인하세요'});
- return send(res,200,{name:v.name,start:v.start,end:v.end,programs:v.programs||['field','project']});
+ const key=req.socket.remoteAddress+':'+id;const now=Date.now();if(licenseAttempts.size>10000)for(const [k,a] of licenseAttempts)if(a.until<now)licenseAttempts.delete(k);let a=licenseAttempts.get(key);if(!a||a.until<now){a={n:0,until:now+60000};licenseAttempts.set(key,a)}if(++a.n>10)return send(res,429,{error:'잠시 후 다시 시도하세요'});const b=await read(req); if(!v||!active(v)||!(equal(b.pin,v.pin)||validRemember(b.pin,v.id,v.pin)))return send(res,403,{error:'기관 인증 또는 계약 상태를 확인하세요'});
+ return send(res,200,{name:v.name,start:v.start,end:v.end,programs:v.programs||['field','project'],token:validRemember(b.pin,v.id,v.pin)?b.pin:issueRemember(v.id,v.pin)});
 }
 if(u.pathname.startsWith('/api/arena/')||u.pathname.startsWith('/api/admin/arena/')||['/arena-admin.html','/arena-screen.html','/arena-camera.html'].includes(u.pathname)){if(!v||!active(v)||!(v.programs||[]).includes('arena'))return send(res,403,{error:'배틀 아레나 계약 권한 확인'});return get(v).handle(req,res);}
  if(v){const programs=v.programs||['field','project'];const project=u.pathname.startsWith('/api/project-x/')||u.pathname.startsWith('/api/admin/project-x/')||['/home.html','/live.html','/project-x-arcade.html'].includes(u.pathname);const escape=u.pathname.startsWith('/api/escape/')||u.pathname.startsWith('/api/admin/escape/')||u.pathname==='/escape.html';const field=u.pathname.startsWith('/api/')&&!project&&!escape&&u.pathname!=='/api/admin/state'||['/index.html','/student/','/'].includes(u.pathname);if((escape&&!programs.includes('escape'))||(project&&!programs.includes('project'))||(field&&!programs.includes('field')))return send(res,403,{error:'계약 프로그램 이용 권한 없음'});}
