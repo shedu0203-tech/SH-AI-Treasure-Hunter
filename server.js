@@ -664,7 +664,7 @@ if (![
   'color-rush-intro.mp4',
   'project-x-sky-tower.html',
   'sky-tower-intro.mp4',
-  'project-x-tetris.html','project-x-memory.html','memory-battle-intro.mp4',
+  'project-x-mid-ranking.html','project-x-mid-ranking.mp4','project-x-tetris.html','project-x-memory.html','memory-battle-intro.mp4',
    'project-x-crazy-run-test.html',
   'tetris-intro.mp4',
   'px-player-select-30s.mp3','px-player-swap-10s.mp3','px-color-rush-game-30s.mp3','px-sky-tower-game-60s.mp3',
@@ -1018,7 +1018,7 @@ async function pxConnect(req,res,u,v){
  if(op==='create'){
   if(v&&(!active(v)||!(v.programs||['field','project']).includes('project')||!equal(b.pin,v.pin)&&!master(req)))return send(res,403,{error:'기관 인증 필요'});
   if(pxRooms.size>=300)return send(res,429,{error:'행사 생성 한도'});
-  if(!Array.isArray(b.names)||b.names.length<2||b.names.length>12)return send(res,400,{error:'반 수 확인'});
+  if(!Array.isArray(b.names)||b.names.length<1||b.names.length>12)return send(res,400,{error:'반 수 확인'});
   if(b.headcounts!==undefined&&(!Array.isArray(b.headcounts)||b.headcounts.length!==b.names.length||b.headcounts.some(n=>!Number.isInteger(n)||n<1||n>200)))return send(res,400,{error:'반별 인원 확인'});
   const id=crypto.randomBytes(16).toString('hex'),host=crypto.randomBytes(24).toString('hex');
   pxRooms.set(id,{host,venue:v?.id||'',event:String(b.event||'').slice(0,80),names:b.names.map(x=>String(x).slice(0,40)),headcounts:b.headcounts||null,slots:{},started:false,expires:now+12*3600000});return send(res,200,{id,host});
@@ -1026,7 +1026,7 @@ async function pxConnect(req,res,u,v){
  const r=pxRooms.get(b.id);if(!r)return send(res,404,{error:'행사가 종료되었거나 연결이 만료되었습니다'});
  if(r.venue&&(!venues[r.venue]||!active(venues[r.venue])))return send(res,403,{error:'계약 상태 확인'});
  const camera=()=>cameraRooms.get(r.cameraId); const camValue=i=>{const a=camera()?.slots.find(s=>s.classes.includes(i+1));return a&&a.ready&&now-a.at<4000?a.values[a.classes.indexOf(i+1)]:null;};
- const state=()=>({memoryActive:!!r.memory&&!r.memory.closed,tetrisActive:!!r.tetris&&!r.tetris.closed,skyActive:!!r.sky&&!r.sky.closed,colorActive:!!r.color&&!r.color.closed,blockActive:!!r.block&&!r.block.closed,cameraMode:!!r.cameraId,headcounts:r.headcounts,deviceMic:(camera()?.slots||[]).map(s=>now-s.at<4000&&Number.isFinite(s.sound)),sound:(()=>{const a=(camera()?.slots||[]).filter(s=>now-s.at<4000&&Number.isFinite(s.sound));return a.length?Math.round(a.reduce((n,s)=>n+s.sound,0)/a.length):null})(),cameraReady:r.names.map((_,i)=>camValue(i)!==null),round:r.round?{kind:r.round.kind,id:r.round.id,start:r.round.start,paused:r.round.paused||0,submitted:Object.keys(r.round.answers),results:r.round.kind==='rps'?r.names.map((_,i)=>r.round.answers[i]??null):null,closed:r.round.closed||false}:null,totals:r.totals||r.names.map(()=>0),event:r.event,names:r.names,started:r.started,measuring:!!r.measuring,energy:r.names.map((_,i)=>{const a=r.slots[i];return r.cameraId?(r.measuring?camValue(i):null):r.measuring&&a&&now-(a.sampleAt||0)<2500?Math.round(a.energy||0):0}),scores:r.scores||null,micReady:r.names.map((_,i)=>!!r.slots[i]?.micAt&&now-r.slots[i].micAt<3000),levels:r.names.map((_,i)=>r.cameraId?camValue(i):now-(r.slots[i]?.micAt||0)<3000?Math.round(r.slots[i].level||0):0),testPassed:r.names.map((_,i)=>!!r.slots[i]?.passed&&now-(r.slots[i]?.micAt||0)<3000),connected:r.names.map((_,i)=>!!r.slots[i]&&now-r.slots[i].at<12000),occupied:r.names.map((_,i)=>!!r.slots[i])});
+ const state=()=>({soloPending:r.soloPending||null,memoryActive:!!r.memory&&!r.memory.closed,tetrisActive:!!r.tetris&&!r.tetris.closed,skyActive:!!r.sky&&!r.sky.closed,colorActive:!!r.color&&!r.color.closed,blockActive:!!r.block&&!r.block.closed,cameraMode:!!r.cameraId,headcounts:r.headcounts,deviceMic:(camera()?.slots||[]).map(s=>now-s.at<4000&&Number.isFinite(s.sound)),sound:(()=>{const a=(camera()?.slots||[]).filter(s=>now-s.at<4000&&Number.isFinite(s.sound));return a.length?Math.round(a.reduce((n,s)=>n+s.sound,0)/a.length):null})(),cameraReady:r.names.map((_,i)=>camValue(i)!==null),round:r.round?{kind:r.round.kind,id:r.round.id,start:r.round.start,paused:r.round.paused||0,submitted:Object.keys(r.round.answers),results:r.round.kind==='rps'?r.names.map((_,i)=>r.round.answers[i]??null):null,closed:r.round.closed||false}:null,totals:r.totals||r.names.map(()=>0),event:r.event,names:r.names,started:r.started,measuring:!!r.measuring,energy:r.names.map((_,i)=>{const a=r.slots[i];return r.cameraId?(r.measuring?camValue(i):null):r.measuring&&a&&now-(a.sampleAt||0)<2500?Math.round(a.energy||0):0}),scores:r.scores||null,micReady:r.names.map((_,i)=>!!r.slots[i]?.micAt&&now-r.slots[i].micAt<3000),levels:r.names.map((_,i)=>r.cameraId?camValue(i):now-(r.slots[i]?.micAt||0)<3000?Math.round(r.slots[i].level||0):0),testPassed:r.names.map((_,i)=>!!r.slots[i]?.passed&&now-(r.slots[i]?.micAt||0)<3000),connected:r.names.map((_,i)=>!!r.slots[i]&&now-r.slots[i].at<12000),occupied:r.names.map((_,i)=>!!r.slots[i])});
  if(op==='mc-speech'){
   if(!r.venue||!r.started||!equal(b.host,r.host))return send(res,403,{error:'인증된 실제 행사에서만 사용 가능'});
   const text=typeof b.text==='string'?b.text.trim():'';
@@ -1049,6 +1049,7 @@ async function pxConnect(req,res,u,v){
  if(op.startsWith('sky-'))return pxSky(req,res,r,b,op,now);
  if(op.startsWith('color-'))return pxColor(req,res,r,b,op,now);
  if(op.startsWith('block-'))return pxBlock(req,res,r,b,op,now);
+ if(op==='solo-pending'){if(!equal(b.host,r.host))return send(res,403,{error:'지도자 인증 필요'});if(b.game!==null&&!['block-pop','color-rush','sky-tower','tetris','memory','mid-ranking'].includes(b.game))return send(res,400,{error:'종목 확인'});r.soloPending=b.game;return send(res,200,{ok:true});}
  if(op==='state')return send(res,200,state());
  if(op==='controller-state'||op==='controller-command'||op==='controller-sync'){
   if(!equal(b.host,r.host))return send(res,403,{error:'지도자 인증 필요'});
