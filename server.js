@@ -941,7 +941,7 @@ if(u.pathname==='/api/project-login'||u.pathname==='/api/arena-login'){if(req.me
 const id=String(req.headers['x-venue']||u.searchParams.get('venue')||'');
 const v=Object.hasOwn(venues,id)?venues[id]:null;
 if(u.pathname.startsWith('/api/px-connect/')){if(id&&!v)return send(res,403,{error:'기관 코드 확인'});return pxConnect(req,res,u,v);}
-if(u.pathname==='/api/license'){
+if(u.pathname==='/api/license'||u.pathname==='/api/venue-admin/session'){
  if(req.method!=='POST')return send(res,405,{error:'POST만 허용'});
  const key=req.socket.remoteAddress+':'+id;const now=Date.now();if(licenseAttempts.size>10000)for(const [k,a] of licenseAttempts)if(a.until<now)licenseAttempts.delete(k);let a=licenseAttempts.get(key);if(!a||a.until<now){a={n:0,until:now+60000};licenseAttempts.set(key,a)}if(++a.n>10)return send(res,429,{error:'잠시 후 다시 시도하세요'});const b=await read(req); if(!v||!active(v)||!equal(b.pin,v.pin))return send(res,403,{error:'기관 인증 또는 계약 상태를 확인하세요'});
  return send(res,200,{name:v.name,start:v.start,end:v.end,programs:v.programs||['field','project']});
