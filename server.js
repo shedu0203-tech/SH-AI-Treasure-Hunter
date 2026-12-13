@@ -952,7 +952,7 @@ if(u.pathname==='/api/admin/events'){
  const name=typeof b.name==='string'?b.name.trim().slice(0,80):'';
  if(!name||!Number.isInteger(b.people)||b.people<1||b.people>200||!Number.isInteger(b.teams)||b.teams<1||b.teams>Math.min(b.people,limits[b.program])||(b.program==='arena'&&b.teams!==2)||b.ready!==true)return send(res,400,{error:'행사 정보 및 준비 체크 확인'});
  if(items.length>=300)return send(res,409,{error:'행사 계획 저장 한도'});
- const item={id:crypto.randomUUID(),name,program:b.program,people:b.people,teams:b.teams,ready:true,createdAt:new Date().toISOString()};
+ const item={id:crypto.randomUUID(),name,program:b.program,people:b.people,teams:b.teams,place:typeof b.place==='string'?b.place.trim().slice(0,100):'',ready:true,createdAt:new Date().toISOString()};
  await durableWrite(file,[item,...items]);return send(res,200,{item});
 }
 if(u.pathname.startsWith('/api/px-connect/')){if(id&&!v)return send(res,403,{error:'기관 코드 확인'});return pxConnect(req,res,u,v);}
