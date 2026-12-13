@@ -1,3 +1,4 @@
+let eventQueue=Promise.resolve();
 let trialCountQueue=Promise.resolve();
 
 const SUPABASE_URL = process.env.SUPABASE_URL;
@@ -940,20 +941,36 @@ if(u.pathname==='/arena.html'){res.writeHead(200,{'Content-Type':'text/html; cha
 if(u.pathname==='/api/project-login'||u.pathname==='/api/arena-login'){if(req.method!=='POST')return send(res,405,{error:'POST만 허용'});const key='pxlogin:'+req.socket.remoteAddress;const now=Date.now();let a=licenseAttempts.get(key);if(!a||a.until<now){a={n:0,until:now+60000};licenseAttempts.set(key,a)}if(++a.n>30)return send(res,429,{error:'잠시 후 다시 시도하세요'});const b=await read(req);const matches=Object.values(venues).filter(v=>active(v)&&(v.programs||['field','project']).includes(u.pathname==='/api/arena-login'?'arena':'project')&&equal(b.password,fixedPassword(v)));if(matches.length!==1)return send(res,403,{error:'비밀번호 또는 계약 상태 확인'});return send(res,200,{venue:matches[0].id,...get(matches[0]).registration()});}
 const id=String(req.headers['x-venue']||u.searchParams.get('venue')||'');
 const v=Object.hasOwn(venues,id)?venues[id]:null;
+if(u.pathname==='/api/master/event-history'){
+ if(!master(req))return send(res,401,{error:'통합 관리자 인증 필요'});
+ if(req.method!=='GET')return send(res,405,{error:'GET 필요'});
+ const rows=await (await storageRequest('?select=id,data&id=like.*event-plans.json')).json();
+ return send(res,200,{items:rows.flatMap(r=>{const m=/^venues\/([a-f0-9]{12})\/event-plans\.json$/.exec(r.id);return m&&Array.isArray(r.data)?r.data.map(x=>({...x,venue:m[1],venueName:venues[m[1]]?.name||m[1]})):[];})});
+}
 if(u.pathname==='/api/admin/events'){
- if(!v||!active(v)||(!master(req)&&!equal(req.headers['x-admin-pin'],v.pin)))return send(res,403,{error:'기관 인증 필요'});
+ const previous=eventQueue;let release;eventQueue=new Promise(r=>release=r);await previous;try{
+ if(!v||(!master(req)&&!equal(req.headers['x-admin-pin'],v.pin)))return send(res,403,{error:'기관 인증 필요'});
  const file=path.join(path.dirname(FILE),'venues',v.id,'event-plans.json');
  const rows=await (await storageRequest('?id=eq.'+encodeURIComponent(storageId(file))+'&select=data')).json();
  const items=Array.isArray(rows[0]?.data)?rows[0].data:[];
  if(req.method==='GET')return send(res,200,{items});
  if(req.method!=='POST')return send(res,405,{error:'GET/POST 필요'});
  const b=await read(req),limits={field:40,project:12,escape:40,arena:2};
+ if(b.action==='cancel'){
+ const x=items.find(x=>x.id===b.id);const reason=typeof b.reason==='string'?b.reason.trim().slice(0,300):'';
+ if(!x||x.status==='cancelled'||!reason)return send(res,409,{error:'취소 대상 및 사유 확인'});
+ const item={...x,status:'cancelled',cancelledAt:new Date().toISOString(),cancelReason:reason};
+ await durableWrite(file,items.map(y=>y.id===x.id?item:y));return send(res,200,{item});
+ }
+ if(b.action||b.id)return send(res,400,{error:'등록 원본 수정 및 삭제 불가'});
+ if(!active(v))return send(res,403,{error:'계약 기간 확인'});
  if(!Object.hasOwn(limits,b.program)||!(v.programs||['field','project']).includes(b.program))return send(res,403,{error:'계약 프로그램 확인'});
  const name=typeof b.name==='string'?b.name.trim().slice(0,80):'';
  if(!name||!Number.isInteger(b.people)||b.people<1||b.people>200||!Number.isInteger(b.teams)||b.teams<1||b.teams>Math.min(b.people,limits[b.program])||(b.program==='arena'&&b.teams!==2)||b.ready!==true)return send(res,400,{error:'행사 정보 및 준비 체크 확인'});
  if(items.length>=300)return send(res,409,{error:'행사 계획 저장 한도'});
- const item={id:crypto.randomUUID(),name,program:b.program,people:b.people,teams:b.teams,place:typeof b.place==='string'?b.place.trim().slice(0,100):'',ready:true,createdAt:new Date().toISOString()};
+ const item={id:crypto.randomUUID(),name,program:b.program,people:b.people,teams:b.teams,place:typeof b.place==='string'?b.place.trim().slice(0,100):'',ready:true,status:'ready',createdAt:new Date().toISOString()};
  await durableWrite(file,[item,...items]);return send(res,200,{item});
+ }finally{release();}
 }
 if(u.pathname.startsWith('/api/px-connect/')){if(id&&!v)return send(res,403,{error:'기관 코드 확인'});return pxConnect(req,res,u,v);}
 if(u.pathname==='/api/license'||u.pathname==='/api/venue-admin/session'){
