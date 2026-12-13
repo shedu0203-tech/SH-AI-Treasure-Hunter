@@ -220,7 +220,7 @@ return {registration:()=>({limit:project.limit,status:project.status,eventName:p
     if(u.pathname==='/api/arena/join'&&req.method==='POST'){
       const b=await read(req);if(!equal(b.password,fixedPassword(v)))return send(res,403,{error:'비밀번호 확인'});
       if(!['waiting','running','paused'].includes(arena.status)||!arena.eventName||!Number.isInteger(b.team)||!arena.teams[b.team])return send(res,409,{error:'행사 설정 또는 종료 상태 확인'});
-      const n=structuredClone(arena);n.registrations ||= {};if(typeof n.registrations[b.team]!=="string"){n.registrations[b.team]=crypto.randomBytes(24).toString("hex");await durableWrite(arenaFile,n);arena=n;}return send(res,200,{team:b.team,eventId:arena.eventId,token:arena.registrations[b.team]});
+      const n=structuredClone(arena);n.registrations ||= {};if(typeof n.registrations[b.team]!=="string"){n.registrations[b.team]=crypto.randomBytes(24).toString("hex");await durableWrite(arenaFile,n);arena=n;usageRecord(v.id,"arena");}return send(res,200,{team:b.team,eventId:arena.eventId,token:arena.registrations[b.team]});
     }
     if(u.pathname==='/api/arena/input'&&req.method==='POST'){
       const b=await read(req), r=arena.round, now=Date.now();
@@ -316,7 +316,7 @@ return {registration:()=>({limit:project.limit,status:project.status,eventName:p
         else return send(res,404,{error:'없음'});
         await ezSave(next);return send(res,200,ezAdmin());
       }
-      if(op==='join'){const id=String(b.team),name=String(b.name||'').trim().slice(0,30);if(ezStatus()!=='waiting'||!/^([1-9]|[1-3][0-9]|40)$/.test(id)||!name||next.teams[id])return fail('대기 중 미등록 팀 번호와 이름 확인');const t={id,name,token:crypto.randomBytes(24).toString('hex'),done:0,success:false,updated:Date.now()};next.teams[id]=t;await ezSave(next);return send(res,200,{...ezPublic(),team:t});}
+      if(op==='join'){const id=String(b.team),name=String(b.name||'').trim().slice(0,30);if(ezStatus()!=='waiting'||!/^([1-9]|[1-3][0-9]|40)$/.test(id)||!name||next.teams[id])return fail('대기 중 미등록 팀 번호와 이름 확인');const t={id,name,token:crypto.randomBytes(24).toString('hex'),done:0,success:false,updated:Date.now()};next.teams[id]=t;await ezSave(next);usageRecord(v.id,"escape");return send(res,200,{...ezPublic(),team:t});}
       const t=Object.values(ez.teams).find(t=>t.token===b.token);if(!t)return send(res,401,{error:'팀 등록을 다시 진행하세요'});
       if(op==='progress'){if(ezStatus()!=='running')return fail('행사 진행 중에만 제출 가능');const answers=['368','ZERO','246','A','10','별','1358','3','47291638'];if(String(b.answer)!==answers[t.done]||t.success)return fail('코드 또는 진행 단계 불일치');const n={...t,done:Math.min(8,t.done+1),success:t.done===8,updated:Date.now()};next.teams[t.id]=n;await ezSave(next);return send(res,200,{...ezPublic(),team:n});}
       if(op==='state')return send(res,200,{...ezPublic(),team:t});return send(res,404,{error:'없음'});
@@ -331,7 +331,7 @@ return {registration:()=>({limit:project.limit,status:project.status,eventName:p
         if(!/^\d{1,3}$/.test(id)||Number(id)<1||Number(id)>project.limit||!name)return send(res,400,{error:'번호와 이름을 확인하세요'});
         if(project.players[id])return send(res,409,{error:'이미 등록된 번호입니다'});
         const player={id,name,token:crypto.randomBytes(24).toString('hex'),done:[],scores:[],mapped:false,level:null};
-        await saveProject({...project,players:{...project.players,[id]:player}});
+        await saveProject({...project,players:{...project.players,[id]:player}});usageRecord(v.id,"project");
         return send(res,200,{token:player.token,id:player.id,name:player.name,status:project.status,mode:project.mode});
       }
       const player=Object.values(project.players).find(p=>p.token===b.token);
@@ -443,7 +443,7 @@ testMode: db.testMode === true
       normalize(t);
       db.teams[id] = t;
       await save();
-      return send(res, 200, {token: t.token, team: publicTeam(id, t)});
+      if(!db.testMode)usageRecord(v.id,"field");return send(res, 200, {token: t.token, team: publicTeam(id, t)});
     }
 
     if (u.pathname === '/api/me' && req.method === 'GET') {
@@ -878,8 +878,29 @@ async function mcSpeech(req,res,u,internal=null){
  };const pending=speechQueue.then(job);speechQueue=pending.catch(()=>{});return pending;
 }
 
+
+// V5: anonymous registration counts, daily durable aggregates.
+let usageQueue=Promise.resolve();
+function usageRecord(venue,program){
+ if(!venue||!venues[venue]||!active(venues[venue]))return;
+ const day=new Date(Date.now()+32400000).toISOString().slice(0,10);
+ const job=async()=>{const id='usage-'+day+'.json';const rows=await (await storageRequest('?id=eq.'+id+'&select=data')).json();const d=rows[0]?.data||{};d[venue] ||= {};d[venue][program]=(Number(d[venue][program])||0)+1;await durableWrite(path.join(path.dirname(FILE),id),d);};
+ usageQueue=usageQueue.then(job).catch(e=>console.warn('Usage record failed',e.message));
+}
+async function usageReport(req,res,u){
+ if(!master(req))return send(res,401,{error:'관리자 인증 필요'});
+ if(req.method!=='GET')return send(res,405,{error:'GET only'});
+ const from=u.searchParams.get('from'),to=u.searchParams.get('to'),venue=u.searchParams.get('venue')||'';
+ const valid=x=>/^\d{4}-\d{2}-\d{2}$/.test(x||'')&&!isNaN(Date.parse(x))&&new Date(x).toISOString().slice(0,10)===x;
+ if(!valid(from)||!valid(to)||from>to||Date.parse(to)-Date.parse(from)>366*86400000||venue&&!Object.hasOwn(venues,venue))return send(res,400,{error:'조회 기간 또는 기관 확인 (최대 1년)'});
+ await usageQueue;const result={};for(const v of Object.values(venues))if(!venue||v.id===venue)result[v.id]={field:0,arena:0,escape:0,project:0};
+ for(let offset=0;;offset+=100){const rows=await (await storageRequest('?id=gte.usage-'+from+'.json&id=lte.usage-'+to+'.json&select=id,data&order=id&limit=100&offset='+offset)).json();for(const row of rows){if(!/^usage-\d{4}-\d{2}-\d{2}\.json$/.test(row.id))continue;for(const [id,counts] of Object.entries(row.data||{}))if(Object.hasOwn(result,id))for(const k of Object.keys(result[id]))result[id][k]+=Number(counts[k])||0;}if(rows.length<100)break;}
+ return send(res,200,{counts:result});
+}
+
 async function route(req,res){try{
 const u=new URL(req.url,'http://localhost');
+ if(u.pathname==='/api/master/usage')return await usageReport(req,res,u);
  if(['/api/master/heygen-video','/api/master/heygen-video-status','/api/master/heygen-library','/api/master/heygen-storage-check','/api/master/heygen-assignments'].includes(u.pathname))return await heygenVideo(req,res,u);
  if(u.pathname==='/api/master/heygen-speech')return await mcSpeech(req,res,u);
  if(u.pathname==='/api/master/heygen-check')return await heygenCheck(req,res);
@@ -1060,7 +1081,7 @@ async function pxConnect(req,res,u,v){
  }
  if(op==='join'){
   if(r.started||!Number.isInteger(b.team)||b.team<0||b.team>=r.names.length||r.slots[b.team])return send(res,409,{error:'이미 등록된 반 또는 시작된 행사입니다'});
-  const token=crypto.randomBytes(24).toString('hex');r.slots[b.team]={token,at:now};return send(res,200,{token,team:b.team,...state()});
+  const token=crypto.randomBytes(24).toString('hex');r.slots[b.team]={token,at:now};usageRecord(r.venue,"project");return send(res,200,{token,team:b.team,...state()});
  }
  if(op==='game-answer'){
  const a=r.slots[b.team],g=r.round;if(!a||!equal(b.token,a.token))return send(res,403,{error:'다시 연결해 주세요'});
