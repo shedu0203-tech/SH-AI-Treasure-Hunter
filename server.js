@@ -530,7 +530,8 @@ if (u.pathname === '/api/final-request' && req.method === 'POST') {
 
       if (u.pathname === '/api/admin/state' && req.method === 'GET') {
         return send(res, 200, {
-          teams: summary(),
+          teams: summary().slice(0,v.event?.teams||MAX_TEAMS),
+          event: v.event ? {id:v.event.id,name:v.event.name,people:v.event.people,teams:v.event.teams,parentId:v.parentId,devices:Object.keys(db.eventDevices||{}).length} : null,
           places: db.places,
           open: db.open,
           testMode: db.testMode === true,
@@ -593,6 +594,7 @@ if (u.pathname === '/api/admin/final-approve') {
       }
 
       if (u.pathname === '/api/admin/reset-team') {
+        if(v.event)return send(res,403,{error:'행사 기록 초기화 불가'});
         const id = String(Number(b.team));
         if (!validId(id)) return send(res, 400, {error: '팀 번호 오류'});
         delete db.teams[id];
@@ -601,6 +603,7 @@ if (u.pathname === '/api/admin/final-approve') {
       }
 
       if (u.pathname === '/api/admin/reset-all') {
+        if(v.event)return send(res,403,{error:'행사 기록 초기화 불가'});
         if (b.confirm !== '전체 초기화') {
           return send(res, 400, {error: '확인 문구 오류'});
         }
