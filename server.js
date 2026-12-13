@@ -900,6 +900,7 @@ async function usageReport(req,res,u){
 
 async function route(req,res){try{
 const u=new URL(req.url,'http://localhost');
+ if(u.pathname==='/venue-admin-test.html'){res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'});return res.end(fs.readFileSync(path.join(root,'venue-admin-test.html')));}
  if(u.pathname==='/api/master/usage')return await usageReport(req,res,u);
  if(['/api/master/heygen-video','/api/master/heygen-video-status','/api/master/heygen-library','/api/master/heygen-storage-check','/api/master/heygen-assignments'].includes(u.pathname))return await heygenVideo(req,res,u);
  if(u.pathname==='/api/master/heygen-speech')return await mcSpeech(req,res,u);
