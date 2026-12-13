@@ -757,7 +757,7 @@ mask: none !important;
 
 <footer>SH에듀컴퍼니 · SH AI TREASURE HUNTER</footer>
 
-<script>(()=>{let v=new URLSearchParams(location.search).get('venue');if(!v){v=prompt('수련원 접속 코드 입력')||'';if(v){const u=new URL(location.href);u.searchParams.set('venue',v.trim());location.replace(u);}}const f=window.fetch.bind(window);window.fetch=(url,opt={})=>{if(typeof url==='string'&&url.startsWith('/api/')){const headers=new Headers(opt.headers||{});headers.set('x-venue',v||'');return f(url,{...opt,headers});}return f(url,opt);};})();</script><script>
+<script>(()=>{let v=new URLSearchParams(location.search).get('venue');if(!v){v=prompt('수련원 접속 코드 입력')||'';if(v){const u=new URL(location.href);u.searchParams.set('venue',v.trim());location.replace(u);}}const f=window.fetch.bind(window);window.fetch=(url,opt={})=>{if(typeof url==='string'&&url.startsWith('/api/')){const headers=new Headers(opt.headers||{});headers.set('x-venue',v||'');if(v?.startsWith('evt-')){try{let d=localStorage.getItem('sh_event_device:'+v);if(!d){d=crypto.randomUUID();localStorage.setItem('sh_event_device:'+v,d);}headers.set('x-event-device',d);}catch{}}return f(url,{...opt,headers});}return f(url,opt);};})();</script><script>
 const $=id=>document.getElementById(id);
 const TOTAL=10;
 let config=null;

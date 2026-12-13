@@ -64,7 +64,7 @@ async function restoreStorage() {
   }
   const remote=new Set();
   for(const row of rows){
-    if(!/^(venues\.json|venues\/(?:[a-f0-9]{12}|public)\/(?:field\.json|project-x-data\.json|escape-data\.json|arena-data\.json))$/.test(row.id))continue;
+    if(!/^(venues\.json|venues\/(?:[a-f0-9]{12}|public|evt-[a-f0-9-]{36})\/(?:event-plans\.json|field\.json|project-x-data\.json|escape-data\.json|arena-data\.json))$/.test(row.id))continue;
     localWrite(path.join(path.dirname(FILE),row.id),row.data); remote.add(row.id);
   }
   const registry=path.join(path.dirname(FILE),'venues.json');
@@ -198,7 +198,7 @@ let motion={token:'',session:'',expires:0,at:0,players:[false,false],scores:[0,0
 const liveFrames=new Map();
 function projectState(){return {...project,players:Object.values(project.players).map(({token,...p})=>p)};}
 
-return {registration:()=>({limit:project.limit,status:project.status,eventName:project.eventName,used:Object.keys(project.players)}),initialize:async()=>{if(!fs.existsSync(FILE))await save();if(!fs.existsSync(projectFile))await saveProject(project);},status:()=>({arenaStatus:arena.status,fieldOpen:db.open,teams:Object.keys(db.teams).length,escapeStatus:ezStatus(),escapeTeams:Object.keys(ez.teams).length,projectStatus:project.status,players:Object.keys(project.players).length}),handle:async(req,res)=>{
+return {eventSnapshot:()=>({results:summary().filter(t=>t.name).map(({id,score,pieces,finalApproved})=>({id,score,pieces,finalApproved})),devices:Object.keys(db.eventDevices||{}).length}),registration:()=>({limit:project.limit,status:project.status,eventName:project.eventName,used:Object.keys(project.players)}),initialize:async()=>{if(!fs.existsSync(FILE))await save();if(!fs.existsSync(projectFile))await saveProject(project);},status:()=>({arenaStatus:arena.status,fieldOpen:db.open,teams:Object.keys(db.teams).length,escapeStatus:ezStatus(),escapeTeams:Object.keys(ez.teams).length,projectStatus:project.status,players:Object.keys(project.players).length}),handle:async(req,res)=>{
 
   try {
     const u = new URL(req.url, 'http://localhost');
@@ -428,7 +428,7 @@ testMode: db.testMode === true
       const b = await read(req);
       const id = String(Number(b.team));
 
-      if (!validId(id)) return send(res, 400, {error: '1~40팀만 가능합니다'});
+      if (!validId(id)|| (v.event && Number(id)>v.event.teams)) return send(res, 400, {error: '등록 가능한 팀 번호를 확인하세요'});
       if (db.teams[id]) return send(res, 409, {
         error: '이미 등록된 팀입니다. 관리자에게 초기화를 요청하세요.'
       });
@@ -443,8 +443,9 @@ testMode: db.testMode === true
 
       normalize(t);
       db.teams[id] = t;
+      if(v.event){const device=String(req.headers["x-event-device"]||"");if(/^[a-f0-9-]{36}$/.test(device)){db.eventDevices ||= {};db.eventDevices[device]=true;}}
       await save();
-      if(!db.testMode)usageRecord(v.id,"field");return send(res, 200, {token: t.token, team: publicTeam(id, t)});
+      if(!db.testMode)usageRecord(v.parentId||v.id,"field");return send(res, 200, {token: t.token, team: publicTeam(id, t)});
     }
 
     if (u.pathname === '/api/me' && req.method === 'GET') {
@@ -940,7 +941,16 @@ if(u.pathname==='/arena-mc-test.html'&&req.method==='GET'){const file=path.join(
 if(u.pathname==='/arena.html'){res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'});return res.end(fs.readFileSync(path.join(root,'arena.html')));}
 if(u.pathname==='/api/project-login'||u.pathname==='/api/arena-login'){if(req.method!=='POST')return send(res,405,{error:'POST만 허용'});const key='pxlogin:'+req.socket.remoteAddress;const now=Date.now();let a=licenseAttempts.get(key);if(!a||a.until<now){a={n:0,until:now+60000};licenseAttempts.set(key,a)}if(++a.n>30)return send(res,429,{error:'잠시 후 다시 시도하세요'});const b=await read(req);const matches=Object.values(venues).filter(v=>active(v)&&(v.programs||['field','project']).includes(u.pathname==='/api/arena-login'?'arena':'project')&&equal(b.password,fixedPassword(v)));if(matches.length!==1)return send(res,403,{error:'비밀번호 또는 계약 상태 확인'});return send(res,200,{venue:matches[0].id,...get(matches[0]).registration()});}
 const id=String(req.headers['x-venue']||u.searchParams.get('venue')||'');
-const v=Object.hasOwn(venues,id)?venues[id]:null;
+let v=Object.hasOwn(venues,id)?venues[id]:null;
+if(id.startsWith('evt-')&&u.pathname.startsWith('/api/')){
+ if(!/^evt-[a-f0-9-]{36}$/.test(id))return send(res,403,{error:'행사 코드 오류'});
+ const rows=await (await storageRequest('?select=id,data&id=like.*event-plans.json')).json();
+ let found=null;for(const row of rows){const m=/^venues\/([a-f0-9]{12})\/event-plans\.json$/.exec(row.id);if(!m||!Array.isArray(row.data))continue;const e=row.data.find(x=>'evt-'+x.id===id);if(e){found={parent:venues[m[1]],e};break;}}
+ if(!found?.parent||!active(found.parent)||found.e.program!=='field'||found.e.status!=='running')return send(res,410,{error:'행사가 시작되지 않았거나 종료되었습니다.'});
+ if(!['/api/config','/api/join','/api/me'].includes(u.pathname)&&!u.pathname.startsWith('/api/admin/')&&!['/api/submit','/api/hint','/api/location','/api/final','/api/lightning'].includes(u.pathname)){/* existing field routes remain available */}
+ if(u.pathname==='/api/admin/events'||u.pathname.startsWith('/api/master/')||/\/(arena|escape|project-x|px-connect)\//.test(u.pathname))return send(res,403,{error:'행사 전용 코드'});
+ v={...found.parent,id,parentId:found.parent.id,event:found.e,programs:['field']};
+}
 if(u.pathname==='/api/master/event-history'){
  if(!master(req))return send(res,401,{error:'통합 관리자 인증 필요'});
  if(req.method!=='GET')return send(res,405,{error:'GET 필요'});
@@ -956,9 +966,19 @@ if(u.pathname==='/api/admin/events'){
  if(req.method==='GET')return send(res,200,{items});
  if(req.method!=='POST')return send(res,405,{error:'GET/POST 필요'});
  const b=await read(req),limits={field:40,project:12,escape:40,arena:2};
+ if(b.action==='start'||b.action==='end'){
+ const x=items.find(x=>x.id===b.id);if(!x||x.program!=='field'||(b.action==='start'?x.status!=='ready'||!active(v):x.status!=='running'))return send(res,409,{error:'행사 상태 확인'});
+ const scope={...v,id:'evt-'+x.id,parentId:v.id,event:x};let item;
+ if(b.action==='start'){
+ const base=path.join(path.dirname(FILE),'venues',v.id,'field.json');let config={};try{config=JSON.parse(fs.readFileSync(base,'utf8'))}catch{}
+ await durableWrite(path.join(path.dirname(FILE),'venues',scope.id,'field.json'),{teams:{},places:config.places||missions.map(m=>m.place),gps:config.gps||Array(COUNT).fill(null),open:true,testMode:false,eventDevices:{}});
+ handlers.delete(scope.id);item={...x,status:'running',startedAt:new Date().toISOString()};
+ }else{const h=get(scope);const snapshot=h.eventSnapshot();item={...x,status:'ended',endedAt:new Date().toISOString(),...snapshot};}
+ await durableWrite(file,items.map(y=>y.id===x.id?item:y));if(b.action==='end')handlers.delete(scope.id);return send(res,200,{item});
+ }
  if(b.action==='cancel'){
  const x=items.find(x=>x.id===b.id);const reason=typeof b.reason==='string'?b.reason.trim().slice(0,300):'';
- if(!x||x.status==='cancelled'||!reason)return send(res,409,{error:'취소 대상 및 사유 확인'});
+ if(!x||x.status!=='ready'||!reason)return send(res,409,{error:'취소 대상 및 사유 확인'});
  const item={...x,status:'cancelled',cancelledAt:new Date().toISOString(),cancelReason:reason};
  await durableWrite(file,items.map(y=>y.id===x.id?item:y));return send(res,200,{item});
  }
