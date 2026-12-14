@@ -666,7 +666,7 @@ if (![
   'class-maker-test.html',
   'class-maker-v15.html',
   'class-maker-v16.html',
-  'class-maker-v17.html','class-maker-v18.html','class-maker-v19.html','class-maker-v20.html',
+  'class-maker-v17.html','class-maker-v18.html','class-maker-v19.html','class-maker-v20.html','class-maker-v21.html',
   'project-x-test.html',
   'project-x-block-pop.html','block-pop-v6-test.html',
   'block-pop-intro.mp4',
@@ -912,6 +912,21 @@ async function usageReport(req,res,u){
 
 
 let cmActive=0;
+let cmVideoTask=null,cmVideoBusy=false;
+async function cmVideo(req,res,u){
+ if(req.method!=='POST'||!master(req))return send(res,401,{error:'관리자 인증 필요'});
+ if(!process.env.RUNWAYML_API_SECRET)return send(res,503,{error:'관리자가 영상 API 설정을 완료해야 합니다.'});
+ const headers={Authorization:'Bearer '+process.env.RUNWAYML_API_SECRET,'X-Runway-Version':'2024-11-06','Content-Type':'application/json'};
+ try{
+ if(u.pathname.endsWith('/video-start')){
+ if(cmVideoBusy||cmVideoTask)return send(res,409,{error:'이미 생성 요청이 있습니다. 상태 확인을 누르세요.'});
+ cmVideoBusy=true;
+ try{const r=await fetch('https://api.dev.runwayml.com/v1/text_to_video',{method:'POST',headers,body:JSON.stringify({model:'gen4.5',ratio:'1280:720',duration:10,promptText:'Original cinematic 3D animated family adventure. Four fictional school friends chat in a sunny classroom, naturally gesturing. A glowing blue magical doorway appears, their faces light up in surprise. Camera smoothly arcs around them as the doorway reveals a breathtaking floating island world. Expressive character animation, cinematic lighting, no text, no logos, no real likenesses.'}),signal:AbortSignal.timeout(30000)});if(!r.ok)return send(res,502,{error:'영상 요청 실패 HTTP '+r.status});const j=await r.json();if(!/^[a-zA-Z0-9-]{10,100}$/.test(j.id||''))throw Error();cmVideoTask=j.id;return send(res,200,{status:'PENDING'});}finally{cmVideoBusy=false;}
+ }
+ if(!cmVideoTask)return send(res,404,{error:'생성 요청 없음'});
+ const r=await fetch('https://api.dev.runwayml.com/v1/tasks/'+cmVideoTask,{headers,signal:AbortSignal.timeout(20000)});if(!r.ok)return send(res,502,{error:'상태 조회 실패 HTTP '+r.status});const j=await r.json();return send(res,200,{status:j.status,output:j.status==='SUCCEEDED'&&typeof j.output?.[0]==='string'&&j.output[0].startsWith('https://')?j.output[0]:null});
+ }catch{return send(res,502,{error:'영상 서비스 연결 실패. 중복 결제 방지를 위해 관리자 확인 필요'});}
+}
 async function cmApi(req,res,u){
  if(req.method!=='POST')return send(res,405,{error:'POST 필요'});
  if(!master(req))return send(res,401,{error:'관리자 PIN 확인'});
@@ -951,6 +966,7 @@ async function cmApi(req,res,u){
 
 async function route(req,res){try{
 const u=new URL(req.url,'http://localhost');
+if(['/api/class-maker/video-start','/api/class-maker/video-status'].includes(u.pathname))return await cmVideo(req,res,u);
 if(u.pathname.startsWith('/api/class-maker/'))return await cmApi(req,res,u);
 if(u.pathname==='/api/master/remember'){if(req.method!=='POST'||!master(req))return send(res,401,{error:'관리자 인증 필요'});return send(res,200,{token:issueRemember('master',process.env.ADMIN_PIN)});}
 if(validRemember(req.headers['x-admin-pin'],'master',process.env.ADMIN_PIN))req.headers['x-admin-pin']=process.env.ADMIN_PIN;
