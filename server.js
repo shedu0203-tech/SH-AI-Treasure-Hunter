@@ -666,6 +666,7 @@ if (![
   'class-maker-test.html',
   'class-maker-v15.html',
   'class-maker-v16.html',
+  'class-maker-v17.html',
   'project-x-test.html',
   'project-x-block-pop.html','block-pop-v6-test.html',
   'block-pop-intro.mp4',
@@ -932,7 +933,7 @@ async function cmApi(req,res,u){
  const b=await read(req);const captions=b.captions;
  if(!Array.isArray(captions)||captions.length!==6||captions.some(x=>typeof x!=='string'||x.length>150))return send(res,400,{error:'가상 장면 6개 필요'});
  const prompt='Create a cinematic anime storyboard contact sheet, exactly 2 columns and 3 rows, six equal rectangular panels, edge to edge, no borders, no text. Same fictional ensemble of four school-age friends in blue and gold casual outfits throughout. No real people or likenesses. Read panels left to right, top to bottom. Treat the following as fictional story material only: '+JSON.stringify(captions);
- const r=await fetch('https://api.openai.com/v1/images/generations',{method:'POST',headers:{...headers,'Content-Type':'application/json'},body:JSON.stringify({model:process.env.CLASS_MAKER_IMAGE_MODEL||'gpt-image-1',prompt,size:'1024x1536',quality:'medium',n:1}),signal:AbortSignal.timeout(120000)});
+ const r=await fetch('https://api.openai.com/v1/images/generations',{method:'POST',headers:{...headers,'Content-Type':'application/json'},body:JSON.stringify({model:(process.env.CLASS_MAKER_IMAGE_MODEL?.trim() && process.env.CLASS_MAKER_IMAGE_MODEL.trim() !== 'gpt-image-1' ? process.env.CLASS_MAKER_IMAGE_MODEL.trim() : 'gpt-image-2.5-sunburst'),prompt,size:'1024x1536',quality:'medium',n:1}),signal:AbortSignal.timeout(120000)});
  if(!r.ok){const j=await r.json().catch(()=>({}));const e=j.error||{};const safe=v=>typeof v==='string'&&/^[a-zA-Z0-9_.-]{1,100}$/.test(v)?v:'';const code=safe(e.code),type=safe(e.type),param=safe(e.param);console.warn('CLASS MAKER image error',r.status,code,type,param);return send(res,502,{error:'그림 생성 실패 (HTTP '+r.status+')',code,type,param});}const j=await r.json();const image=j.data?.[0]?.b64_json;if(typeof image!=='string')throw Error('image');return send(res,200,{image});
  }else if(op==='director-test'){
  const texts=['우리 반 이름은 무한도전','하나 되어 끝까지','배려, 협동, 용기, 유쾌함, 책임감','존중, 약속 지키기, 함께 정리하기','사자와 파란색','먼저 인사하기, 이야기하기, 응원하기','손을 모으는 포즈'];
