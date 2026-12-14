@@ -666,7 +666,7 @@ if (![
   'class-maker-test.html',
   'class-maker-v15.html',
   'class-maker-v16.html',
-  'class-maker-v17.html','class-maker-v18.html','class-maker-v19.html','class-maker-v20.html','class-maker-v21.html',
+  'class-maker-v17.html','class-maker-v18.html','class-maker-v19.html','class-maker-v20.html','class-maker-v21.html','class-maker-v22.html',
   'project-x-test.html',
   'project-x-block-pop.html','block-pop-v6-test.html',
   'block-pop-intro.mp4',
