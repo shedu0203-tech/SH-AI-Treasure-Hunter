@@ -663,6 +663,7 @@ if (![
   'arena-image-test.html','blue-front.png','red-front.png','blue-back.png','red-back.png',
   'arena-mc-v21.html','arena-mc.glb',
   'demo.html',
+  'class-maker-test.html',
   'project-x-test.html',
   'project-x-block-pop.html','block-pop-v6-test.html',
   'block-pop-intro.mp4',
