@@ -664,6 +664,7 @@ if (![
   'arena-mc-v21.html','arena-mc.glb',
   'demo.html',
   'class-maker-test.html',
+  'class-maker-v15.html',
   'project-x-test.html',
   'project-x-block-pop.html','block-pop-v6-test.html',
   'block-pop-intro.mp4',
