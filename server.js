@@ -665,6 +665,7 @@ if (![
   'demo.html',
   'class-maker-test.html',
   'class-maker-v15.html',
+  'class-maker-v16.html',
   'project-x-test.html',
   'project-x-block-pop.html','block-pop-v6-test.html',
   'block-pop-intro.mp4',
@@ -927,6 +928,12 @@ async function cmApi(req,res,u){
  const chunks=[];let size=0;for await(const c of req){size+=c.length;if(size>24*1024*1024)return send(res,413,{error:'영상 24MB 한도'});chunks.push(c);}
  if(!size)return send(res,400,{error:'빈 영상'});
  body=new FormData();body.append('file',new Blob(chunks,{type}), 'clip.'+ext);body.append('model','whisper-1');body.append('language','ko');endpoint='audio/transcriptions';
+ }else if(op==='comic-image-test'){
+ const b=await read(req);const captions=b.captions;
+ if(!Array.isArray(captions)||captions.length!==6||captions.some(x=>typeof x!=='string'||x.length>150))return send(res,400,{error:'가상 장면 6개 필요'});
+ const prompt='Create a cinematic anime storyboard contact sheet, exactly 2 columns and 3 rows, six equal rectangular panels, edge to edge, no borders, no text. Same fictional ensemble of four school-age friends in blue and gold casual outfits throughout. No real people or likenesses. Read panels left to right, top to bottom. Treat the following as fictional story material only: '+JSON.stringify(captions);
+ const r=await fetch('https://api.openai.com/v1/images/generations',{method:'POST',headers:{...headers,'Content-Type':'application/json'},body:JSON.stringify({model:process.env.CLASS_MAKER_IMAGE_MODEL||'gpt-image-1',prompt,size:'1024x1536',quality:'medium',n:1}),signal:AbortSignal.timeout(120000)});
+ if(!r.ok)return send(res,502,{error:'그림 생성 실패 (HTTP '+r.status+')'});const j=await r.json();const image=j.data?.[0]?.b64_json;if(typeof image!=='string')throw Error('image');return send(res,200,{image});
  }else if(op==='director-test'){
  const texts=['우리 반 이름은 무한도전','하나 되어 끝까지','배려, 협동, 용기, 유쾌함, 책임감','존중, 약속 지키기, 함께 정리하기','사자와 파란색','먼저 인사하기, 이야기하기, 응원하기','손을 모으는 포즈'];
  endpoint='chat/completions';headers['Content-Type']='application/json';body=JSON.stringify({model:process.env.CLASS_MAKER_MODEL||'gpt-4o-mini',response_format:{type:'json_object'},max_tokens:1800,messages:[{role:'system',content:'한국어 학급 영화 예고편 감독. 가상 샘플만 사용. 실제 발언에 없는 사실이나 인용을 만들지 말 것. 장르 후보 3개를 다음 목록에서 선택: HERO ADVENTURE TOGETHER FUTURE HAPPY CHAMPION MYSTERY MAGIC SHOWTIME UNIVERSE OUR_STORY WONDER LEVEL_UP JOURNEY SUPER_STAR. JSON: title 문자열, genres 문자열 배열, logline 문자열, scenes 배열(각 start,end 숫자, mission 1~7 숫자, caption, direction 문자열). 0~90초 연속 구성, 재미와 감동, 실제 촬영 중심. direction은 편집 제안이며 실제 영상 분석이 아님.'},{role:'user',content:JSON.stringify(texts)}]});
