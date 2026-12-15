@@ -703,6 +703,8 @@ if (![
   'ar-test.html',
   'treasure-field-test.html',
   'treasure-field-ar-test.html',
+  'treasure-field-xr-menu.html',
+  'treasure-field-xr-test.html',
   'treasure-rookie-m01.mp4',
   'treasure-star-example.jpg',
   'rookie-mission-test.html',
