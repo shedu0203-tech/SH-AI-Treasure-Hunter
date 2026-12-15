@@ -701,6 +701,8 @@ if (![
   'index.html',
   'admin.html',
   'ar-test.html',
+  'treasure-field-test.html',
+  'treasure-field-ar-test.html',
   'rookie-mission-test.html',
   'legend-test.html',
   'legend.glb',
