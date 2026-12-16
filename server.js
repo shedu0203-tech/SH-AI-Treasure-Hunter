@@ -1172,7 +1172,7 @@ async function pxConnect(req,res,u,v){
   if(!Array.isArray(b.names)||b.names.length<1||b.names.length>12)return send(res,400,{error:'반 수 확인'});
   if(b.headcounts!==undefined&&(!Array.isArray(b.headcounts)||b.headcounts.length!==b.names.length||b.headcounts.some(n=>!Number.isInteger(n)||n<1||n>200)))return send(res,400,{error:'반별 인원 확인'});
   const id=crypto.randomBytes(16).toString('hex'),host=crypto.randomBytes(24).toString('hex');
-  pxRooms.set(id,{host,venue:v?.id||'',event:String(b.event||'').slice(0,80),names:b.names.map(x=>String(x).slice(0,40)),headcounts:b.headcounts||null,slots:{},started:false,expires:now+12*3600000});return send(res,200,{id,host});
+  pxRooms.set(id,{host,venue:v?.id||'',event:String(b.event||'').slice(0,80),names:b.names.map(x=>String(x).slice(0,40)),headcounts:b.headcounts||null,demo:!v&&b.demo===true,slots:{},started:false,expires:now+12*3600000});return send(res,200,{id,host});
  }
  const r=pxRooms.get(b.id);if(!r)return send(res,404,{error:'행사가 종료되었거나 연결이 만료되었습니다'});
  if(r.venue&&(!venues[r.venue]||!active(venues[r.venue])))return send(res,403,{error:'계약 상태 확인'});
@@ -1226,6 +1226,7 @@ async function pxConnect(req,res,u,v){
  if(op==='game-pause'&&r.round&&!r.round.closed&&r.round.kind==='reverse'){const g=r.round;if(g.paused){g.start+=now-g.paused;g.paused=0;}else g.paused=now;return send(res,200,state());}
  if(op==='game-close'&&r.round){const g=r.round;if(!g.closed){if(!b.skip&&(g.paused||(g.kind==='rps'?Object.keys(g.answers).length!==r.names.length:now-g.start<90000)))return send(res,409,{error:'게임 진행 중'});if(!b.skip){if(g.kind==='rps'){r.names.forEach((_,i)=>{r.totals[i]+=Math.round(100*g.answers[i]/(r.headcounts?.[i]||200));});}else r.names.forEach((_,i)=>{for(let k=0;k<5;k++)r.totals[i]+=g.answers[i+':'+k]||0;});}g.closed=true;(r.completed ||= []).push(g.kind);}return send(res,200,state());}
  if(op==='test'&&!r.started){r.testAt=now;for(const a of Object.values(r.slots)){a.passed=false;a.baseSum=0;a.baseN=0;}return send(res,200,state());}
+ if(op==='demo-start'){if(!r.demo||r.started||!state().connected.every(Boolean))return send(res,409,{error:'체험 참가 연결 확인'});r.started=true;return send(res,200,state());}
  if(op==='start'){if(!r.cameraId||!state().cameraReady.every(Boolean)||!state().deviceMic.every(Boolean)||!state().connected.every(Boolean))return send(res,409,{error:'모든 반 연결을 확인하세요'});r.started=true;return send(res,200,state());}
  if(op==='energy-start'&&r.started&&!r.measuring&&!r.scores){r.measuring=true;r.camSums=r.names.map(()=>0);r.camCounts=r.names.map(()=>0);for(const a of Object.values(r.slots)){a.sum=0;a.n=0;a.energy=0;a.sampleAt=0;}return send(res,200,state());}
  if(op==='energy-end'&&r.started){if(!r.scores)r.scores=r.names.map((_,i)=>{const a=r.slots[i];return r.cameraId?(r.camCounts?.[i]?Math.round(r.camSums[i]/r.camCounts[i]):null):Math.round((a?.sum||0)/Math.max(1,a?.n||0));});r.measuring=false;r.totals ||= r.scores.map(v=>v??0);return send(res,200,state());}
