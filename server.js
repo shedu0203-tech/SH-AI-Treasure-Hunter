@@ -695,6 +695,7 @@ if (![
   'trial-escape.html',
   'trial-field.html',
   'trial-ar.html',
+  'trial-rookie.png','trial-ace.png','trial-rookie.mp4','trial-ace.mp4',
   'escape.html',
   'escape-cover.jpg',
   'escape-icon.png',
