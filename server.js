@@ -691,7 +691,7 @@ if (![
   'adventure-share.jpg',
   'adventure-share-v56.jpg',
   'trial-arena.html',
-   'trial-project-x-energy-test.html','PROJECT_X_opening_V2.mp4','typography.mp4','master-check.html','42196.mp4','master-poster.jpg',
+   'trial-project-x-energy-test.html','project-x-main-studio.jpg','project-x-common-guide.mp4','project-x-block-pop-trailer.mp4','PROJECT_X_opening_V2.mp4','typography.mp4','master-check.html','42196.mp4','master-poster.jpg',
    'trial-project-x.html','project-x-demo.html','project-x-demo-block-pop.html','px-demo-block-pop.mp4',
   'trial-escape.html',
   'trial-field.html',
