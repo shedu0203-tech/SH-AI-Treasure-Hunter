@@ -691,6 +691,7 @@ if (![
   'adventure-share.jpg',
   'adventure-share-v56.jpg',
   'trial-arena.html',
+   'trial-project-x-energy-test.html','PROJECT_X_opening_V2.mp4','typography.mp4',
    'trial-project-x.html','project-x-demo.html','project-x-demo-block-pop.html','px-demo-block-pop.mp4',
   'trial-escape.html',
   'trial-field.html',
