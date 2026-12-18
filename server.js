@@ -973,8 +973,57 @@ async function cmApi(req,res,u){
  }catch{return send(res,502,{error:'AI 처리 실패. 다시 시도하세요.'});}finally{cmActive--;}
 }
 
+// Independent temporary signaling rooms for the rowing test.
+// Only WebRTC negotiation messages, no images, video, audio, pose or student records.
+const rowingRooms=new Map(),rowingCreateRates=new Map();
+const ROW_TTL=45*60*1000,ROW_CAP=96;
+const rowingToken=()=>crypto.randomBytes(24).toString('hex');
+function rowingPrune(now){for(const [k,v] of rowingRooms)if(v.expires<=now)rowingRooms.delete(k);for(const [k,v] of rowingCreateRates)if(v.until<=now)rowingCreateRates.delete(k);}
+function rowingSlot(){return{toHost:[],toPhone:[],hostSeq:0,phoneSeq:0,session:null};}
+async function rowingSignaling(req,res,u){
+ if(req.method!=='POST')return send(res,405,{error:'POST만 허용'});
+ const now=Date.now();rowingPrune(now);
+ let b;try{b=await read(req);}catch{return send(res,400,{error:'연결 요청 형식 확인'});}
+ if(!b||typeof b!=='object'||Array.isArray(b))return send(res,400,{error:'연결 요청 확인'});
+ const op=u.pathname.slice('/api/rowing-test/'.length);
+ if(op==='create'){
+   if(rowingRooms.size>=ROW_CAP)return send(res,429,{error:'연결 대기실이 많습니다. 잠시 후 다시 시도하세요.'});
+   const ip=String(req.socket.remoteAddress||'unknown');let rate=rowingCreateRates.get(ip);
+   if(!rate||rate.until<=now){rate={n:0,until:now+60000};rowingCreateRates.set(ip,rate);}
+   if(++rate.n>15)return send(res,429,{error:'잠시 후 다시 연결하세요.'});
+   const id=rowingToken(),host=rowingToken(),keys=[rowingToken(),rowingToken()];
+   rowingRooms.set(id,{host,keys,slots:[rowingSlot(),rowingSlot()],expires:now+ROW_TTL});
+   return send(res,200,{id,host,keys});
+ }
+ if(typeof b.room!=='string'||b.room.length!==48||typeof b.key!=='string'||b.key.length!==48)return send(res,403,{error:'연결 링크 확인'});
+ const r=rowingRooms.get(b.room);if(!r)return send(res,404,{error:'연결 시간이 종료되었습니다. 새 링크를 만드세요.'});
+ const isHost=equal(b.key,r.host);
+ if(op==='close'){if(!isHost)return send(res,403,{error:'화면 연결 권한 확인'});rowingRooms.delete(b.room);return send(res,200,{ok:true});}
+ if(!Number.isInteger(b.team)||b.team<0||b.team>1)return send(res,400,{error:'팀 확인'});
+ if(!isHost&&!equal(b.key,r.keys[b.team]))return send(res,403,{error:'팀 연결 권한 확인'});
+ const slot=r.slots[b.team];
+ if(op==='poll'){
+   const after=Number.isSafeInteger(b.after)&&b.after>=0?b.after:0,queue=isHost?slot.toHost:slot.toPhone;
+   return send(res,200,{messages:queue.filter(m=>m.seq>after)});
+ }
+ if(op!=='signal')return send(res,404,{error:'연결 명령 없음'});
+ const kind=b.kind,value=b.value,session=b.session;
+ if(typeof session!=='string'||!(/^[a-f0-9]{32}$/).test(session))return send(res,400,{error:'카메라 세션 확인'});
+ if(kind!=='offer'&&slot.session!==session)return send(res,409,{error:'새 카메라 연결을 사용하세요.'});
+ if(!(isHost?['answer','ice']:['offer','ice','left']).includes(kind)||!value||typeof value!=='object'||Array.isArray(value))return send(res,400,{error:'연결 신호 확인'});
+ if(JSON.stringify(value).length>14000)return send(res,400,{error:'연결 신호 크기 초과'});
+ if(kind==='offer'&&(!value.sdp||value.sdp.type!=='offer'||typeof value.sdp.sdp!=='string'||typeof value.mirror!=='boolean'))return send(res,400,{error:'카메라 연결 신호 확인'});
+ if(kind==='answer'&&(value.type!=='answer'||typeof value.sdp!=='string'))return send(res,400,{error:'화면 연결 신호 확인'});
+ if(kind==='ice'&&typeof value.candidate!=='string')return send(res,400,{error:'통신 신호 확인'});
+ if(kind==='offer'){slot.toHost=[];slot.toPhone=[];slot.session=session;}
+ const queue=isHost?slot.toPhone:slot.toHost,seq=isHost?++slot.phoneSeq:++slot.hostSeq;
+ queue.push({seq,kind,value,session});if(queue.length>128)queue.splice(0,queue.length-128);
+ return send(res,200,{ok:true,before:slot.phoneSeq});
+}
+
 async function route(req,res){try{
 const u=new URL(req.url,'http://localhost');
+if(u.pathname.startsWith('/api/rowing-test/'))return await rowingSignaling(req,res,u);
 if(['/api/class-maker/video-start','/api/class-maker/video-status'].includes(u.pathname))return await cmVideo(req,res,u);
 if(u.pathname.startsWith('/api/class-maker/'))return await cmApi(req,res,u);
 if(u.pathname==='/api/master/remember'){if(req.method!=='POST'||!master(req))return send(res,401,{error:'관리자 인증 필요'});return send(res,200,{token:issueRemember('master',process.env.ADMIN_PIN)});}
@@ -1238,5 +1287,5 @@ async function pxConnect(req,res,u,v){
 }
 
 let queue=Promise.resolve();
-async function start(){venues=await restoreStorage();http.createServer((req,res)=>{const pathname=new URL(req.url,'http://localhost').pathname;if(pathname.startsWith('/api/class-maker/')||!pathname.startsWith('/api/')||pathname==='/api/px-connect/mc-speech')return route(req,res);const task=queue.then(()=>route(req,res));queue=task.catch(()=>{});}).listen(PORT,()=>console.log('Supabase storage ready; listening on '+PORT));}
+async function start(){venues=await restoreStorage();http.createServer((req,res)=>{const pathname=new URL(req.url,'http://localhost').pathname;if(pathname.startsWith('/api/class-maker/')||pathname.startsWith('/api/rowing-test/')||!pathname.startsWith('/api/')||pathname==='/api/px-connect/mc-speech')return route(req,res);const task=queue.then(()=>route(req,res));queue=task.catch(()=>{});}).listen(PORT,()=>console.log('Supabase storage ready; listening on '+PORT));}
 start().catch(e=>{console.error('Storage startup failed:',e.message);process.exit(1)});
