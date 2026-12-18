@@ -11,12 +11,44 @@
 .screen:fullscreen{display:flex;flex-direction:column;width:100%;height:100%;border:0;border-radius:0;background:#071524}.screen:fullscreen .canvas-box{flex:1;aspect-ratio:auto;min-height:0}.screen:fullscreen .scoreboard{flex-shrink:0}.screen:fullscreen .race-foot{flex-shrink:0}
 @media (max-width:760px){header{padding:15px 13px 8px}.wrap{padding:0 12px 25px}.head-meta{font-size:11px}.brand{font-size:10px}.scoreboard{padding:10px 12px;grid-template-columns:1fr 100px 1fr}.team-name{font-size:12px}.score-main{font-size:30px}.score-main span{font-size:11px}.crew-status i{width:18px}.canvas-box{aspect-ratio:1.85/1}.race-caption{font-size:8px;padding:5px 7px;top:8px;left:8px}.pace-call{top:8px;font-size:14px;min-width:0;padding:7px 12px}.race-foot{font-size:11px;padding:9px 10px}.lower{grid-template-columns:1fr;gap:10px}.panel-body{padding:12px}.panel-head{padding:11px 12px}.section-label{font-size:12px}.label-row small{font-size:10px}.seat{min-height:73px}.overlay h2{font-size:37px}.overlay.countdown h2{font-size:100px}.overlay p{font-size:12px}.overlay .eyebrow{font-size:9px}.score-main{font-size:27px}.timer b{font-size:35px}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}.timer.urgent b{animation:none}}
+
+/* V3: rhythm cues and in-arena camera */
+.canvas-box{aspect-ratio:2/1;min-height:240px}
+.pace-call{top:12px;min-width:190px;padding:12px 24px;border:2px solid #ffffffa0;border-radius:13px;font-size:clamp(17px,2.8vw,34px);letter-spacing:-.04em;font-weight:1000;color:#101a2c;background:#ffda54;box-shadow:0 0 28px #ffe17160;z-index:3;transition:background .08s}
+.pace-call.extend{background:#ffda54;color:#17263a;border-color:#fff1b0;box-shadow:0 0 24px #ffe17170}
+.pace-call.pull{background:#087dff;color:#fff;border-color:#92d9ff;box-shadow:0 0 28px #2f9bff80}
+.beat-track{height:8px;z-index:3}.beat-track div{transition:none;background:#ffda54}.beat-track div.pull{background:#299bff}
+.rhythm-key{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end;font-size:11px;color:#aac3d6}.rhythm-key b{display:inline-flex;align-items:center;gap:5px;color:#e7f4ff;white-space:nowrap}.rhythm-key i{width:11px;height:11px;border-radius:3px;display:inline-block}.rhythm-key .yellow{background:#ffda54}.rhythm-key .blue{background:#188bff}
+#cameraDock{position:absolute;z-index:6;top:11px;right:11px;width:23%;max-width:300px;border:1px solid #b7e1ee;box-shadow:0 5px 25px #0007;border-radius:11px;overflow:hidden;background:#072133;pointer-events:none}
+#cameraDock .dock-head{display:flex;align-items:center;justify-content:space-between;gap:4px;padding:6px 8px;border-bottom:1px solid #ffffff30;font-size:10px;font-weight:900;color:#f0fcff}
+#cameraDock .dock-head span{color:#74ffba;font-size:9px;white-space:nowrap}
+#cameraDock .camera-box{width:100%;max-height:none;min-height:0;aspect-ratio:16/9;border:0;border-radius:0;margin:0;background:#061b25}
+#cameraDock .zone b{font-size:9px;padding:3px 4px;top:4px}
+#cameraDock .zone span{height:3px;bottom:4px}
+.crew-status i.ready{background:#ffda54;box-shadow:0 0 7px #ffe26780}
+.team-score.blue i.hit,.team-score.red i.hit{background:#4cf6bd;box-shadow:0 0 9px #4cf6bd}
+.zone.ready{border-color:#ffda54;background:#ffda5415}
+.zone.hit{border-color:#75e6ff;background:#248dff30}
+.seat.ready{border-color:#ffda54;color:#ffe592}.seat.hit{background:#116b93;color:white;border-color:#78d8ff}
+.all.extend{background:#ffda54;color:#142a3e}.all.pull{background:#168aff;color:#fff}
+.touch-cue{font-weight:900;font-size:13px;letter-spacing:.02em}
+@media(max-width:760px){
+ .canvas-box{aspect-ratio:1.45/1;min-height:240px}
+ .pace-call{top:9px;min-width:0;font-size:16px;padding:8px 13px;border-radius:9px}
+ #cameraDock{top:49px;right:7px;width:27%;border-radius:7px}
+ #cameraDock .dock-head{padding:3px 4px;font-size:7.5px}
+ #cameraDock .dock-head span{font-size:7px}
+ #cameraDock .zone b{font-size:7px;padding:2px;top:2px}
+ .rhythm-key{font-size:9px;gap:6px}
+ .rhythm-key i{height:8px;width:8px}
+}
+.screen:fullscreen .canvas-box{aspect-ratio:auto;min-height:0}
 </style>
 </head>
 <body>
 <header><div><div class="brand"><strong>BATTLE ARENA</strong> / GAME 03</div><h1>TEAM ROWING RACE</h1><div class="head-meta">3인 협동 로잉 레이스 · 60초 팀 대항전</div></div><button class="audio" id="sound" aria-pressed="true">🔊 사운드 켜짐</button></header>
 <main class="wrap">
-<div class="label-row"><div class="section-label">대형 스크린 경기 화면</div><small>청팀 VS 홍팀</small></div>
+<div class="label-row"><div class="section-label">대형 스크린 경기 화면</div><div class="rhythm-key"><b><i class="yellow"></i> 팔 펴기</b><b><i class="blue"></i> 당기기</b></div></div>
 <section class="screen">
 <div class="scoreboard">
 <div class="team-score blue"><div class="team-name"><i class="name-dot"></i> 청팀 <span id="blueAI"></span></div><div class="score-main"><b id="blueScore">0.0</b><span>m</span></div><div id="blueCrew" class="crew-status"><i></i><i></i><i></i></div></div>
@@ -25,8 +57,9 @@
 </div>
 <div class="canvas-box" id="canvasBox">
 <canvas id="race" aria-label="청팀과 홍팀 보트의 실시간 경주"></canvas>
-<div class="race-caption">LIVE RACE</div>
-<div id="pace" class="pace-call" hidden>준비</div>
+<div class="race-caption">↑ 진행 방향</div>
+<div id="pace" class="pace-call extend" hidden>팔 펴기</div>
+<div id="cameraDock" hidden><div class="dock-head">선수 카메라 <span>● LIVE</span></div></div>
 <div class="beat-track"><div id="beatBar"></div></div>
 <div id="overlay" class="overlay"><div class="overlay-inner"><div class="eyebrow" id="overKicker">BATTLE ARENA · TEAM CHALLENGE</div><h2 id="overTitle">함께 저어라!</h2><p id="overDesc">3명이 호흡을 맞출수록 더 빠르게 전진합니다.</p></div></div>
 </div>
@@ -41,7 +74,7 @@
 <button class="mode" data-mode="cam3" aria-pressed="false"><strong>3인 카메라</strong><small>청팀 vs AI</small></button>
 <button class="mode" data-mode="cam6" aria-pressed="false"><strong>6인 카메라</strong><small>3인 vs 3인</small></button>
 </div>
-<p class="rules" id="rules">“당겨요!” 신호에 3개 선수 버튼을 같은 박자에 누르세요. 혼자라면 동시 당기기 버튼을 이용하세요. 60초 후 이동 거리가 긴 팀이 승리합니다.</p>
+<p class="rules" id="rules">노란색 팔 펴기와 파란색 당기기 신호에 맞춰 매번 버튼을 누르세요. 혼자라면 3명 동시 동작 버튼을 이용하세요. 두 동작을 모두 맞춘 선수가 가속에 참여합니다.</p>
 <button id="start" class="start">경기 시작</button>
 <div class="secondary"><button id="reset">다시 준비</button><button id="fullscreen">경기 화면 크게</button></div>
 </div>
@@ -50,30 +83,30 @@
 <div class="panel-head"><b id="controlTitle">선수 조작 화면 · 청팀</b><small id="controlSub">3인 협동 터치</small></div>
 <div class="panel-body">
 <div id="touchView">
-<div class="team-touch-title">신호에 맞춰 당기세요</div>
+<div class="team-touch-title touch-cue" id="touchCue">노랑 · 팔 펴기 / 파랑 · 당기기</div>
 <div class="crew-grid" id="crewButtons">
 <button class="seat" data-person="0"><strong>01</strong>선수 1<small>A</small></button>
 <button class="seat" data-person="1"><strong>02</strong>선수 2<small>S</small></button>
 <button class="seat" data-person="2"><strong>03</strong>선수 3<small>D</small></button>
 </div>
-<button id="allPull" class="all">3명 동시 당기기 · 테스트 (SPACE)</button>
+<button id="allPull" class="all">3명 동시 동작 · 테스트 (SPACE)</button>
 <div class="help">터치 테스트에서는 홍팀을 AI가 조작합니다. 실제 협동 경기는 카메라 모드로 전환하세요.</div>
 </div>
 <div id="cameraView" hidden>
 <div class="camera-tools"><label for="cameraLens">카메라 선택</label><select id="cameraLens"><option value="auto-back">후면 카메라 · 광각 우선</option><option value="auto-front">전면 카메라</option></select><button id="wideLens" type="button" disabled>가장 넓게</button><button id="cameraFull" type="button">미리보기 크게</button></div>
 <div class="camera-tip">휴대폰을 가로로 놓고, 선수 3명 모두 상반신이 들어올 때까지 카메라를 뒤로 이동하세요. 각 선수는 자신의 구역 안에 자리해 주세요.</div>
-<div class="camera-box" id="cameraBox">
+<div id="cameraHome"><div class="camera-box" id="cameraBox">
 <video id="video" autoplay muted playsinline></video>
 <div class="camera-placeholder">후면 카메라를 켜고 카메라와 거리를 두어 선수 전원이 화면에 들어오게 해 주세요.</div>
 <div id="zones" class="zones"></div>
-</div>
+</div></div>
 <div class="camera-actions"><button id="cameraToggle">카메라 켜기</button><span id="cameraStatus" aria-live="polite">카메라 연결 전</span></div>
-<div class="help">팔을 편안하게 앞으로 뻗었다가 신호에 맞춰 당겨요. 구역별 움직임을 감지하는 테스트 기능이며 정확한 자세를 판별하지는 않습니다.</div>
+<div class="help">노란색에 팔을 펴고 파란색에 당겨요. 각 구역의 두 박자 움직임을 감지하는 테스트이며 팔 관절의 실제 자세를 판별하지는 않습니다.</div>
 </div>
 </div>
 </section>
 </div>
-<div class="footer">TEAM ROWING RACE · 독립 테스트판 V2</div>
+<div class="footer">TEAM ROWING RACE · 독립 테스트판 V3</div>
 </main>
 <script>
 (() => {
@@ -82,10 +115,10 @@ const $=id=>document.getElementById(id);
 const ui={race:$("race"),box:$("canvasBox"),overlay:$("overlay"),kicker:$("overKicker"),title:$("overTitle"),desc:$("overDesc"),pace:$("pace"),beat:$("beatBar"),status:$("raceStatus"),lead:$("lead"),seconds:$("seconds"),timer:$("timer"),scores:[$("blueScore"),$("redScore")],crews:[$("blueCrew"),$("redCrew")],start:$("start"),reset:$("reset"),rules:$("rules"),camera:$("cameraBox"),video:$("video"),cameraStatus:$("cameraStatus"),cameraToggle:$("cameraToggle"),zones:$("zones"),touchView:$("touchView"),cameraView:$("cameraView")};
 const ctx=ui.race.getContext("2d");
 const COLORS=["#35c9ff","#ff6276"], DARKS=["#0966a2","#b52b59"];
-const GAME_SECONDS=60, BEAT=1.8, PULL_START=.48,PULL_END=1.36;
-let mode="touch",state="idle",countStart=0,gameStart=0,lastFrame=performance.now(),elapsed=0,beatIndex=-1,beatPhase=0,beatHits=[Array(3).fill(false),Array(3).fill(false)],beatEvaluated=false;
-let teams=[makeTeam(),makeTeam()],timerShown=-1,countShown=-1,phaseShown="",aiSchedule=[],lastAI=[],soundOn=true,audio=null,particles=[],viewLead=0,canvasW=0,canvasH=0;
-let stream=null, cameraPending=false,cameraReady=false,calUntil=0,lastSample=0,previous=null,zoneMotion=[],baseline=[],zoneLast=[],zoneEls=[],cameraToken=0,mirror=false;
+const GAME_SECONDS=60, BEAT=2.0, PULL_START=1.0,PULL_END=2.0;
+let mode="touch",state="idle",countStart=0,gameStart=0,lastFrame=performance.now(),elapsed=0,beatIndex=-1,beatPhase=0,beatHits=[Array(3).fill(false),Array(3).fill(false)],extendHits=[Array(3).fill(false),Array(3).fill(false)],beatEvaluated=false;
+let teams=[makeTeam(),makeTeam()],timerShown=-1,countShown=-1,phaseShown="",aiSchedule=[],lastAI=[],aiExtend=[],lastAIExtend=[],soundOn=true,audio=null,particles=[],viewLead=0,canvasW=0,canvasH=0;
+let stream=null, cameraPending=false,cameraReady=false,calUntil=0,lastSample=0,previous=null,zoneMotion=[],baseline=[],zoneLast=[],zoneActive=[],zoneEls=[],cameraToken=0,mirror=false;
 const lens=$("cameraLens"),wideButton=$("wideLens");let lensDevices=[];
 const cameraSample=document.createElement("canvas"); cameraSample.width=192;cameraSample.height=108; const camCtx=cameraSample.getContext("2d",{willReadFrequently:true});
 function makeTeam(){return{dist:0,speed:0,energy:0,flash:0,sync:0,perfect:0,strokeTime:-10,lastHit:0};}
@@ -104,11 +137,11 @@ function setMode(newMode){
  ui.touchView.hidden=cam;ui.cameraView.hidden=!cam;$("lower").dataset.camera=String(cam);$("controlTitle").textContent=cam?"선수 카메라 인식 화면":"선수 조작 화면 · 청팀";
  $("controlSub").textContent=mode==="cam6"?"청팀 3명 · 홍팀 3명":mode==="cam3"?"청팀 3명":"3인 협동 터치";
  $("redAI").textContent=mode==="cam6"?"":"AI";
- ui.rules.textContent=mode==="touch"?"“당겨요!” 신호에 3개 선수 버튼을 같은 박자에 누르세요. 혼자라면 동시 당기기 버튼을 이용하세요. 60초 후 이동 거리가 긴 팀이 승리합니다.":mode==="cam3"?"거리를 두고 세 명이 카메라 구역에 자리하세요. 신호마다 팔을 편안하게 당겨요. 청팀의 동작을 합쳐 AI 홍팀과 경주합니다.":"화각이 충분한 경우에만 화면 왼쪽 청팀 3명, 오른쪽 홍팀 3명이 카메라 구역에 자리하세요. 신호마다 함께 팔을 당겨 팀의 보트를 가속합니다.";
+ ui.rules.textContent=mode==="touch"?"노란색 팔 펴기와 파란색 당기기 신호에 맞춰 매번 버튼을 누르세요. 혼자라면 3명 동시 동작 버튼을 이용하세요. 두 동작을 모두 맞춘 선수가 가속에 참여합니다.":mode==="cam3"?"거리를 두고 세 명이 카메라 구역에 자리하세요. 노란색이면 팔을 펴고, 파란색이면 편안하게 당겨요. 두 박자를 함께 맞추면 청팀 보트가 가속합니다.":"화각이 충분한 경우에만 화면 왼쪽 청팀 3명, 오른쪽 홍팀 3명이 카메라 구역에 자리하세요. 노란색은 팔 펴기, 파란색은 당기기입니다. 두 박자를 함께 맞춰 팀 보트를 가속하세요.";
  if(cam)buildZones();updateButtons();
 }
 function buildZones(){
- const n=mode==="cam6"?6:3;ui.zones.innerHTML="";zoneEls=[];zoneMotion=Array(n).fill(0);baseline=Array(n).fill(0);zoneLast=Array(n).fill(0);previous=null;
+ const n=mode==="cam6"?6:3;ui.zones.innerHTML="";zoneEls=[];zoneMotion=Array(n).fill(0);baseline=Array(n).fill(0);zoneLast=Array(n).fill(0);zoneActive=Array(n).fill(false);previous=null;
  for(let i=0;i<n;i++){let z=document.createElement("div");z.className="zone"+(i>=3?" red-zone":"");z.innerHTML="<b>"+(i>=3?"홍":"청")+" "+(i%3+1)+"</b><span><i></i></span>";ui.zones.append(z);zoneEls.push(z)}
 }
 function updateButtons(){
@@ -116,35 +149,41 @@ function updateButtons(){
  ui.start.disabled=busy||(mode!=="touch"&&(cameraPending||!cameraReady||performance.now()<calUntil));ui.start.textContent=state==="finished"?"다시 경기 시작":busy?"경기 진행 중":"경기 시작";
  ui.cameraToggle.disabled=busy||cameraPending;lens.disabled=busy||cameraPending;wideButton.disabled=busy||cameraPending||!cameraReady;document.querySelectorAll(".mode").forEach(b=>b.disabled=busy);
 }
+function syncCameraDock(){
+ const active=mode!=="touch"&&cameraReady&&(state==="countdown"||state==="running"),dock=$("cameraDock"),home=$("cameraHome");
+ const target=active?dock:home;dock.hidden=!active;
+ if(ui.camera.parentElement!==target){target.appendChild(ui.camera);if(cameraReady)ui.video.play().catch(()=>{});}
+ if(cameraReady)requestAnimationFrame(fitCameraZones);
+}
 function resetGame(){
- state="idle";elapsed=0;beatIndex=-1;beatPhase=0;timerShown=-1;countShown=-1;phaseShown="";beatHits=[Array(3).fill(false),Array(3).fill(false)];beatEvaluated=false;teams=[makeTeam(),makeTeam()];particles=[];viewLead=0;ui.pace.hidden=true;ui.timer.classList.remove("urgent");ui.beat.style.width="0";ui.status.textContent="경기 준비 중";ui.lead.textContent="동시 동작으로 팀 가속";
+ state="idle";elapsed=0;beatIndex=-1;beatPhase=0;timerShown=-1;countShown=-1;phaseShown="";beatHits=[Array(3).fill(false),Array(3).fill(false)];extendHits=[Array(3).fill(false),Array(3).fill(false)];beatEvaluated=false;teams=[makeTeam(),makeTeam()];particles=[];viewLead=0;ui.pace.hidden=true;ui.timer.classList.remove("urgent");ui.beat.style.width="0";ui.beat.classList.remove("pull");$("allPull").classList.remove("pull","extend");$("allPull").textContent="3명 동시 동작 · 테스트 (SPACE)";$("touchCue").textContent="노랑 · 팔 펴기 / 파랑 · 당기기";syncCameraDock();ui.status.textContent="경기 준비 중";ui.lead.textContent="동시 동작으로 팀 가속";
  setOverlay("intro","BATTLE ARENA · TEAM CHALLENGE","함께 저어라!","3명이 호흡을 맞출수록 더 빠르게 전진합니다.");updateButtons();updateHUD();
 }
 function startGame(){
  if(state==="running"||state==="countdown")return;
  if(mode!=="touch"&&(!cameraReady||performance.now()<calUntil))return;
- getAudio();ui.start.blur();resetGame();state="countdown";countStart=performance.now();setOverlay("countdown","READY","3","선수들은 준비하세요!");ui.status.textContent="경기 시작 준비";updateButtons();
+ getAudio();ui.start.blur();resetGame();state="countdown";countStart=performance.now();syncCameraDock();setOverlay("countdown","READY","3","선수들은 준비하세요!");ui.status.textContent="경기 시작 준비";updateButtons();
 }
 function beginBeat(i){
- beatIndex=i;beatHits=[Array(3).fill(false),Array(3).fill(false)];beatEvaluated=false;phaseShown="";teams.forEach(t=>{t.sync=0;});
- aiSchedule=Array.from({length:3},()=>Math.random()<.84?PULL_START+.07+Math.random()*(PULL_END-PULL_START-.17):Infinity);lastAI=[false,false,false];
+ beatIndex=i;beatHits=[Array(3).fill(false),Array(3).fill(false)];extendHits=[Array(3).fill(false),Array(3).fill(false)];beatEvaluated=false;phaseShown="";teams.forEach(t=>{t.sync=0;});
+ aiExtend=Array.from({length:3},()=>.1+Math.random()*.7);lastAIExtend=[false,false,false];aiSchedule=Array.from({length:3},()=>Math.random()<.85?PULL_START+.09+Math.random()*(PULL_END-PULL_START-.19):Infinity);lastAI=[false,false,false];
 }
 function hit(team,person,source){
- if(state!=="running"||beatPhase<PULL_START||beatPhase>PULL_END||beatEvaluated||beatHits[team][person])return false;
- beatHits[team][person]=true;let t=teams[team];t.sync=beatHits[team].filter(Boolean).length;t.speed=Math.min(9,t.speed+.35);t.strokeTime=elapsed;
- if(source!=="ai"&&team===0)tone(300+person*90,.055,.02,"triangle");
+ if(state!=="running"||beatEvaluated)return false;
+ if(beatPhase<PULL_START){
+  if(extendHits[team][person])return false;
+  extendHits[team][person]=true;updateHUD();return true;
+ }
+ if(beatPhase>=PULL_END||!extendHits[team][person]||beatHits[team][person])return false;
+ beatHits[team][person]=true;const t=teams[team],n=beatHits[team].filter(Boolean).length;
+ t.sync=n;t.speed=clamp(t.speed+[0,.90,1.25,2.25][n],0,10.5);t.energy=n/3;t.strokeTime=elapsed;t.flash=1;
+ if(n===3){t.perfect++;if(source!=="ai")soundStroke(3);}
+ else if(source!=="ai"&&team===0)tone(300+person*90,.055,.02,"triangle");
  updateHUD();return true;
 }
-function evaluateBeat(){
- if(beatEvaluated)return;beatEvaluated=true;
- for(let i=0;i<2;i++){
-  const t=teams[i],n=beatHits[i].filter(Boolean).length;
-  if(n){t.speed=clamp(t.speed+[0,.55,1.45,3.35][n],0,10.5);t.energy=n/3;t.flash=1;t.strokeTime=elapsed;if(n===3)t.perfect++;if(i===0&&mode!=="cam6")soundStroke(n);}
- }
- if(mode==="cam6"&&(teams[0].sync===3||teams[1].sync===3))soundStroke(3);
-}
+function evaluateBeat(){if(beatEvaluated)return;beatEvaluated=true;}
 function finishGame(){
- state="finished";ui.pace.hidden=true;ui.beat.style.width="100%";ui.timer.classList.remove("urgent");ui.seconds.textContent="0";let d=Math.round(teams[0].dist*10)-Math.round(teams[1].dist*10);
+ state="finished";syncCameraDock();ui.pace.hidden=true;ui.beat.style.width="100%";ui.timer.classList.remove("urgent");ui.seconds.textContent="0";let d=Math.round(teams[0].dist*10)-Math.round(teams[1].dist*10);
  const result=d===0?"무승부!":d>0?"청팀 승리!":"홍팀 승리!";
  ui.status.textContent="경기 종료";ui.lead.textContent="최종 이동 거리";
  setOverlay("result","FINAL RESULT",result,"청팀 "+teams[0].dist.toFixed(1)+"m  ·  홍팀 "+teams[1].dist.toFixed(1)+"m  |  3인 동시 성공 "+teams[0].perfect+" : "+teams[1].perfect);
@@ -153,9 +192,9 @@ function finishGame(){
 function updateHUD(){
  ui.scores.forEach((el,i)=>el.textContent=teams[i].dist.toFixed(1));
  if(state!=="finished"){const rem=state==="running"?Math.max(0,Math.ceil(GAME_SECONDS-elapsed)):60;ui.seconds.textContent=String(rem);ui.timer.classList.toggle("urgent",state==="running"&&rem<=10);}
- ui.crews.forEach((el,i)=>Array.from(el.children).forEach((e,j)=>e.classList.toggle("hit",beatHits[i][j])));
- document.querySelectorAll(".seat").forEach(b=>b.classList.toggle("hit",beatHits[0][Number(b.dataset.person)]));
- zoneEls.forEach((z,i)=>z.classList.toggle("hit",beatHits[Math.floor(i/3)]?.[i%3]||false));
+ ui.crews.forEach((el,i)=>Array.from(el.children).forEach((e,j)=>{e.classList.toggle("ready",extendHits[i][j]&&!beatHits[i][j]);e.classList.toggle("hit",beatHits[i][j]);}));
+ document.querySelectorAll(".seat").forEach(b=>{const j=Number(b.dataset.person);b.classList.toggle("ready",extendHits[0][j]&&!beatHits[0][j]);b.classList.toggle("hit",beatHits[0][j]);});
+ zoneEls.forEach((z,i)=>{const team=Math.floor(i/3),j=i%3;z.classList.toggle("ready",!!extendHits[team]?.[j]&&!beatHits[team]?.[j]);z.classList.toggle("hit",!!beatHits[team]?.[j]);});
  if(state==="running"){
  const d=teams[0].dist-teams[1].dist;
  ui.lead.textContent=Math.abs(d)<.15?"팽팽한 접전!":(d>0?"청팀":"홍팀")+" "+Math.abs(d).toFixed(1)+"m 앞섬";
@@ -170,7 +209,7 @@ ui.start.addEventListener("click",startGame);ui.reset.addEventListener("click",r
 $("fullscreen").addEventListener("click",async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.querySelector(".screen").requestFullscreen()}catch{ui.status.textContent="이 브라우저는 전체화면을 지원하지 않습니다."}});
 function stopCamera(){
  cameraToken++;cameraPending=false;
- if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;ui.video.srcObject=null;cameraReady=false;previous=null;calUntil=0;ui.camera.classList.remove("ready","mirrored");ui.camera.style.aspectRatio="16/9";ui.zones.style.cssText="";ui.cameraToggle.textContent="카메라 켜기";ui.cameraStatus.textContent="카메라 연결 전";updateButtons();
+ if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;ui.video.srcObject=null;cameraReady=false;previous=null;calUntil=0;ui.camera.classList.remove("ready","mirrored");ui.camera.style.aspectRatio="16/9";ui.zones.style.cssText="";ui.cameraToggle.textContent="카메라 켜기";ui.cameraStatus.textContent="카메라 연결 전";syncCameraDock();updateButtons();
 }
 const isUltraWide=label=>/ultra[\s-]*wide|超広角|초광각|0[.,]5\s*x/i.test(label||"");
 const isFront=label=>/front|user|전면|selfie/i.test(label||"");
@@ -249,7 +288,10 @@ function sampleCamera(now){
    if(now<calUntil)baseline[i]=Math.max(baseline[i]*.98,zoneMotion[i]);
    const threshold=clamp(baseline[i]*1.6+1.6,2.5,12);
    zoneEls[i].querySelector("i").style.width=clamp(zoneMotion[i]/(threshold*2)*100,0,100)+"%";
-   if(now>=calUntil&&state==="running"&&zoneMotion[i]>threshold&&now-zoneLast[i]>250){if(hit(Math.floor(i/3),i%3,"camera"))zoneLast[i]=now;}
+   if(zoneMotion[i]<threshold*.55)zoneActive[i]=false;
+   if(now>=calUntil&&state==="running"&&!zoneActive[i]&&zoneMotion[i]>threshold&&now-zoneLast[i]>260){
+    zoneActive[i]=true; if(hit(Math.floor(i/3),i%3,"camera"))zoneLast[i]=now;
+   }
   }
  }
  previous=current;
@@ -258,26 +300,36 @@ function sampleCamera(now){
 }
 function tick(now){
  const dt=Math.min(.06,Math.max(0,(now-lastFrame)/1000));lastFrame=now;
- sampleCamera(now);
  if(state==="countdown"){
   const n=3-Math.floor((now-countStart)/1000);
-  if(n!==countShown&&n>0){countShown=n;setOverlay("countdown","READY",String(n),"선수들은 준비하세요!");tone(450,.2,.07,"triangle");}
+  if(n!==countShown&&n>0){countShown=n;setOverlay("countdown","READY",String(n),"노란색 팔 펴기 · 파란색 당기기");tone(450,.2,.07,"triangle");}
   if(n<=0){state="running";gameStart=now;elapsed=0;setOverlay(null);ui.pace.hidden=false;ui.status.textContent="경기 진행 중";beginBeat(0);tone(880,.23,.075,"triangle");}
  }
  if(state==="running"){
-  let nextElapsed=Math.min(GAME_SECONDS,(now-gameStart)/1000),newBeat=Math.floor(nextElapsed/BEAT);
+  const nextElapsed=Math.min(GAME_SECONDS,(now-gameStart)/1000),newBeat=Math.floor(nextElapsed/BEAT);
   if(newBeat!==beatIndex&&nextElapsed<GAME_SECONDS){if(!beatEvaluated)evaluateBeat();beginBeat(newBeat);}
   elapsed=nextElapsed;beatPhase=elapsed%BEAT;
-  const pull=beatPhase>=PULL_START&&beatPhase<PULL_END;
-  if(mode!=="cam6")for(let j=0;j<3;j++)if(!lastAI[j]&&beatPhase>=aiSchedule[j]&&pull){lastAI[j]=true;hit(1,j,"ai");}
-  if(beatPhase>=PULL_END&&!beatEvaluated)evaluateBeat();
-  const phase=pull?"pull":beatPhase<PULL_START?"prepare":"rest";
-  if(phase!==phaseShown){phaseShown=phase;ui.pace.textContent=phase==="pull"?"지금! 당겨요":phase==="prepare"?"팔 앞으로 · 준비":"다음 박자 준비";ui.pace.classList.toggle("pull",pull);if(pull)tone(660,.095,.06,"sine");}
-  ui.beat.style.width=(beatPhase/BEAT*100)+"%";
+  const pull=beatPhase>=PULL_START,phase=pull?"pull":"extend";
+  if(phase!==phaseShown){
+   phaseShown=phase;
+   ui.pace.textContent=pull?"당기세요!":"팔을 펴세요!";
+   ui.pace.classList.toggle("pull",pull);ui.pace.classList.toggle("extend",!pull);
+   ui.beat.classList.toggle("pull",pull);$("allPull").classList.toggle("pull",pull);$("allPull").classList.toggle("extend",!pull);
+   $("allPull").textContent=pull?"파란색 · 3명 당기기":"노란색 · 3명 팔 펴기";
+   $("touchCue").textContent=pull?"당기기 박자 · 파란색":"팔 펴기 박자 · 노란색";
+   tone(pull?760:460,.13,.06,"triangle");
+  }
+  ui.beat.style.width=((pull?(beatPhase-PULL_START)/(BEAT-PULL_START):beatPhase/PULL_START)*100)+"%";
+  if(mode!=="cam6")for(let j=0;j<3;j++){
+    if(!pull&&!lastAIExtend[j]&&beatPhase>=aiExtend[j]){lastAIExtend[j]=true;hit(1,j,"ai");}
+    if(pull&&!lastAI[j]&&beatPhase>=aiSchedule[j]){lastAI[j]=true;hit(1,j,"ai");}
+  }
+  // Sample using the current, not preceding frame's phase.
+  if(elapsed<GAME_SECONDS)sampleCamera(now);
   for(let t of teams){t.speed*=Math.pow(.66,dt);t.dist+=t.speed*dt;t.flash=Math.max(0,t.flash-dt*1.75);}
-  let sec=Math.ceil(GAME_SECONDS-elapsed);if(sec!==timerShown){timerShown=sec;if(sec<=10&&sec>0)tone(740,.1,.05,"triangle");}
+  const sec=Math.ceil(GAME_SECONDS-elapsed);if(sec!==timerShown){timerShown=sec;if(sec<=10&&sec>0)tone(740,.1,.05,"triangle");}
   updateHUD();if(elapsed>=GAME_SECONDS){if(!beatEvaluated)evaluateBeat();finishGame();}
- }
+ }else sampleCamera(now);
  draw(now,dt);requestAnimationFrame(tick);
 }
 // Original procedural rowing arena: two lanes, animated crews, reflective water and wakes.
@@ -290,60 +342,83 @@ function line(x1,y1,x2,y2,c,w=1){ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2
 function ellipse(x,y,rx,ry,col){ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,Math.PI*2);ctx.fillStyle=col;ctx.fill()}
 function hash(n){const x=Math.sin(n*127.1+371.7)*43758.5453123;return x-Math.floor(x)}
 function drawBoat(x,y,s,i,now){
- const t=teams[i],col=COLORS[i],dark=DARKS[i];ctx.save();ctx.translate(x,y);ctx.scale(s,s);
- const v=state==="running"?t.speed:0;
- // Soft shadow and animated water wakes.
- ellipse(0,9,98,16,"#032e4555");
- for(let j=0;j<3;j++){ctx.beginPath();ctx.moveTo(-75,2+j*3);ctx.quadraticCurveTo(-119-v*5,12+j*5,-176-v*8+Math.sin(now*.004+j)*8,23+j*7);ctx.strokeStyle="rgba(208,252,255,"+(.13+v*.025-j*.022)+")";ctx.lineWidth=3-j*.4;ctx.stroke();ctx.beginPath();ctx.moveTo(-75,-2-j*3);ctx.quadraticCurveTo(-119-v*5,-12-j*5,-176-v*8+Math.sin(now*.004+j)*8,-23-j*7);ctx.stroke();}
- if(t.flash>.1&&t.sync===3){ctx.shadowColor=col;ctx.shadowBlur=20;ellipse(-45,0,95,14,col+"44");ctx.shadowBlur=0}
- // Hull side and deck with pointed bow.
- const hull=ctx.createLinearGradient(0,-15,0,16);hull.addColorStop(0,"#f4feff");hull.addColorStop(.18,col);hull.addColorStop(.52,dark);hull.addColorStop(1,"#081f3e");
- ctx.beginPath();ctx.moveTo(-91,0);ctx.bezierCurveTo(-65,-12,48,-15,98,-3);ctx.lineTo(110,0);ctx.bezierCurveTo(62,12,-67,15,-91,0);ctx.fillStyle=hull;ctx.fill();ctx.strokeStyle="#c4e7f188";ctx.lineWidth=1.2;ctx.stroke();
- ctx.beginPath();ctx.moveTo(-73,0);ctx.quadraticCurveTo(0,-8,79,-1);ctx.quadraticCurveTo(0,9,-73,0);ctx.fillStyle="#13273b";ctx.fill();
- line(-74,6,79,5,"#ecfcffb0",1.8);
- // Three separate rowers. Their strokes respond to the corresponding player.
+ const t=teams[i],col=COLORS[i],dark=DARKS[i],v=state==="running"?t.speed:0;
+ ctx.save();ctx.translate(x,y);ctx.scale(s,s);
+ // Wake trails and bow ripple in the upward racing direction.
  for(let j=0;j<3;j++){
-  const xx=-47+j*41;const got=beatHits[i][j],phase=state==="running"&&got?Math.min(1,Math.max(0,(elapsed-t.strokeTime)*2.5)):0;
-  const sweep=got?Math.sin(phase*Math.PI)*17:Math.sin(now*.003+j*.4)*2;
-  // Outriggers and oars on both sides.
-  for(let sign of [-1,1]){line(xx,sign*6,xx+7,sign*17,"#a2b5c7",2.7);let ox=xx-14+sweep,oy=sign*41;line(xx+7,sign*12,ox,oy,"#e4f7ff",1.9);path([[ox-4,oy-sign*3],[ox+4,oy-sign*4],[ox+7,oy+sign*10],[ox-4,oy+sign*12]],col,"#f0ffffab",.8);
-   if(got&&v>1){ellipse(ox-5,oy+sign*10,8+v*.7,2.3,"#f5ffff68");}
-  }
-  ellipse(xx,1,10,7,"#061b32");const lean=got?sweep*.15:0;
-  // Upper body, shoulders, head and arms (viewed from above).
-  ctx.save();ctx.translate(xx+lean,-1);ellipse(0,-1,9,8,dark);ellipse(0,-2,7.5,7,col);line(-2,-5,-2,5,"#e6fbff88",2);
-  line(3,-4,11,-12,"#f0c2a4",3.2);line(3,4,11,12,"#f0c2a4",3.2);ellipse(9,0,5.5,5.4,"#e9bc9e");ellipse(8,-1.5,5.5,4.4,"#26323b");ctx.restore();
+  const width=15+j*9,tail=100+j*12+v*12;
+  ctx.beginPath();ctx.moveTo(-6,76);ctx.quadraticCurveTo(-width*.7,tail*.8,-width,tail);ctx.strokeStyle="rgba(218,253,255,"+(.18+v*.023-j*.025)+")";ctx.lineWidth=3-j*.3;ctx.stroke();
+  ctx.beginPath();ctx.moveTo(6,76);ctx.quadraticCurveTo(width*.7,tail*.8,width,tail);ctx.stroke();
  }
- ctx.fillStyle="#fff";ctx.font="bold 9px system-ui";ctx.textAlign="center";ctx.fillText(i===0?"BLUE":"RED",79,2.8);
- // Team label and perfect stroke pulse.
- ctx.font="900 11px system-ui";const label=i===0?"청팀":"홍팀";const lw=38;ctx.fillStyle="#041726d9";ctx.beginPath();ctx.roundRect(-lw/2,-65,lw,19,5);ctx.fill();ctx.fillStyle=col;ctx.fillText(label,0,-52);
- if(t.flash>.06&&t.sync===3){ctx.globalAlpha=t.flash;ctx.font="900 17px system-ui";ctx.shadowColor=col;ctx.shadowBlur=12;ctx.fillStyle="#eaffff";ctx.fillText("3인 SYNC!  ⚡",0,-75-(1-t.flash)*12);ctx.shadowBlur=0;ctx.globalAlpha=1}
+ ellipse(2,3,14,97,"#031e3b69");
+ if(t.flash>.1&&t.sync===3){ctx.shadowColor=col;ctx.shadowBlur=22;ellipse(0,4,22,102,col+"62");ctx.shadowBlur=0}
+ const hull=ctx.createLinearGradient(-16,0,17,0);hull.addColorStop(0,dark);hull.addColorStop(.27,col);hull.addColorStop(.64,"#e5fcff");hull.addColorStop(1,dark);
+ ctx.beginPath();ctx.moveTo(0,-105);ctx.bezierCurveTo(-11,-82,-15,51,-6,91);ctx.quadraticCurveTo(0,103,6,91);ctx.bezierCurveTo(15,51,11,-82,0,-105);ctx.fillStyle=hull;ctx.fill();ctx.strokeStyle="#d8f7ffb0";ctx.lineWidth=1;ctx.stroke();
+ ctx.beginPath();ctx.moveTo(0,-76);ctx.bezierCurveTo(-8,-54,-8,51,0,76);ctx.bezierCurveTo(8,51,8,-54,0,-76);ctx.fillStyle="#132a42";ctx.fill();
+ line(0,-98,0,-81,"#f0fcff",2.5);
+ for(let j=0;j<3;j++){
+  const yy=-43+j*43,ready=extendHits[i][j],got=beatHits[i][j];
+  let sweep=state==="running"&&got?Math.sin(Math.min(1,Math.max(0,(elapsed-t.strokeTime)*2.7))*Math.PI)*18:ready?-9:Math.sin(now*.003+j*.5)*1.5;
+  // Oarlocks and synchronized stroke arcs.
+  for(let sign of [-1,1]){
+   line(sign*6,yy,sign*19,yy,"#99b8cc",2.7);
+   const ox=sign*43,oy=yy+13-sweep;
+   line(sign*9,yy-3,ox,oy,"#d5eefa",2.1);
+   path([[ox-sign*3,oy-5],[ox+sign*10,oy-8],[ox+sign*11,oy+5],[ox-sign*2,oy+7]],col,"#e1fbffcc",.8);
+   if(got&&v>1)ellipse(ox+sign*3,oy+8,5+v*.7,3,"#efffff4f");
+  }
+  ellipse(0,yy,9,13,"#091c30");ctx.save();ctx.translate(0,yy+sweep*.17);ellipse(0,0,8.5,10,dark);ellipse(0,0,7,8.7,col);line(-5,-1,5,-1,"#f3fcff88",2);
+  line(-4,-4,-12,-10-sweep*.22,"#eac1a6",3);line(4,-4,12,-10-sweep*.22,"#eac1a6",3);ellipse(0,-10,5.4,5.5,"#eac1a6");ellipse(0,-11,5.5,3.8,"#29394a");ctx.restore();
+ }
+ // Readable badge, independent of boat orientation.
+ ctx.font="900 12px system-ui";ctx.textAlign="center";ctx.fillStyle="#061a2aee";ctx.beginPath();ctx.roundRect(-28,-129,56,21,6);ctx.fill();ctx.fillStyle=col;ctx.fillText(i===0?"청팀":"홍팀",0,-114);
+ if(t.flash>.06&&t.sync===3){ctx.globalAlpha=t.flash;ctx.font="900 17px system-ui";ctx.shadowColor=col;ctx.shadowBlur=13;ctx.fillStyle="#eaffff";ctx.fillText("3인 SYNC!",0,-139-(1-t.flash)*12);ctx.shadowBlur=0;ctx.globalAlpha=1}
  ctx.restore();
 }
 function draw(now,dt){
  if(!canvasW||!canvasH)return;const w=canvasW,h=canvasH;
  ctx.clearRect(0,0,w,h);
- const sky=ctx.createLinearGradient(0,0,0,h*.26);sky.addColorStop(0,"#0b263d");sky.addColorStop(1,"#457d99");ctx.fillStyle=sky;ctx.fillRect(0,0,w,h);
- // Waterfront stands: illuminated roofs, rows of spectators, railings.
- const bank=h*.21;ctx.fillStyle="#1d344a";ctx.fillRect(0,bank*.37,w,bank*.6);
- for(let j=0;j<4;j++){let y=bank*(.29+j*.14);ctx.fillStyle=j%2?"#526778":"#354b63";ctx.fillRect(0,y,w,bank*.12);for(let x=0;x<w;x+=9){const p=hash(Math.floor(x/9)+j*1000);ellipse(x+3,y+2,1.8,2.1,p>.55?"#ffce8a":p>.25?"#6fcaff":"#e2edf5");}}
- ctx.fillStyle="#b2d4df";ctx.fillRect(0,bank*.90,w,3);ctx.fillStyle="#081e30";ctx.fillRect(0,bank*.96,w,6);
- const water=ctx.createLinearGradient(0,bank,0,h);water.addColorStop(0,"#3986a3");water.addColorStop(.43,"#19738d");water.addColorStop(1,"#073e60");ctx.fillStyle=water;ctx.fillRect(0,bank,w,h-bank);
- // Surface streaks move relative to the race speed; tiny reflections vary in scale by perspective.
- const avg=teams.reduce((a,t)=>a+t.dist,0)/2,shift=avg*7+(state==="running"?now*.025:now*.008);
- for(let j=0;j<140;j++){let p=hash(j+80),y=bank+8+p*(h-bank-8),x=((hash(j+321)*w-shift*(.4+p))%(w+100)+w+100)%(w+100)-50,len=8+hash(j+1000)*45*(.3+p);line(x,y,x+len,y+Math.sin(now*.0018+j)*.7,"rgba(200,248,255,"+(.045+hash(j)*.15)+")",.65+p*1.1);}
- const laneY=[bank+(h-bank)*.25,bank+(h-bank)*.73];const divider=bank+(h-bank)*.50;
- line(0,divider,w,divider,"#bdeaf166",1.6);
- for(let x=-(((avg*7)%45)+45)%45;x<w+45;x+=45){ellipse(x,divider,4.1,2.6,"#f5f2c7");ellipse(x+1,divider-1,1.6,1,"#fff");}
- ctx.fillStyle="#69d9ff0b";ctx.fillRect(0,bank,w,divider-bank);ctx.fillStyle="#ff6d790b";ctx.fillRect(0,divider,w,h-divider);
- // Parallax distance markers; no fixed finish line because the race is timed.
- const meterStart=Math.max(0,Math.floor((avg-30)/10)*10);
- for(let m=meterStart;m<meterStart+100;m+=10){let x=w*.48+(m-avg)*w/65;if(x<8||x>w-8)continue;line(x,bank+6,x,h,"#d1f7ff16",1);ctx.fillStyle="#d1f7ff99";ctx.font="bold 10px system-ui";ctx.textAlign="center";ctx.fillText(m+"m",x,h-11);}
- const scale=Math.min(w/690,(h-bank)/235,.98+h/900), diff=teams[0].dist-teams[1].dist;
- viewLead=lerp(viewLead,diff,Math.min(1,dt*4));const bias=clamp(viewLead*w/67,-w*.28,w*.28);
- const mid=w*.50;drawBoat(mid+bias/2,laneY[0],scale,0,now);drawBoat(mid-bias/2,laneY[1],scale,1,now);
- // Bright start buoys and highlight trim.
- line(0,h-1,w,h-1,"#80d4e240",2);
+ const dock=mode!=="touch"&&cameraReady&&(state==="countdown"||state==="running");
+ const center=w*(dock ? .44 : .50),topY=h*.10,farHalf=w*.18,nearHalf=w*.45;
+ const halfAt=y=>lerp(farHalf,nearHalf,clamp((y-topY)/(h-topY),0,1));
+ const sky=ctx.createLinearGradient(0,0,0,h);sky.addColorStop(0,"#10263e");sky.addColorStop(.36,"#1b4260");sky.addColorStop(1,"#061f36");ctx.fillStyle=sky;ctx.fillRect(0,0,w,h);
+ // Spectator terraces along both banks, widening toward the foreground.
+ for(let side of [-1,1]){
+  for(let row=0;row<4;row++){
+   let inset=10+row*8,nearInset=20+row*13;
+   let a=center+side*(farHalf+inset),b=center+side*(nearHalf+nearInset);
+   line(a,topY,b,h,row%2?"#526e82":"#283e55",7+row*1.6);
+   for(let j=0;j<39;j++){let t=j/38,y=lerp(topY,h,t),x=lerp(a,b,t),p=hash(j+row*213+side*417);ellipse(x,y,1.1+t*1.75,1.2+t*1.4,p>.65?"#ffd38f":p>.32?"#72d2ff":"#e3eff8");}
+  }
+ }
+ const surface=ctx.createLinearGradient(0,topY,0,h);surface.addColorStop(0,"#2e829c");surface.addColorStop(.45,"#176c8d");surface.addColorStop(1,"#074361");
+ ctx.save();path([[center-farHalf,topY],[center+farHalf,topY],[center+nearHalf,h],[center-nearHalf,h]],surface,"#94dfe6a3",2);
+ ctx.beginPath();ctx.moveTo(center-farHalf,topY);ctx.lineTo(center+farHalf,topY);ctx.lineTo(center+nearHalf,h);ctx.lineTo(center-nearHalf,h);ctx.closePath();ctx.clip();
+ const avg=teams.reduce((a,t)=>a+t.dist,0)/2,scroll=avg*9+(state==="running"?now*.023:now*.006);
+ // Reflections and transverse water ripples roll downward so forward travel reads clearly.
+ for(let j=0;j<160;j++){
+  const frac=((hash(j+31)*(h-topY)+scroll*(.38+hash(j+440)))%(h-topY)+(h-topY))%(h-topY),y=topY+frac,half=halfAt(y),x=center+(hash(j+300)*2-1)*half;
+  const len=6+hash(j+1000)*38*(frac/(h-topY)+.25);
+  line(x-len/2,y,x+len/2,y+Math.sin(now*.001+j)*1,"rgba(198,247,255,"+(.05+hash(j)*.12)+")",.65+frac/h);
+ }
+ // Lane separation and distance lines.
+ line(center,topY,center,h,"#c8f1f378",1.5);
+ const span=75,first=Math.max(0,Math.floor((avg-span)/10)*10);
+ for(let m=first;m<first+180;m+=10){
+  const y=h*.66-(m-avg)*h/80;if(y<topY||y>h)continue;
+  const half=halfAt(y);line(center-half,y,center+half,y,"#c6f1fb38",1);
+  ellipse(center,y,3.2+(y/h)*1.1,2.1,"#ffedb0");ctx.fillStyle="#c4eef4b3";ctx.font="bold "+Math.round(9+y/h*3)+"px system-ui";ctx.textAlign="left";ctx.fillText(m+"m",center-half+7,y-5);
+ }
+ ctx.restore();
+ // Vertical boats move higher with the lead; the current race window follows average distance.
+ viewLead=lerp(viewLead,teams[0].dist-teams[1].dist,Math.min(1,dt*4));
+ const bias=clamp(viewLead*h/75,-h*.40,h*.40);
+ const pos=[clamp(h*.61-bias/2,h*.31,h*.83),clamp(h*.61+bias/2,h*.31,h*.83)];
+ const mainScale=Math.min(h/440,w/530,1.55);
+ const bx0=center-halfAt(pos[0])*.50,bx1=center+halfAt(pos[1])*.50;
+ drawBoat(bx0,pos[0],mainScale,0,now);drawBoat(bx1,pos[1],mainScale,1,now);
+ // Up-course perspective and light trim.
+ line(center-farHalf,topY,center+farHalf,topY,"#b7e7f290",2);
 }
 document.addEventListener("visibilitychange",()=>{if(document.hidden&&(state==="running"||state==="countdown")){resetGame();ui.status.textContent="화면을 다시 열고 경기를 시작해 주세요.";}});
 setMode("touch");resetGame();requestAnimationFrame(tick);
