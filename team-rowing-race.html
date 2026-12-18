@@ -7,7 +7,7 @@
 <title>BATTLE ARENA · TEAM ROWING RACE</title>
 <style>
 :root{color-scheme:dark;--bg:#071524;--panel:#102638;--line:#29485e;--text:#f5fbff;--sub:#aac3d6;--blue:#4bd5ff;--red:#ff6877;--gold:#ffe38a}
-*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 40% -18%,#21465a 0,transparent 60%),#071524;color:var(--text);font-family:system-ui,-apple-system,BlinkMacSystemFont,"Noto Sans KR",sans-serif;font-weight:600}button,select{font:inherit;cursor:pointer;touch-action:manipulation}button:focus-visible{outline:3px solid white;outline-offset:3px}button{border:1px solid #51768d;border-radius:12px;background:#183a50;color:#ecf8ff;padding:.75rem 1rem}button:disabled{opacity:.4;cursor:not-allowed}button:hover:not(:disabled){filter:brightness(1.17)}button:active:not(:disabled){transform:scale(.98)}header{max-width:1400px;margin:auto;padding:20px 24px 12px;display:flex;align-items:center;justify-content:space-between;gap:12px}.brand{font-size:12px;letter-spacing:.21em;color:#9abbd1;font-weight:900}.brand strong{color:#fff}h1{margin:5px 0 0;font-size:clamp(22px,3.2vw,44px);font-weight:1000;letter-spacing:-.05em;line-height:1.1;font-style:italic}.head-meta{color:#b8cedd;font-size:12px;margin-top:7px}.audio{background:transparent;padding:10px 12px;font-size:13px;flex-shrink:0}.wrap{max-width:1400px;padding:0 24px 32px;margin:auto}.label-row{display:flex;justify-content:space-between;align-items:center;margin:12px 0 8px;gap:10px}.section-label{font-size:14px;color:#c4d9e9;font-weight:900;letter-spacing:.02em}.section-label:before{content:"";display:inline-block;width:8px;height:8px;background:#5ce2ff;border-radius:50%;margin-right:7px;box-shadow:0 0 10px #5ce2ff}.label-row small{color:#9bb5c7;font-size:12px}.screen{border:1px solid #41647c;border-radius:21px;overflow:hidden;background:linear-gradient(160deg,#17394e,#0e2233);box-shadow:0 18px 48px #0005;position:relative}.scoreboard{display:grid;grid-template-columns:1fr minmax(118px,19%) 1fr;align-items:center;gap:0;background:linear-gradient(90deg,#103c65 0%,#10253a 40%,#10253a 60%,#63263c 100%);border-bottom:1px solid #7caccb44;padding:12px 22px}.team-score{min-width:0}.team-score.red{text-align:right}.team-name{display:flex;align-items:center;gap:8px;color:var(--blue);font-size:14px;font-weight:900}.red .team-name{color:var(--red);justify-content:flex-end}.name-dot{width:10px;height:10px;border-radius:50%;background:currentColor;box-shadow:0 0 7px currentColor}.score-main{font-size:clamp(24px,4.7vw,48px);font-weight:1000;font-variant-numeric:tabular-nums;line-height:1.12;letter-spacing:-.06em}.score-main span{font-size:14px;letter-spacing:0;color:#bcd4e4;margin-left:5px}.crew-status{display:flex;gap:5px;margin-top:6px}.red .crew-status{justify-content:flex-end}.crew-status i{width:23px;height:5px;border-radius:5px;background:#ffffff28}.team-score.blue i.hit{background:var(--blue);box-shadow:0 0 8px var(--blue)}.team-score.red i.hit{background:var(--red);box-shadow:0 0 8px var(--red)}.timer{display:flex;text-align:center;align-items:center;flex-direction:column;gap:2px;padding:0 10px;border-left:1px solid #ffffff22;border-right:1px solid #ffffff22}.timer small{font-size:10px;color:#a7c4d7;letter-spacing:.12em}.timer b{font-size:clamp(29px,5vw,58px);line-height:.99;font-weight:1000;font-variant-numeric:tabular-nums;letter-spacing:-.06em}.timer.urgent b{color:#ff8b82;animation:urgent .9s infinite}@keyframes urgent{50%{opacity:.55}}.canvas-box{position:relative;overflow:hidden;aspect-ratio:2.62/1;background:#0d5571}#race{display:block;width:100%;height:100%}.race-caption{position:absolute;top:10px;left:12px;padding:7px 12px;border:1px solid #c4eaff70;border-radius:8px;background:#062536c9;font-size:11px;color:#fff;letter-spacing:.08em}.pace-call{position:absolute;top:10px;left:50%;transform:translateX(-50%);background:#071b27d9;border:1px solid #bdfff54d;border-radius:12px;padding:9px 20px;text-align:center;min-width:170px;font-size:clamp(13px,2vw,24px);font-weight:1000;white-space:nowrap;box-shadow:0 6px 22px #0005}.pace-call.pull{background:#05563cdb;color:#c6ffe6;border-color:#6fffb6;box-shadow:0 0 25px #18ffa140}.beat-track{position:absolute;bottom:0;left:0;width:100%;height:5px;background:#05172799}.beat-track div{height:100%;background:linear-gradient(90deg,#53c8ff,#d9ff8a);width:0}.overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;background:#04121caa;z-index:5;backdrop-filter:blur(4px);padding:16px}.overlay[hidden]{display:none}.overlay-inner{max-width:690px}.overlay .eyebrow{color:#bde7ff;font-size:12px;font-weight:900;letter-spacing:.25em}.overlay h2{font-size:clamp(34px,6.5vw,88px);line-height:1.02;letter-spacing:-.075em;margin:7px 0 10px;font-style:italic;font-weight:1000;text-shadow:0 5px 20px #000}.overlay p{font-size:clamp(12px,1.9vw,17px);color:#d0e8f2;margin:0;line-height:1.5}.overlay.result h2{color:var(--gold);text-shadow:0 0 28px #ffcf4969,0 5px 15px #000}.overlay.countdown{background:#04121c55;backdrop-filter:none}.overlay.countdown h2{font-size:clamp(80px,18vw,180px);text-shadow:0 0 40px #38ceffbd}.race-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 18px;font-size:13px;background:#071b2a}.race-foot b{color:#d4edfc}.race-foot span:last-child{color:var(--gold);text-align:right}.lower{margin-top:14px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:14px}.panel{border:1px solid #36546a;border-radius:16px;background:linear-gradient(155deg,#142e41,#0d2030);overflow:hidden;min-width:0}.panel-head{padding:13px 16px;border-bottom:1px solid #355569;display:flex;align-items:center;justify-content:space-between;gap:8px}.panel-head b{font-size:14px}.panel-head small{color:#99b7cc;font-size:11px;text-align:right}.panel-body{padding:15px 16px}.modes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.mode{font-size:12px;padding:10px 5px;line-height:1.45;background:#102337}.mode.active{background:#174d67;border-color:#6bd9ff;box-shadow:inset 0 0 0 1px #6bd9ff}.mode strong{display:block}.mode small{font-size:10px;color:#afcadd}.rules{font-size:12px;line-height:1.7;color:#b9d0e0;margin:11px 0}.start{display:block;width:100%;background:linear-gradient(95deg,#2fc7dc,#52ecb1);border:none;color:#062637;font-size:19px;font-weight:1000;padding:12px}.secondary{margin-top:7px;display:flex;gap:7px}.secondary button{flex:1;font-size:12px;padding:9px}.crew-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.seat{position:relative;min-height:79px;padding:13px 4px;background:linear-gradient(155deg,#16364f,#0a2335);border-color:#346587;font-size:13px;color:#cee9ff}.seat.hit{background:#135c72;border-color:#7ae5ff;box-shadow:0 0 16px #39d9ff55}.seat.red-seat{background:linear-gradient(155deg,#502b42,#251934);border-color:#784151;color:#ffe2e7}.seat.red-seat.hit{background:#7b3445;border-color:#ff8292;box-shadow:0 0 16px #ff687755}.seat strong{display:block;font-size:20px;margin-bottom:4px;font-variant-numeric:tabular-nums}.seat small{display:block;font-size:10px;color:#bad5e4}.team-touch-title{font-size:12px;color:#afcbdd;margin:0 0 8px}.all{display:block;width:100%;font-size:13px;background:#d0efff;color:#08324c;font-weight:900;border:0;margin-top:9px;padding:11px}.camera-box{position:relative;aspect-ratio:16/9;overflow:hidden;border:1px solid #557b92;border-radius:12px;background:radial-gradient(#26495b,#061621);display:flex;align-items:center;justify-content:center}.camera-box video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;transform:scaleX(-1);visibility:hidden}.camera-box.ready video{visibility:visible}.camera-placeholder{max-width:78%;color:#94b7ca;font-size:13px;text-align:center;line-height:1.6}.camera-box.ready .camera-placeholder{display:none}.zones{position:absolute;inset:0;display:flex;pointer-events:none}.zone{flex:1;position:relative;border:1px dashed #92daf1c4;border-radius:4px;background:#2dacd308}.zone.red-zone{border-color:#ff9ca5c4}.zone.hit{background:#69ffcb29;border:2px solid #69ffcb}.zone b{position:absolute;top:8px;left:50%;transform:translateX(-50%);white-space:nowrap;background:#051b2ad9;color:white;padding:5px 6px;border-radius:5px;font-size:11px}.zone span{position:absolute;bottom:8px;left:10%;width:80%;height:5px;border-radius:9px;background:#031523b9;overflow:hidden}.zone span i{display:block;width:0;height:100%;background:#6bffd1}.camera-actions{display:flex;align-items:center;gap:9px;margin-top:9px}.camera-actions button{font-size:12px;padding:9px;flex-shrink:0}.camera-actions span{color:#bad1df;font-size:11px;line-height:1.4}.help{font-size:11px;color:#9db6c8;margin-top:9px;line-height:1.5}.footer{color:#7f9caf;font-size:11px;margin-top:12px;text-align:center}.tag{color:#91c8e2;font-size:11px;letter-spacing:.1em} [hidden]{display:none!important}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 40% -18%,#21465a 0,transparent 60%),#071524;color:var(--text);font-family:system-ui,-apple-system,BlinkMacSystemFont,"Noto Sans KR",sans-serif;font-weight:600}button,select{font:inherit;cursor:pointer;touch-action:manipulation}button:focus-visible{outline:3px solid white;outline-offset:3px}button{border:1px solid #51768d;border-radius:12px;background:#183a50;color:#ecf8ff;padding:.75rem 1rem}button:disabled{opacity:.4;cursor:not-allowed}button:hover:not(:disabled){filter:brightness(1.17)}button:active:not(:disabled){transform:scale(.98)}header{max-width:1400px;margin:auto;padding:20px 24px 12px;display:flex;align-items:center;justify-content:space-between;gap:12px}.brand{font-size:12px;letter-spacing:.21em;color:#9abbd1;font-weight:900}.brand strong{color:#fff}h1{margin:5px 0 0;font-size:clamp(22px,3.2vw,44px);font-weight:1000;letter-spacing:-.05em;line-height:1.1;font-style:italic}.head-meta{color:#b8cedd;font-size:12px;margin-top:7px}.audio{background:transparent;padding:10px 12px;font-size:13px;flex-shrink:0}.wrap{max-width:1400px;padding:0 24px 32px;margin:auto}.label-row{display:flex;justify-content:space-between;align-items:center;margin:12px 0 8px;gap:10px}.section-label{font-size:14px;color:#c4d9e9;font-weight:900;letter-spacing:.02em}.section-label:before{content:"";display:inline-block;width:8px;height:8px;background:#5ce2ff;border-radius:50%;margin-right:7px;box-shadow:0 0 10px #5ce2ff}.label-row small{color:#9bb5c7;font-size:12px}.screen{border:1px solid #41647c;border-radius:21px;overflow:hidden;background:linear-gradient(160deg,#17394e,#0e2233);box-shadow:0 18px 48px #0005;position:relative}.scoreboard{display:grid;grid-template-columns:1fr minmax(118px,19%) 1fr;align-items:center;gap:0;background:linear-gradient(90deg,#103c65 0%,#10253a 40%,#10253a 60%,#63263c 100%);border-bottom:1px solid #7caccb44;padding:12px 22px}.team-score{min-width:0}.team-score.red{text-align:right}.team-name{display:flex;align-items:center;gap:8px;color:var(--blue);font-size:14px;font-weight:900}.red .team-name{color:var(--red);justify-content:flex-end}.name-dot{width:10px;height:10px;border-radius:50%;background:currentColor;box-shadow:0 0 7px currentColor}.score-main{font-size:clamp(24px,4.7vw,48px);font-weight:1000;font-variant-numeric:tabular-nums;line-height:1.12;letter-spacing:-.06em}.score-main span{font-size:14px;letter-spacing:0;color:#bcd4e4;margin-left:5px}.crew-status{display:flex;gap:5px;margin-top:6px}.red .crew-status{justify-content:flex-end}.crew-status i{width:23px;height:5px;border-radius:5px;background:#ffffff28}.team-score.blue i.hit{background:var(--blue);box-shadow:0 0 8px var(--blue)}.team-score.red i.hit{background:var(--red);box-shadow:0 0 8px var(--red)}.timer{display:flex;text-align:center;align-items:center;flex-direction:column;gap:2px;padding:0 10px;border-left:1px solid #ffffff22;border-right:1px solid #ffffff22}.timer small{font-size:10px;color:#a7c4d7;letter-spacing:.12em}.timer b{font-size:clamp(29px,5vw,58px);line-height:.99;font-weight:1000;font-variant-numeric:tabular-nums;letter-spacing:-.06em}.timer.urgent b{color:#ff8b82;animation:urgent .9s infinite}@keyframes urgent{50%{opacity:.55}}.canvas-box{position:relative;overflow:hidden;aspect-ratio:2.62/1;background:#0d5571}#race{display:block;width:100%;height:100%}.race-caption{position:absolute;top:10px;left:12px;padding:7px 12px;border:1px solid #c4eaff70;border-radius:8px;background:#062536c9;font-size:11px;color:#fff;letter-spacing:.08em}.pace-call{position:absolute;top:10px;left:50%;transform:translateX(-50%);background:#071b27d9;border:1px solid #bdfff54d;border-radius:12px;padding:9px 20px;text-align:center;min-width:170px;font-size:clamp(13px,2vw,24px);font-weight:1000;white-space:nowrap;box-shadow:0 6px 22px #0005}.pace-call.pull{background:#05563cdb;color:#c6ffe6;border-color:#6fffb6;box-shadow:0 0 25px #18ffa140}.beat-track{position:absolute;bottom:0;left:0;width:100%;height:5px;background:#05172799}.beat-track div{height:100%;background:linear-gradient(90deg,#53c8ff,#d9ff8a);width:0}.overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;background:#04121caa;z-index:5;backdrop-filter:blur(4px);padding:16px}.overlay[hidden]{display:none}.overlay-inner{max-width:690px}.overlay .eyebrow{color:#bde7ff;font-size:12px;font-weight:900;letter-spacing:.25em}.overlay h2{font-size:clamp(34px,6.5vw,88px);line-height:1.02;letter-spacing:-.075em;margin:7px 0 10px;font-style:italic;font-weight:1000;text-shadow:0 5px 20px #000}.overlay p{font-size:clamp(12px,1.9vw,17px);color:#d0e8f2;margin:0;line-height:1.5}.overlay.result h2{color:var(--gold);text-shadow:0 0 28px #ffcf4969,0 5px 15px #000}.overlay.countdown{background:#04121c55;backdrop-filter:none}.overlay.countdown h2{font-size:clamp(80px,18vw,180px);text-shadow:0 0 40px #38ceffbd}.race-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 18px;font-size:13px;background:#071b2a}.race-foot b{color:#d4edfc}.race-foot span:last-child{color:var(--gold);text-align:right}.lower{margin-top:14px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:14px}.panel{border:1px solid #36546a;border-radius:16px;background:linear-gradient(155deg,#142e41,#0d2030);overflow:hidden;min-width:0}.panel-head{padding:13px 16px;border-bottom:1px solid #355569;display:flex;align-items:center;justify-content:space-between;gap:8px}.panel-head b{font-size:14px}.panel-head small{color:#99b7cc;font-size:11px;text-align:right}.panel-body{padding:15px 16px}.modes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.mode{font-size:12px;padding:10px 5px;line-height:1.45;background:#102337}.mode.active{background:#174d67;border-color:#6bd9ff;box-shadow:inset 0 0 0 1px #6bd9ff}.mode strong{display:block}.mode small{font-size:10px;color:#afcadd}.rules{font-size:12px;line-height:1.7;color:#b9d0e0;margin:11px 0}.start{display:block;width:100%;background:linear-gradient(95deg,#2fc7dc,#52ecb1);border:none;color:#062637;font-size:19px;font-weight:1000;padding:12px}.secondary{margin-top:7px;display:flex;gap:7px}.secondary button{flex:1;font-size:12px;padding:9px}.crew-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.seat{position:relative;min-height:79px;padding:13px 4px;background:linear-gradient(155deg,#16364f,#0a2335);border-color:#346587;font-size:13px;color:#cee9ff}.seat.hit{background:#135c72;border-color:#7ae5ff;box-shadow:0 0 16px #39d9ff55}.seat.red-seat{background:linear-gradient(155deg,#502b42,#251934);border-color:#784151;color:#ffe2e7}.seat.red-seat.hit{background:#7b3445;border-color:#ff8292;box-shadow:0 0 16px #ff687755}.seat strong{display:block;font-size:20px;margin-bottom:4px;font-variant-numeric:tabular-nums}.seat small{display:block;font-size:10px;color:#bad5e4}.team-touch-title{font-size:12px;color:#afcbdd;margin:0 0 8px}.all{display:block;width:100%;font-size:13px;background:#d0efff;color:#08324c;font-weight:900;border:0;margin-top:9px;padding:11px}.camera-box{position:relative;aspect-ratio:16/9;overflow:hidden;border:1px solid #557b92;border-radius:12px;background:radial-gradient(#26495b,#061621);display:flex;align-items:center;justify-content:center}.camera-box video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;transform:scaleX(-1);visibility:hidden}.camera-box.ready video{visibility:visible}.camera-placeholder{max-width:78%;color:#94b7ca;font-size:13px;text-align:center;line-height:1.6}.camera-box.ready .camera-placeholder{display:none}.zones{position:absolute;inset:0;display:flex;pointer-events:none}.zone{flex:1;position:relative;border:1px dashed #92daf1c4;border-radius:4px;background:#2dacd308}.zone.red-zone{border-color:#ff9ca5c4}.zone.hit{background:#69ffcb29;border:2px solid #69ffcb}.zone b{position:absolute;top:8px;left:50%;transform:translateX(-50%);white-space:nowrap;background:#051b2ad9;color:white;padding:5px 6px;border-radius:5px;font-size:11px}.zone span{position:absolute;bottom:8px;left:10%;width:80%;height:5px;border-radius:9px;background:#031523b9;overflow:hidden}.zone span i{display:block;width:0;height:100%;background:#6bffd1}.camera-actions{display:flex;align-items:center;gap:9px;margin-top:9px}.camera-actions button{font-size:12px;padding:9px;flex-shrink:0}.camera-actions span{color:#bad1df;font-size:11px;line-height:1.4}.help{font-size:11px;color:#9db6c8;margin-top:9px;line-height:1.5}.lower[data-camera="true"]{grid-template-columns:minmax(0,1fr)}.lower[data-camera="true"] #controls{order:-1}.lower[data-camera="true"] .camera-box{width:100%;aspect-ratio:16/9;max-height:min(60vh,520px);margin:0 auto}.camera-box video{transform:none}.camera-box.mirrored video{transform:scaleX(-1)}.camera-tools{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 10px}.camera-tools label{font-size:12px;color:#bad1df}.camera-tools select{flex:1;min-width:165px;max-width:100%;border:1px solid #51768d;border-radius:9px;color:#eff9ff;background:#142e41;padding:9px;font-size:13px}.camera-tools button{font-size:12px;padding:9px}.camera-tip{font-size:12px;color:#dceefa;background:#0b2334;border:1px solid #385e74;border-radius:9px;line-height:1.55;padding:9px 11px;margin-bottom:9px}.camera-actions{flex-wrap:wrap}.camera-actions span{flex:1;min-width:150px}.camera-box:fullscreen{height:100%;width:100%;max-height:none;padding:0;border:0;border-radius:0;background:#000}.footer{color:#7f9caf;font-size:11px;margin-top:12px;text-align:center}.tag{color:#91c8e2;font-size:11px;letter-spacing:.1em} [hidden]{display:none!important}
 .screen:fullscreen{display:flex;flex-direction:column;width:100%;height:100%;border:0;border-radius:0;background:#071524}.screen:fullscreen .canvas-box{flex:1;aspect-ratio:auto;min-height:0}.screen:fullscreen .scoreboard{flex-shrink:0}.screen:fullscreen .race-foot{flex-shrink:0}
 @media (max-width:760px){header{padding:15px 13px 8px}.wrap{padding:0 12px 25px}.head-meta{font-size:11px}.brand{font-size:10px}.scoreboard{padding:10px 12px;grid-template-columns:1fr 100px 1fr}.team-name{font-size:12px}.score-main{font-size:30px}.score-main span{font-size:11px}.crew-status i{width:18px}.canvas-box{aspect-ratio:1.85/1}.race-caption{font-size:8px;padding:5px 7px;top:8px;left:8px}.pace-call{top:8px;font-size:14px;min-width:0;padding:7px 12px}.race-foot{font-size:11px;padding:9px 10px}.lower{grid-template-columns:1fr;gap:10px}.panel-body{padding:12px}.panel-head{padding:11px 12px}.section-label{font-size:12px}.label-row small{font-size:10px}.seat{min-height:73px}.overlay h2{font-size:37px}.overlay.countdown h2{font-size:100px}.overlay p{font-size:12px}.overlay .eyebrow{font-size:9px}.score-main{font-size:27px}.timer b{font-size:35px}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}.timer.urgent b{animation:none}}
@@ -32,7 +32,7 @@
 </div>
 <div class="race-foot"><b id="raceStatus">경기 준비 중</b><span id="lead">동시 동작으로 팀 가속</span></div>
 </section>
-<div class="lower">
+<div class="lower" id="lower">
 <section class="panel">
 <div class="panel-head"><b>경기 설정</b><small>테스트 모드 선택</small></div>
 <div class="panel-body">
@@ -60,9 +60,11 @@
 <div class="help">터치 테스트에서는 홍팀을 AI가 조작합니다. 실제 협동 경기는 카메라 모드로 전환하세요.</div>
 </div>
 <div id="cameraView" hidden>
+<div class="camera-tools"><label for="cameraLens">카메라 선택</label><select id="cameraLens"><option value="auto-back">후면 카메라 · 광각 우선</option><option value="auto-front">전면 카메라</option></select><button id="wideLens" type="button" disabled>가장 넓게</button><button id="cameraFull" type="button">미리보기 크게</button></div>
+<div class="camera-tip">휴대폰을 가로로 놓고, 선수 3명 모두 상반신이 들어올 때까지 카메라를 뒤로 이동하세요. 각 선수는 자신의 구역 안에 자리해 주세요.</div>
 <div class="camera-box" id="cameraBox">
 <video id="video" autoplay muted playsinline></video>
-<div class="camera-placeholder">카메라를 켜고 각 선수 구역에 한 명씩 앉거나 서 주세요.</div>
+<div class="camera-placeholder">후면 카메라를 켜고 카메라와 거리를 두어 선수 전원이 화면에 들어오게 해 주세요.</div>
 <div id="zones" class="zones"></div>
 </div>
 <div class="camera-actions"><button id="cameraToggle">카메라 켜기</button><span id="cameraStatus" aria-live="polite">카메라 연결 전</span></div>
@@ -71,7 +73,7 @@
 </div>
 </section>
 </div>
-<div class="footer">TEAM ROWING RACE · 독립 테스트판 V1</div>
+<div class="footer">TEAM ROWING RACE · 독립 테스트판 V2</div>
 </main>
 <script>
 (() => {
@@ -83,7 +85,8 @@ const COLORS=["#35c9ff","#ff6276"], DARKS=["#0966a2","#b52b59"];
 const GAME_SECONDS=60, BEAT=1.8, PULL_START=.48,PULL_END=1.36;
 let mode="touch",state="idle",countStart=0,gameStart=0,lastFrame=performance.now(),elapsed=0,beatIndex=-1,beatPhase=0,beatHits=[Array(3).fill(false),Array(3).fill(false)],beatEvaluated=false;
 let teams=[makeTeam(),makeTeam()],timerShown=-1,countShown=-1,phaseShown="",aiSchedule=[],lastAI=[],soundOn=true,audio=null,particles=[],viewLead=0,canvasW=0,canvasH=0;
-let stream=null, cameraPending=false,cameraReady=false,calUntil=0,lastSample=0,previous=null,zoneMotion=[],baseline=[],zoneLast=[],zoneEls=[],cameraToken=0;
+let stream=null, cameraPending=false,cameraReady=false,calUntil=0,lastSample=0,previous=null,zoneMotion=[],baseline=[],zoneLast=[],zoneEls=[],cameraToken=0,mirror=false;
+const lens=$("cameraLens"),wideButton=$("wideLens");let lensDevices=[];
 const cameraSample=document.createElement("canvas"); cameraSample.width=192;cameraSample.height=108; const camCtx=cameraSample.getContext("2d",{willReadFrequently:true});
 function makeTeam(){return{dist:0,speed:0,energy:0,flash:0,sync:0,perfect:0,strokeTime:-10,lastHit:0};}
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), lerp=(a,b,t)=>a+(b-a)*t;
@@ -98,10 +101,10 @@ function setMode(newMode){
  if(mode!==newMode){stopCamera();mode=newMode;resetGame();}
  document.querySelectorAll(".mode").forEach(b=>{b.classList.toggle("active",b.dataset.mode===mode);b.setAttribute("aria-pressed",String(b.dataset.mode===mode))});
  const cam=mode!=="touch";
- ui.touchView.hidden=cam;ui.cameraView.hidden=!cam;$("controlTitle").textContent=cam?"선수 카메라 인식 화면":"선수 조작 화면 · 청팀";
+ ui.touchView.hidden=cam;ui.cameraView.hidden=!cam;$("lower").dataset.camera=String(cam);$("controlTitle").textContent=cam?"선수 카메라 인식 화면":"선수 조작 화면 · 청팀";
  $("controlSub").textContent=mode==="cam6"?"청팀 3명 · 홍팀 3명":mode==="cam3"?"청팀 3명":"3인 협동 터치";
  $("redAI").textContent=mode==="cam6"?"":"AI";
- ui.rules.textContent=mode==="touch"?"“당겨요!” 신호에 3개 선수 버튼을 같은 박자에 누르세요. 혼자라면 동시 당기기 버튼을 이용하세요. 60초 후 이동 거리가 긴 팀이 승리합니다.":mode==="cam3"?"거리를 두고 세 명이 카메라 구역에 자리하세요. 신호마다 팔을 편안하게 당겨요. 청팀의 동작을 합쳐 AI 홍팀과 경주합니다.":"화면 왼쪽 청팀 3명, 오른쪽 홍팀 3명이 카메라 구역에 자리하세요. 신호마다 함께 팔을 당겨 팀의 보트를 가속합니다.";
+ ui.rules.textContent=mode==="touch"?"“당겨요!” 신호에 3개 선수 버튼을 같은 박자에 누르세요. 혼자라면 동시 당기기 버튼을 이용하세요. 60초 후 이동 거리가 긴 팀이 승리합니다.":mode==="cam3"?"거리를 두고 세 명이 카메라 구역에 자리하세요. 신호마다 팔을 편안하게 당겨요. 청팀의 동작을 합쳐 AI 홍팀과 경주합니다.":"화각이 충분한 경우에만 화면 왼쪽 청팀 3명, 오른쪽 홍팀 3명이 카메라 구역에 자리하세요. 신호마다 함께 팔을 당겨 팀의 보트를 가속합니다.";
  if(cam)buildZones();updateButtons();
 }
 function buildZones(){
@@ -111,7 +114,7 @@ function buildZones(){
 function updateButtons(){
  const busy=state==="running"||state==="countdown";
  ui.start.disabled=busy||(mode!=="touch"&&(cameraPending||!cameraReady||performance.now()<calUntil));ui.start.textContent=state==="finished"?"다시 경기 시작":busy?"경기 진행 중":"경기 시작";
- ui.cameraToggle.disabled=busy||cameraPending;document.querySelectorAll(".mode").forEach(b=>b.disabled=busy);
+ ui.cameraToggle.disabled=busy||cameraPending;lens.disabled=busy||cameraPending;wideButton.disabled=busy||cameraPending||!cameraReady;document.querySelectorAll(".mode").forEach(b=>b.disabled=busy);
 }
 function resetGame(){
  state="idle";elapsed=0;beatIndex=-1;beatPhase=0;timerShown=-1;countShown=-1;phaseShown="";beatHits=[Array(3).fill(false),Array(3).fill(false)];beatEvaluated=false;teams=[makeTeam(),makeTeam()];particles=[];viewLead=0;ui.pace.hidden=true;ui.timer.classList.remove("urgent");ui.beat.style.width="0";ui.status.textContent="경기 준비 중";ui.lead.textContent="동시 동작으로 팀 가속";
@@ -167,29 +170,75 @@ ui.start.addEventListener("click",startGame);ui.reset.addEventListener("click",r
 $("fullscreen").addEventListener("click",async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.querySelector(".screen").requestFullscreen()}catch{ui.status.textContent="이 브라우저는 전체화면을 지원하지 않습니다."}});
 function stopCamera(){
  cameraToken++;cameraPending=false;
- if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;ui.video.srcObject=null;cameraReady=false;previous=null;calUntil=0;ui.camera.classList.remove("ready");ui.cameraToggle.textContent="카메라 켜기";ui.cameraStatus.textContent="카메라 연결 전";updateButtons();
+ if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;ui.video.srcObject=null;cameraReady=false;previous=null;calUntil=0;ui.camera.classList.remove("ready","mirrored");ui.camera.style.aspectRatio="16/9";ui.zones.style.cssText="";ui.cameraToggle.textContent="카메라 켜기";ui.cameraStatus.textContent="카메라 연결 전";updateButtons();
+}
+const isUltraWide=label=>/ultra[\s-]*wide|超広角|초광각|0[.,]5\s*x/i.test(label||"");
+const isFront=label=>/front|user|전면|selfie/i.test(label||"");
+async function readLenses(){
+ if(!navigator.mediaDevices?.enumerateDevices)return [];
+ try{return (await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==="videoinput"&&d.deviceId)}catch{return []}
+}
+function renderLenses(devices){
+ const selection=lens.value;lensDevices=devices;
+ lens.querySelectorAll("option[data-device]").forEach(o=>o.remove());
+ devices.forEach((d,i)=>{const o=document.createElement("option");o.value=d.deviceId;o.dataset.device="1";o.textContent=(d.label||"카메라 "+(i+1))+(isUltraWide(d.label)?" · 초광각":"");lens.appendChild(o)});
+ if(Array.from(lens.options).some(o=>o.value===selection))lens.value=selection;else lens.value="auto-back";
+}
+function cameraConstraints(choice){
+ const base={width:{ideal:1280},height:{ideal:960}};
+ if(choice==="auto-back")base.facingMode={ideal:"environment"};else if(choice==="auto-front")base.facingMode={ideal:"user"};else base.deviceId={exact:choice};
+ return {video:base,audio:false};
+}
+async function widenCamera(track){
+ if(!track)return false;
+ try{const zoom=track.getCapabilities?.().zoom;if(zoom&&Number.isFinite(zoom.min)){await track.applyConstraints({advanced:[{zoom:zoom.min}]});return true}}catch{}
+ return false;
+}
+function fitCameraZones(){
+ const r=ui.camera.getBoundingClientRect(),vw=ui.video.videoWidth,vh=ui.video.videoHeight;
+ if(vw&&vh&&r.width&&r.height){if(ui.camera.style.aspectRatio!==vw+" / "+vh)ui.camera.style.aspectRatio=vw+" / "+vh;const scale=Math.min(r.width/vw,r.height/vh),fitW=vw*scale,fitH=vh*scale;ui.zones.style.inset="auto";ui.zones.style.left=((r.width-fitW)/2)+"px";ui.zones.style.top=((r.height-fitH)/2)+"px";ui.zones.style.width=fitW+"px";ui.zones.style.height=fitH+"px";}
 }
 async function startCamera(){
- if(cameraPending)return; if(cameraReady||stream){stopCamera();return;}
+ if(cameraPending)return;if(cameraReady||stream){stopCamera();return;}
  if(!navigator.mediaDevices?.getUserMedia){ui.cameraStatus.textContent="카메라 사용에는 HTTPS 접속 또는 localhost가 필요합니다.";return;}
- const token=++cameraToken;cameraPending=true;ui.cameraStatus.textContent="카메라 권한을 허용해 주세요.";updateButtons();
+ const choice=lens.value||"auto-back",token=++cameraToken;cameraPending=true;ui.cameraStatus.textContent="카메라 권한을 허용해 주세요.";updateButtons();
+ let s=null;
  try{
- const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:"user",width:{ideal:1280},height:{ideal:720},aspectRatio:{ideal:16/9}},audio:false});
+ s=await navigator.mediaDevices.getUserMedia(cameraConstraints(choice));
  if(token!==cameraToken){s.getTracks().forEach(t=>t.stop());return;}
+ let devices=await readLenses();renderLenses(devices);
+ // Prefer a genuinely exposed ultra-wide rear camera when the browser identifies one.
+ if(choice==="auto-back"){
+   const ultra=devices.find(d=>isUltraWide(d.label)&&!isFront(d.label));
+   const current=s.getVideoTracks()[0]?.getSettings?.().deviceId;
+   if(ultra&&ultra.deviceId!==current){s.getTracks().forEach(t=>t.stop());try{s=await navigator.mediaDevices.getUserMedia(cameraConstraints(ultra.deviceId))}catch{s=await navigator.mediaDevices.getUserMedia(cameraConstraints("auto-back"))}}
+ }
+ if(token!==cameraToken){s.getTracks().forEach(t=>t.stop());return;}
+ const tr=s.getVideoTracks()[0];const widened=await widenCamera(tr);
+ if(token!==cameraToken){s.getTracks().forEach(t=>t.stop());return;}
+ const settings=tr?.getSettings?.()||{};
+ const label=tr?.label||devices.find(d=>d.deviceId===settings.deviceId)?.label||"";
+ mirror=settings.facingMode==="user"||(!settings.facingMode&&(isFront(label)||choice==="auto-front"));
+ ui.camera.classList.toggle("mirrored",mirror);
  stream=s;ui.video.srcObject=s;await ui.video.play();if(token!==cameraToken)return;
- cameraReady=true;cameraPending=false;ui.camera.classList.add("ready");ui.cameraToggle.textContent="카메라 끄기";buildZones();calUntil=performance.now()+2200;
- ui.cameraStatus.textContent="2초간 가만히 있어 주세요 · 움직임 보정";
+ cameraReady=true;cameraPending=false;ui.camera.classList.add("ready");ui.cameraToggle.textContent="카메라 끄기";buildZones();fitCameraZones();calUntil=performance.now()+2200;
+ ui.cameraStatus.textContent=(isUltraWide(label)?"초광각 렌즈 · ":widened?"최소 줌 · ":"전체 영상 · ")+"2초간 가만히 있어 주세요";
  s.getVideoTracks().forEach(t=>t.addEventListener("ended",()=>{if(stream===s){stopCamera();if(state==="running"||state==="countdown")resetGame();ui.cameraStatus.textContent="카메라 연결이 종료됐습니다. 다시 연결해 주세요.";}}));
  updateButtons();
- }catch(e){if(token!==cameraToken)return;stopCamera();ui.cameraStatus.textContent="카메라 연결 실패 · 권한과 연결을 확인해 주세요.";}
+ }catch(e){if(s&&s!==stream)s.getTracks().forEach(t=>t.stop());if(token!==cameraToken)return;stopCamera();ui.cameraStatus.textContent="카메라 연결 실패 · 다른 카메라를 선택해 주세요.";}
 }
 ui.cameraToggle.addEventListener("click",startCamera);
+lens.addEventListener("change",()=>{if(state==="running"||state==="countdown")return;stopCamera();startCamera()});
+wideButton.addEventListener("click",async()=>{if(!cameraReady||!stream)return;const tr=stream.getVideoTracks()[0];if(await widenCamera(tr)){previous=null;baseline.fill(0);calUntil=performance.now()+2200;ui.cameraStatus.textContent="최소 줌 적용 · 2초간 움직이지 마세요";updateButtons();}else{ui.cameraStatus.textContent="이 렌즈는 광각 조절을 지원하지 않아요. 다른 후면 렌즈를 선택하거나 카메라를 뒤로 이동해 주세요."}});
+$("cameraFull").addEventListener("click",async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await ui.camera.requestFullscreen()}catch{ui.cameraStatus.textContent="휴대폰을 가로로 돌려 미리보기를 확인하세요."}});
+new ResizeObserver(()=>{if(cameraReady)fitCameraZones()}).observe(ui.camera);
+ui.video.addEventListener("resize",()=>{if(cameraReady)fitCameraZones()});
 window.addEventListener("pagehide",stopCamera);
 function sampleCamera(now){
  if(!cameraReady||ui.video.readyState<2||now-lastSample<65)return;lastSample=now;
  const w=cameraSample.width,h=cameraSample.height;
  // Mirror the analysis exactly like the visible preview. Crop to the source aspect ratio by fitting the full frame.
- camCtx.save();camCtx.translate(w,0);camCtx.scale(-1,1);camCtx.drawImage(ui.video,0,0,w,h);camCtx.restore();
+ camCtx.save();if(mirror){camCtx.translate(w,0);camCtx.scale(-1,1);}camCtx.drawImage(ui.video,0,0,w,h);camCtx.restore();
  const data=camCtx.getImageData(0,0,w,h).data,n=zoneEls.length,current=new Uint8Array(w*h);
  for(let j=0,k=0;j<current.length;j++,k+=4)current[j]=(data[k]*.299+data[k+1]*.587+data[k+2]*.114)|0;
  if(previous){
@@ -204,10 +253,8 @@ function sampleCamera(now){
   }
  }
  previous=current;
- if(calUntil&&now>=calUntil){calUntil=0;ui.cameraStatus.textContent="인식 준비 완료 · 구역별 동작 감지";updateButtons();}
- // Show zones only over the fitted video rectangle.
- const r=ui.camera.getBoundingClientRect(),vw=ui.video.videoWidth,vh=ui.video.videoHeight;
- if(vw&&vh&&r.width&&r.height){const scale=Math.min(r.width/vw,r.height/vh),fitW=vw*scale,fitH=vh*scale;ui.zones.style.inset="auto";ui.zones.style.left=((r.width-fitW)/2)+"px";ui.zones.style.top=((r.height-fitH)/2)+"px";ui.zones.style.width=fitW+"px";ui.zones.style.height=fitH+"px";}
+ if(calUntil&&now>=calUntil){calUntil=0;ui.cameraStatus.textContent="인식 준비 완료 · 선수 전원이 영상 안에 있는지 확인";updateButtons();}
+
 }
 function tick(now){
  const dt=Math.min(.06,Math.max(0,(now-lastFrame)/1000));lastFrame=now;
