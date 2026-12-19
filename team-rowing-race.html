@@ -53,7 +53,7 @@ function resetRace(){teams=[freshTeam(),freshTeam()];elapsed=0;beat=-1;beatPhase
 function goHome(){stopCamera();phase="intro";clearOverlays();resetRace();$("intro").hidden=false;$("home").hidden=true;setText("status","체험 방법을 선택하세요");setText("note","가벼운 팔 동작으로 편안하게 즐겨 주세요.");}
 function playerReady(now){return modelReady&&players.length===teamSize&&players.every(p=>p.ready);}
 function beginCountdown(now){if(activeMode==="camera"&&!playerReady(now))return;phase="countdown";countAt=now;countLast=-1;clearOverlays();$("countdown").hidden=false;$("raceStage").classList.remove("camera-ready");if(activeMode==="camera")movePreview(true);else movePreview(false);setText("count","3");setText("status","선수 준비 완료");tone(580);}
-async function model(){trackerFiles ||= import("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.22-rc.20250304/+esm").then(async m=>({m,f:await m.FilesetResolver.forVisionTasks("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.22-rc.20250304/wasm")})).catch(e=>{trackerFiles=null;throw e});const {m,f}=await trackerFiles;return await m.PoseLandmarker.createFromOptions(f,{baseOptions:{modelAssetPath:"https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/latest/pose_landmarker_lite.task"},runningMode:"VIDEO",numPoses:teamSize,minPoseDetectionConfidence:.45,minPosePresenceConfidence:.45,minTrackingConfidence:.45});}
+async function model(){trackerFiles ||= import("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.22-rc.20250304/+esm").then(async m=>({m,f:await m.FilesetResolver.forVisionTasks("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.22-rc.20250304/wasm")})).catch(e=>{trackerFiles=null;throw e});const {m,f}=await trackerFiles;return await m.PoseLandmarker.createFromOptions(f,{baseOptions:{modelAssetPath:"https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/latest/pose_landmarker_lite.task"},runningMode:"VIDEO",numPoses:teamSize,minPoseDetectionConfidence:.30,minPosePresenceConfidence:.30,minTrackingConfidence:.30});}
 function cameraMessage(msg,good=false){setText("cameraStatus",msg);$("cameraStatus").classList.toggle("good",good);}
 async function startMode(m){stopCamera();clearOverlays();resetRace();activeMode=m;$("home").hidden=false;tone(620,.07);if(m==="touch"){phase="ready";setText("note","색상과 움직이는 손잡이의 박자에 맞춰 아래 버튼을 한 번씩 누르세요.");beginCountdown(performance.now());return;}
  phase="loading";$("cameraSetup").hidden=false;$("raceStage").classList.add("camera-ready");$("cameraFallback").hidden=false;setText("status","카메라 준비 중");cameraMessage("카메라 권한을 허용해 주세요.");
@@ -67,23 +67,99 @@ async function startMode(m){stopCamera();clearOverlays();resetRace();activeMode=
   stream.getVideoTracks().forEach(x=>x.addEventListener("ended",()=>{if(t===token){if(phase==="running"||phase==="countdown"){goHome();setText("status","카메라 연결이 끊겼습니다.");}else{stopCamera();phase="loading";cameraMessage("카메라 연결이 끊겼습니다. 터치 체험을 이용하세요.");}}}));
  }catch(e){if(t!==token)return;if(local&&local!==stream)local.getTracks().forEach(x=>x.stop());stopCamera();phase="loading";cameraMessage("카메라를 사용할 수 없습니다. 터치로 체험해 보세요.");setText("status","카메라 연결 또는 인식 모델 확인");$("cameraFallback").hidden=false;}
 }
-function beginBeat(k){beat=k;for(const t of teams){t.extend.fill(false);t.pull.fill(false);t.extAngle.fill(null)}for(const p of players){p.extAt=0;p.pullAt=0;}aiTimes=Array.from({length:teamSize},()=>({e:.15+Math.random()*.65,p:EXTEND+.16+Math.random()*.70,yes:Math.random()<.83}));lastCue="";}
+function beginBeat(k){beat=k;for(const t of teams){t.extend.fill(false);t.pull.fill(false);t.extAngle.fill(null)}for(const p of players){p.extAt=0;p.pullAt=0;p.peak=[null,null];}aiTimes=Array.from({length:teamSize},()=>({e:.15+Math.random()*.65,p:EXTEND+.16+Math.random()*.70,yes:Math.random()<.83}));lastCue="";}
 function action(i,j,kind,angles=null){if(phase!=="running"||j>=teamSize)return false;const t=teams[i];if(kind==="extend"){if(beatPhase>=EXTEND||t.extend[j])return false;t.extend[j]=true;t.extAngle[j]=angles;return true;}if(beatPhase<EXTEND||!t.extend[j]||t.pull[j])return false;t.pull[j]=true;if(i===0)players[j].strokeAt=performance.now();const n=t.pull.filter(Boolean).length;t.speed=clamp(t.speed+3.15/teamSize+(n===teamSize?(i===0&&teamSize===2&&activeMode==="camera"&&Math.abs(players[0].strokeAt-players[1].strokeAt)>300?0:.95):0),0,10.8);t.flash=1;t.lastStroke=elapsed;if(n===teamSize){t.perfect++;if(i===0){const sync=teamSize===2&&(activeMode==="touch"||Math.abs(players[0].strokeAt-players[1].strokeAt)<=300);$("feedback").textContent=sync?"SYNC BOOST!":teamSize===1?"PERFECT!":"GOOD!";$("feedback").classList.remove("pop");void $("feedback").offsetWidth;$("feedback").classList.add("pop");tone(sync?1100:930,.14,.055);}}return true;}
 function touch(){if(phase!=="running"||activeMode!=="touch")return;let kind=beatPhase<EXTEND?"extend":"pull";for(let j=0;j<teamSize;j++)action(0,j,kind);updateHud();}
 function jointAngle(p,a,b,c,aspect=1){if(!p[a]||!p[b]||!p[c])return 0;const u=[(p[a].x-p[b].x)*aspect,p[a].y-p[b].y,(p[a].z||0)-(p[b].z||0)],v=[(p[c].x-p[b].x)*aspect,p[c].y-p[b].y,(p[c].z||0)-(p[b].z||0)];let m=Math.hypot(...u)*Math.hypot(...v);return m?Math.acos(clamp(u.reduce((s,x,i)=>s+x*v[i],0)/m,-1,1))*180/Math.PI:0;}
-function readPose(res,now){const n=teamSize,lm=res.landmarks||[],world=res.worldLandmarks||[],slots=Array(n).fill(null),mx=p=>1-p.x;
- for(let k=0;k<lm.length;k++){const p=lm[k];if(![11,12,13,14,15,16].every(i=>p[i]&&(p[i].visibility??1)>.43))continue;let cx=(mx(p[11])+mx(p[12]))/2,j=clamp(Math.floor(cx*n),0,n-1),err=Math.abs(cx-(j+.5)/n);if(!slots[j]||slots[j].err>err)slots[j]={p,w:world[k],err};}
- for(let j=0;j<n;j++){const p=players[j],e=slots[j];if(!e){if(now-p.seen>420){p.gl=p.gr=false;p.extAt=p.pullAt=0;if(!p.ready)p.heldAt=0;}continue}p.seen=now;const wr=[e.p[15],e.p[16]].sort((a,b)=>mx(a)-mx(b)),pos=playerZonePositions(n,j),near=(q,x)=>Math.hypot((mx(q)-x)/(.14/n),(q.y-pos.y)/.15)<1;
- p.gl=near(wr[0],pos.l);p.gr=near(wr[1],pos.r);const row=$("grips").children[j]?.querySelector(".handle-row");if(row){if(p.ready){const x1=mx(wr[0]),x2=mx(wr[1]),y=(wr[0].y+wr[1].y)/2;row.style.left=clamp(((x1+x2)/2*n-j)*100,0,100)+"%";row.style.top=clamp(y*100,5,95)+"%";row.style.width=clamp((x2-x1)*n*100,12,95)+"%";row.style.transform=`translate(-50%,-50%) rotate(${Math.atan2(wr[1].y-wr[0].y,(x2-x1)*($("video").videoWidth/($("video").videoHeight||1)))*180/Math.PI}deg)`;}}
- if(phase==="ready"||phase==="countdown"){if(!p.ready){if(p.gl&&p.gr){p.heldAt ||= now;if(now-p.heldAt>=450){p.ready=true;tone(950,.12);}}else p.heldAt=0;}if(p.ready)p.gl=p.gr=true;continue;}
- if(phase!=="running")continue;
- p.gl=p.gr=p.ready;
- const useWorld=e.w?.length>=33,source=useWorld?e.w:e.p,aspect=useWorld?1:($("video").videoWidth/($("video").videoHeight||1)||1),angles=[jointAngle(source,11,13,15,aspect),jointAngle(source,12,14,16,aspect)];
- if(beatPhase<EXTEND){let ok=angles.every(a=>a>=125);if(ok){p.extAt ||= now;if(now-p.extAt>=0)action(0,j,"extend",angles)}else p.extAt=0;}
- else{let ref=teams[0].extAngle[j],ok=ref&&angles.every((a,k)=>a<=145&&ref[k]-a>=14);if(ok){p.pullAt ||= now;if(now-p.pullAt>=0)action(0,j,"pull")}else p.pullAt=0;}
- }updateGrips();if(phase==="ready"){let nReady=players.filter(p=>p.ready).length;cameraMessage(nReady===n?"준비 완료!":nReady+"/"+n+"명 준비 · 양손을 맞춰 주세요.",nReady===n);}}
-function track(now){if(!modelReady||!tracker||!["ready","countdown","running"].includes(phase))return;const v=$("video");if(v.readyState<2||now-lastDetect<65||v.currentTime===lastVideoTime)return;lastDetect=now;lastVideoTime=v.currentTime;try{readPose(tracker.detectForVideo(v,now),now)}catch{if(phase==="ready")cameraMessage("카메라에서 양팔이 보이도록 위치를 조정하세요.");}}
-function updateHud(){for(let i=0;i<2;i++){let t=teams[i];setText("score"+i,t.dist.toFixed(1));Array.from($("crew"+i).children).forEach((e,j)=>{e.classList.toggle("ext",t.extend[j]&&!t.pull[j]);e.classList.toggle("done",t.pull[j])})}if(phase==="running"){let sec=Math.ceil(DURATION-elapsed);setText("seconds",String(Math.max(0,sec)));$("timer").classList.toggle("urgent",sec<=10);const d=teams[0].dist-teams[1].dist;setText("lead",Math.abs(d)<.2?"팽팽한 접전!":CAM_NAMES[d>0?0:1]+" "+Math.abs(d).toFixed(1)+"m 앞섬");if(activeMode==="camera"){setText("status","동작 성공 "+teams[0].pull.filter(Boolean).length+"/"+teamSize)}else{let done=beatPhase<EXTEND?teams[0].extend.every(Boolean):teams[0].pull.every(Boolean);$("action").disabled=done;setText("status",done?"동작 성공!":"색상 신호에 맞춰 누르세요");}}}
+// V11: locked grip + adaptive, per-arm motion recognition.
+function visible(p,i,min=.20){let q=p?.[i];return !!q&&Number.isFinite(q.x)&&Number.isFinite(q.y)&&(q.visibility??1)>=min}
+function armSample(e,ids,aspect,scale){
+ const [a,b,c]=ids,p=e.p,w=e.w;if(!visible(p,a,.18)||!visible(p,c,.18))return null;
+ const A=p[a],C=p[c],B=p[b],x=(C.x-A.x)*aspect/scale,y=(C.y-A.y)/scale,z=((C.z||0)-(A.z||0))/scale;
+ let angle=null,ratio=null;
+ if(visible(p,b,.18)){
+  let imageAngle=jointAngle(p,a,b,c,aspect),worldAngle=w?.length>=33&&visible(w,a,.15)&&visible(w,b,.15)&&visible(w,c,.15)?jointAngle(w,a,b,c):0;
+  angle=worldAngle>10?worldAngle:imageAngle;
+  const d=(u,v)=>Math.hypot((u.x-v.x)*aspect,u.y-v.y,((u.z||0)-(v.z||0))*.65);
+  ratio=d(A,C)/Math.max(.025,d(A,B)+d(B,C));
+ }
+ return{angle,ratio,x,y,z,open:(angle??90)/180+(ratio??.60)*.65+Math.hypot(x,y)*.035}
+}
+function smoothArm(old,s){
+ if(!old)return s;const r={};for(const k of ['angle','ratio','x','y','z','open'])r[k]=s[k]==null?null:old[k]==null?s[k]:lerp(old[k],s[k],.68);return r
+}
+function pullStrength(ref,cur){
+ if(!ref||!cur)return 0;
+ const a=ref.angle!=null&&cur.angle!=null?(ref.angle-cur.angle)/10:0;
+ const r=ref.ratio!=null&&cur.ratio!=null?(ref.ratio-cur.ratio)/.055:0;
+ // Shoulder-relative shortening and depth help when foreshortening hides the elbows.
+ const xy=(Math.hypot(ref.x,ref.y)-Math.hypot(cur.x,cur.y))/.14;
+ const depth=(cur.z-ref.z)/.17;
+ return Math.max(a,r,xy,depth*.76);
+}
+function readPose(res,now){
+ const n=teamSize,lm=res.landmarks||[],world=res.worldLandmarks||[],slots=Array(n).fill(null),mx=p=>1-p.x,candidates=[];
+ for(let k=0;k<lm.length;k++){
+  const p=lm[k],shoulders=[11,12].filter(i=>visible(p,i,.16)),hands=[15,16].filter(i=>visible(p,i,.16));
+  if(!shoulders.length||!hands.length)continue;
+  const cx=shoulders.reduce((sum,i)=>sum+mx(p[i]),0)/shoulders.length;
+  candidates.push({p,w:world[k],cx,hands});
+ }
+ candidates.sort((a,b)=>a.cx-b.cx);
+ if(n===2&&candidates.length>=2){slots[0]=candidates[0];slots[1]=candidates[candidates.length-1]}
+ else for(const e of candidates){
+  const j=n===1?0:players.reduce((best,p,i)=>Math.abs(e.cx-(p.center??(i+.5)/n))<Math.abs(e.cx-(players[best].center??(best+.5)/n))?i:best,0);
+  if(!slots[j])slots[j]=e;
+ }
+ for(let j=0;j<n;j++){
+  const p=players[j],e=slots[j];
+  if(!e){if(!p.ready&&now-p.seen>650){p.gl=p.gr=false;p.heldAt=0;}else if(p.ready)p.gl=p.gr=true;continue}
+  p.seen=now;p.center=p.center==null?e.cx:lerp(p.center,e.cx,.34);
+  const v=$("video"),aspect=v.videoWidth/(v.videoHeight||1)||1;
+  if(visible(e.p,11,.16)&&visible(e.p,12,.16)){
+   const a=e.p[11],b=e.p[12],scale=Math.max(.07,Math.hypot((a.x-b.x)*aspect,a.y-b.y));
+   p.shoulderScale=lerp(p.shoulderScale??scale,scale,.25);
+  }
+  const arms=[[11,13,15],[12,14,16]].map(ids=>armSample(e,ids,aspect,p.shoulderScale??.20));
+  p.arms ||= [null,null];for(let k=0;k<2;k++){if(arms[k])p.arms[k]=smoothArm(p.arms[k],arms[k]);}
+  const wr=e.hands.map(i=>e.p[i]).sort((a,b)=>mx(a)-mx(b)),pos=playerZonePositions(n,j),near=(q,x)=>q&&Math.hypot((mx(q)-x)/(.26/n),(q.y-pos.y)/.31)<1;
+  if(!p.ready){
+   p.gl=!!near(wr[0],pos.l);p.gr=!!near(wr[1],pos.r);
+   const twoHands=wr.length===2&&Math.abs(mx(wr[1])-mx(wr[0]))>.065/n;
+   if((p.gl&&p.gr)||(twoHands&&arms.some(Boolean))){
+    p.heldAt ||= now;if(now-p.heldAt>=230){p.ready=true;p.gl=p.gr=true;tone(950,.12)}
+   }else if(now-p.heldAt>500)p.heldAt=0;
+  }else p.gl=p.gr=true;
+  const row=$("grips").children[j]?.querySelector(".handle-row");
+  if(row&&p.ready&&wr.length===2){
+   const x1=mx(wr[0]),x2=mx(wr[1]),y=(wr[0].y+wr[1].y)/2;
+   row.style.left=clamp(((x1+x2)/2*n-j)*100,8,92)+"%";row.style.top=clamp(y*100,10,90)+"%";row.style.width=clamp((x2-x1)*n*100,14,85)+"%";row.style.transform="translate(-50%,-50%)";
+  }
+  if(phase!=="running"||!p.ready)continue;
+  p.peak ||= [null,null];const t=teams[0];
+  if(beatPhase<EXTEND){
+   // Learn each player's comfortable reach, instead of requiring both elbows to exceed 125°.
+   for(let k=0;k<2;k++)if(arms[k]&&p.arms[k]&&(!p.peak[k]||p.arms[k].open>p.peak[k].open))p.peak[k]={...p.arms[k]};
+   if(p.peak.some(Boolean))action(0,j,"extend",p.peak.map(x=>x?.angle??90));
+  }else if(!t.pull[j]){
+   // A short early-blue grace period handles camera/mobile lag and allows reacquisition.
+   if(!t.extend[j]&&beatPhase<EXTEND+.38&&arms.some(Boolean)){
+    t.extend[j]=true;p.peak=p.arms.map(x=>x?{...x}:null);
+   }
+   if(t.extend[j]){
+    const strength=arms.map((s,k)=>s?pullStrength(p.peak[k],p.arms[k]):0),best=Math.max(...strength),other=Math.min(...strength);
+    const ok=best>=1.0&&(other>-.9||strength.filter(x=>x>0).length===1);
+    if(ok){p.pullAt ||= now;if(best>=1.55||now-p.pullAt>=55)action(0,j,"pull");}else p.pullAt=0;
+    // If the player finishes extending a fraction late, capture the better reference.
+    if(!ok&&beatPhase<EXTEND+.26)for(let k=0;k<2;k++)if(arms[k]&&p.arms[k]&&(!p.peak[k]||p.arms[k].open>p.peak[k].open))p.peak[k]={...p.arms[k]};
+   }
+  }
+ }
+ updateGrips();
+ if(phase==="ready"){let nReady=players.filter(p=>p.ready).length;cameraMessage(nReady===n?"준비 완료!":nReady+"/"+n+"명 준비 · 양손을 카메라에 보여 주세요.",nReady===n);}
+}
+function track(now){if(!modelReady||!tracker||!["ready","countdown","running"].includes(phase))return;const v=$("video");if(v.readyState<2||now-lastDetect<85||v.currentTime===lastVideoTime)return;lastDetect=now;lastVideoTime=v.currentTime;try{readPose(tracker.detectForVideo(v,now),now)}catch{if(phase==="ready")cameraMessage("카메라에서 양팔이 보이도록 위치를 조정하세요.");}}
+function updateHud(){for(let i=0;i<2;i++){let t=teams[i];setText("score"+i,t.dist.toFixed(1));Array.from($("crew"+i).children).forEach((e,j)=>{e.classList.toggle("ext",t.extend[j]&&!t.pull[j]);e.classList.toggle("done",t.pull[j])})}if(phase==="running"){let sec=Math.ceil(DURATION-elapsed);setText("seconds",String(Math.max(0,sec)));$("timer").classList.toggle("urgent",sec<=10);const d=teams[0].dist-teams[1].dist;setText("lead",Math.abs(d)<.2?"팽팽한 접전!":CAM_NAMES[d>0?0:1]+" "+Math.abs(d).toFixed(1)+"m 앞섬");if(activeMode==="camera"){setText("status",players.some(p=>performance.now()-p.seen>900)?"인식 유지 · 팔이 화면에 보이게 해주세요":"동작 성공 "+teams[0].pull.filter(Boolean).length+"/"+teamSize)}else{let done=beatPhase<EXTEND?teams[0].extend.every(Boolean):teams[0].pull.every(Boolean);$("action").disabled=done;setText("status",done?"동작 성공!":"색상 신호에 맞춰 누르세요");}}}
 function finish(){phase="finished";clearOverlays();$("result").hidden=false;$("cue").hidden=true;$("action").hidden=true;setText("seconds","0");let d=Math.round(teams[0].dist*10)-Math.round(teams[1].dist*10);setText("winner",d===0?"무승부!":d>0?"청팀 승리!":"AI 홍팀 승리!");setText("result0",teams[0].dist.toFixed(1)+"m");setText("result1",teams[1].dist.toFixed(1)+"m");setText("resultText","완벽한 로잉 동작 "+teams[0].perfect+"회");setText("status","체험 종료");setText("lead","최종 결과");stopCamera();tone(440,.2);setTimeout(()=>tone(650,.2),150);setTimeout(()=>tone(880,.35),300);}
 // Photo-based race renderer.
 const ctx=$("race").getContext("2d");
@@ -101,9 +177,9 @@ const rig3D=(()=>{try{
  function shader(type,src){const sh=gl.createShader(type);gl.shaderSource(sh,src);gl.compileShader(sh);if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(sh));return sh}
  let pr=gl.createProgram();
  gl.attachShader(pr,shader(gl.VERTEX_SHADER,`attribute vec3 p;attribute vec3 n;uniform mat4 model;uniform mat3 normals;uniform float extent;uniform float lift;varying vec3 N;varying vec3 P;
- void main(){vec3 w=(model*vec4(p,1.)).xyz;P=w;N=normals*n;gl_Position=vec4((w.x*.9945+w.z*.1045)/extent,(w.y*.6820+w.z*.7274-w.x*.0764-lift)/extent,-(w.y*.7314-w.z*.6783+w.x*.0713)/8.,1.);}`));
+ void main(){vec3 w=(model*vec4(p,1.)).xyz;P=w;N=normals*n;gl_Position=vec4(w.x/extent,(w.y*.6820+w.z*.7314-lift)/extent,-(w.y*.7314-w.z*.6820)/8.,1.);}`));
  gl.attachShader(pr,shader(gl.FRAGMENT_SHADER,`precision mediump float;varying vec3 N;varying vec3 P;uniform vec3 color;uniform vec2 material;
- void main(){vec3 normal=normalize(N);vec3 light=normalize(vec3(-.58,.86,-.30));vec3 eye=normalize(vec3(.0713,.7314,-.6783));
+ void main(){vec3 normal=normalize(N);vec3 light=normalize(vec3(-.58,.86,-.30));vec3 eye=normalize(vec3(0.,.7314,-.6820));
  float lam=max(0.,dot(normal,light));float bounce=max(0.,dot(normal,normalize(vec3(.6,.2,.8))));
  float spec=pow(max(0.,dot(normal,normalize(light+eye))),material.y)*material.x;
  float rim=pow(1.-max(0.,dot(normal,eye)),2.)*.09;
@@ -175,8 +251,8 @@ const rig3D=(()=>{try{
   if(phase!=='running'){s.ext=s.pull=false;s.mode='rest';s.legs=s.body=s.arms=.88;return{legs:s.legs,body:s.body,arms:s.arms,wet:0,feather:1}}
   const ext=!!t.extend[j],pull=!!t.pull[j];if(pull&&!s.pull){s.mode='drive';s.at=now;s.from=[s.legs,s.body,s.arms]}else if(ext&&!s.ext){s.mode='recovery';s.at=now;s.from=[s.legs,s.body,s.arms]}
   s.ext=ext;s.pull=pull;let q=(now-s.at)/1000,wet=0,feather=1;
-  if(s.mode==='recovery'){s.arms=lerp(s.from[2],0,ease(q/.26));s.body=lerp(s.from[1],0,ease((q-.12)/.30));s.legs=lerp(s.from[0],0,ease((q-.25)/.43));feather=1-ease((q-.55)/.13);if(q>=.68){s.mode='catch';feather=0}}
-  else if(s.mode==='drive'){const legs=ease(q/.40),body=ease((q-.10)/.43),arms=ease((q-.23)/.41);s.legs=lerp(s.from[0],1,legs);s.body=lerp(s.from[1],1,body);s.arms=lerp(s.from[2],1,arms);wet=ease(q/.09)*(1-ease((q-.45)/.17));feather=ease((q-.48)/.16);if(q>.66)s.mode='rest'}
+  if(s.mode==='recovery'){s.arms=lerp(s.from[2],0,ease(q/.30));s.body=lerp(s.from[1],0,ease((q-.11)/.36));s.legs=lerp(s.from[0],0,ease((q-.22)/.49));feather=1-ease((q-.55)/.13);if(q>=.72){s.mode='catch';feather=0}}
+  else if(s.mode==='drive'){const legs=ease(q/.46),body=ease((q-.08)/.48),arms=ease((q-.18)/.48);s.legs=lerp(s.from[0],1,legs);s.body=lerp(s.from[1],1,body);s.arms=lerp(s.from[2],1,arms);wet=ease(q/.09)*(1-ease((q-.45)/.17));feather=ease((q-.48)/.16);if(q>.70)s.mode='rest'}
   else if(s.mode==='catch')feather=0;
   // Keep the oar and torso coordinated even when a player presses immediately after recovery.
   return{legs:s.legs,body:s.body,arms:s.arms,wet,feather}
@@ -224,29 +300,45 @@ const rig3D=(()=>{try{
  }catch(error){console.warn("3D renderer unavailable; using static boat art",error);return null}
 })();
 
+// V11: cache each animated view at 30 fps to reduce contention with camera inference.
+const boatCache=[null,null];
+function cachedBoat(i,now,size){
+ if(!rig3D)return null;let c=boatCache[i],active=phase==="running";
+ if(!c||c.n!==teamSize||c.team!==teams[i]||c.active!==active||Math.abs(c.size-size)>24){
+  const canvas=document.createElement("canvas");c=boatCache[i]={canvas,n:teamSize,team:teams[i],active,size,last:-Infinity,result:null};
+ }
+ if(!c.result||(active&&now-c.last>=33)){
+  const r=rig3D.renderBoat(i,teamSize,now,size*Math.min(1.5,devicePixelRatio||1));if(!r)return null;
+  if(c.canvas.width!==r.surface.width)c.canvas.width=c.canvas.height=r.surface.width;
+  const cc=c.canvas.getContext("2d");cc.clearRect(0,0,c.canvas.width,c.canvas.height);cc.drawImage(r.surface,0,0);c.result={...r,surface:c.canvas};c.last=now;c.size=size;
+ }
+ return c.result;
+}
 // V10 render pass: water first, then the independently articulated athletes and shell.
 function drawBoat(i,x,y,scale,now){
  const t=teams[i],v=t.speed,asset=imgs[(i===0?'blue':'red')+teamSize];
  const size=Math.min(ch*(teamSize===2?.77:.76),cw*.465)*scale;
- const len=size*(teamSize===2?.78:.60),ww=size,rock=phase==='running'?Math.sin(now*.0024+i)*.009:0;
+ const len=size*(teamSize===2?.78:.60),ww=size,rock=0;
  ctx.save();ctx.translate(x,y);ctx.rotate(rock);
  let tail=len*.51,trail=ch*.19+v*10,spread=ww*.18+v*1.8;
  // A soft hull reflection and smoothly expanding surface disturbance.
  ctx.save();ctx.translate(0,len*.04);ctx.scale(.36,1);
  const shadow=ctx.createRadialGradient(0,0,0,0,0,len*.51);shadow.addColorStop(0,'rgba(2,23,40,.42)');shadow.addColorStop(1,'rgba(2,23,40,0)');oval(0,0,len*.51,len*.51,shadow);ctx.restore();
+ ctx.globalAlpha=clamp(v/2,0,1);
  for(let j=0;j<4;j++){
   let spreadJ=spread*(.52+j*.20),g=ctx.createLinearGradient(0,tail-6,0,tail+trail);g.addColorStop(0,'rgba(224,252,255,'+(.42-j*.065)+')');g.addColorStop(.27,'rgba(203,245,255,'+(.27-j*.045)+')');g.addColorStop(1,'rgba(169,236,255,0)');
   for(let s of [-1,1]){ctx.beginPath();ctx.moveTo(s*3,tail-3);ctx.bezierCurveTo(s*spreadJ*.22,tail+trail*.16,s*spreadJ*.48,tail+trail*.56,s*spreadJ,tail+trail);ctx.strokeStyle=g;ctx.lineWidth=1.4+j*.5;ctx.stroke()}
  }
+ ctx.globalAlpha=1;
  if(phase==='running'&&v>.15){
   for(let k=0;k<28;k++){let q=(hash(k+913)+now*(.00038+v*.00005))%1,yy=tail+q*trail,xx=(hash(k+50)-.5)*spread*2*q;let a=(1-q)*clamp(v*.07,.08,.58);oval(xx,yy,(1+hash(k+62)*3)*(1+q),.55+q*.65,'rgba(226,250,255,'+a+')')}
  }
  let rendered=false;
- const r=rig3D?.renderBoat(i,teamSize,now,size*Math.min(2,devicePixelRatio||1));
+ const r=cachedBoat(i,now,size);
  if(r){
   // Splash exactly at the model's own blade position; opacity follows the drive and release.
   for(const s of r.splashes){
-   const px=(s.p[0]*.9945+s.p[2]*.1045)*size/(2*r.extent),py=-(s.p[1]*.6820+s.p[2]*.7274-s.p[0]*.0764-r.lift)*size/(2*r.extent);
+   const px=s.p[0]*size/(2*r.extent),py=-(s.p[1]*.6820+s.p[2]*.7314-r.lift)*size/(2*r.extent);
    ctx.save();ctx.translate(px,py);ctx.rotate(s.s*.2);
    let g=ctx.createRadialGradient(0,0,0,0,0,ww*.075);g.addColorStop(0,'rgba(245,255,255,'+s.wet*.62+')');g.addColorStop(1,'rgba(196,242,255,0)');oval(0,0,ww*.075,ww*.038,g);
    for(let k=0;k<13;k++){let q=(hash(k+s.j*31)+now*.002)%1,dx=(hash(k+910)-.5)*ww*.11*q,dy=q*ww*.072;oval(dx,dy,1+hash(k+49)*2,.7+hash(k+3), 'rgba(236,252,255,'+s.wet*(1-q)*.85+')')}
