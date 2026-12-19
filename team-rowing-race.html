@@ -16,7 +16,7 @@ main{max-width:1320px;margin:auto;padding:12px 15px 24px}header{display:flex;ali
 </style><style>.cue .oar-left{transform-origin:77px 51px;transform:rotate(calc(-55deg + 110deg * var(--progress,0)))}.cue .oar-right{transform-origin:103px 51px;transform:rotate(calc(55deg - 110deg * var(--progress,0)))}.cue.pull .oar-left{transform:rotate(calc(55deg - 110deg * var(--progress,0)))}.cue.pull .oar-right{transform:rotate(calc(-55deg + 110deg * var(--progress,0)))}.cue.pull .oar-arrow{transform-origin:90px 24px;transform:rotate(180deg)}.cue .oar-left,.cue .oar-right{filter:drop-shadow(0 0 3px currentColor)}.cue svg{height:clamp(48px,8vw,78px)}@media(max-width:640px){.cue svg{height:48px}}</style><style>
 .dock{top:10px;bottom:auto;left:10px;width:18%;max-width:210px}.dock .preview{aspect-ratio:16/10}@media(max-width:640px){.dock{top:6px;bottom:auto;left:6px;width:23%;max-width:110px}.dock .preview{aspect-ratio:4/3}}
 </style></head><body><main>
-<header><div><div class="brand"><b>BATTLE ARENA</b> / FREE TRIAL</div><h1>TEAM ROWING RACE</h1></div><div class="header-right"><button id="sound" aria-label="사운드 켜기 또는 끄기">🔊</button><button id="home" hidden>처음으로</button></div></header>
+<header><div><div class="brand"><b>BATTLE ARENA</b> / FREE TRIAL · V12</div><h1>TEAM ROWING RACE</h1></div><div class="header-right"><button id="sound" aria-label="사운드 켜기 또는 끄기">🔊</button><button id="home" hidden>처음으로</button></div></header>
 <section class="screen" id="screen">
 <div class="score"><div class="side"><div class="team">청팀 · 참가자</div><div class="value"><b id="score0">0.0</b><small>m</small></div><div id="crew0" class="crew"></div></div><div class="timer" id="timer"><small>TIME LEFT</small><b id="seconds">60</b><small>SECONDS</small></div><div class="side red"><div class="team">홍팀 · AI</div><div class="value"><b id="score1">0.0</b><small>m</small></div><div id="crew1" class="crew"></div></div></div>
 <div class="stage" id="raceStage"><canvas id="race" aria-label="조정 경주 화면"></canvas>
@@ -53,7 +53,7 @@ function resetRace(){teams=[freshTeam(),freshTeam()];elapsed=0;beat=-1;beatPhase
 function goHome(){stopCamera();phase="intro";clearOverlays();resetRace();$("intro").hidden=false;$("home").hidden=true;setText("status","체험 방법을 선택하세요");setText("note","가벼운 팔 동작으로 편안하게 즐겨 주세요.");}
 function playerReady(now){return modelReady&&players.length===teamSize&&players.every(p=>p.ready);}
 function beginCountdown(now){if(activeMode==="camera"&&!playerReady(now))return;phase="countdown";countAt=now;countLast=-1;clearOverlays();$("countdown").hidden=false;$("raceStage").classList.remove("camera-ready");if(activeMode==="camera")movePreview(true);else movePreview(false);setText("count","3");setText("status","선수 준비 완료");tone(580);}
-async function model(){trackerFiles ||= import("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.22-rc.20250304/+esm").then(async m=>({m,f:await m.FilesetResolver.forVisionTasks("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.22-rc.20250304/wasm")})).catch(e=>{trackerFiles=null;throw e});const {m,f}=await trackerFiles;return await m.PoseLandmarker.createFromOptions(f,{baseOptions:{modelAssetPath:"https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/latest/pose_landmarker_lite.task"},runningMode:"VIDEO",numPoses:teamSize,minPoseDetectionConfidence:.30,minPosePresenceConfidence:.30,minTrackingConfidence:.30});}
+async function model(){trackerFiles ||= import("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.22-rc.20250304/+esm").then(async m=>({m,f:await m.FilesetResolver.forVisionTasks("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.22-rc.20250304/wasm")})).catch(e=>{trackerFiles=null;throw e});const {m,f}=await trackerFiles;return await m.PoseLandmarker.createFromOptions(f,{baseOptions:{modelAssetPath:"https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/latest/pose_landmarker_lite.task"},runningMode:"VIDEO",numPoses:teamSize,minPoseDetectionConfidence:.34,minPosePresenceConfidence:.34,minTrackingConfidence:.34});}
 function cameraMessage(msg,good=false){setText("cameraStatus",msg);$("cameraStatus").classList.toggle("good",good);}
 async function startMode(m){stopCamera();clearOverlays();resetRace();activeMode=m;$("home").hidden=false;tone(620,.07);if(m==="touch"){phase="ready";setText("note","색상과 움직이는 손잡이의 박자에 맞춰 아래 버튼을 한 번씩 누르세요.");beginCountdown(performance.now());return;}
  phase="loading";$("cameraSetup").hidden=false;$("raceStage").classList.add("camera-ready");$("cameraFallback").hidden=false;setText("status","카메라 준비 중");cameraMessage("카메라 권한을 허용해 주세요.");
@@ -67,35 +67,57 @@ async function startMode(m){stopCamera();clearOverlays();resetRace();activeMode=
   stream.getVideoTracks().forEach(x=>x.addEventListener("ended",()=>{if(t===token){if(phase==="running"||phase==="countdown"){goHome();setText("status","카메라 연결이 끊겼습니다.");}else{stopCamera();phase="loading";cameraMessage("카메라 연결이 끊겼습니다. 터치 체험을 이용하세요.");}}}));
  }catch(e){if(t!==token)return;if(local&&local!==stream)local.getTracks().forEach(x=>x.stop());stopCamera();phase="loading";cameraMessage("카메라를 사용할 수 없습니다. 터치로 체험해 보세요.");setText("status","카메라 연결 또는 인식 모델 확인");$("cameraFallback").hidden=false;}
 }
-function beginBeat(k){beat=k;for(const t of teams){t.extend.fill(false);t.pull.fill(false);t.extAngle.fill(null)}for(const p of players){p.extAt=0;p.pullAt=0;p.peak=[null,null];}aiTimes=Array.from({length:teamSize},()=>({e:.15+Math.random()*.65,p:EXTEND+.16+Math.random()*.70,yes:Math.random()<.83}));lastCue="";}
+function beginBeat(k){beat=k;for(const t of teams){t.extend.fill(false);t.pull.fill(false);t.extAngle.fill(null)}for(const p of players){p.extAt=0;p.pullAt=0;p.extFrames=0;p.pullFrames=0;p.extRef=null;p.refAt=0;}aiTimes=Array.from({length:teamSize},()=>({e:.15+Math.random()*.65,p:EXTEND+.16+Math.random()*.70,yes:Math.random()<.83}));lastCue="";}
 function action(i,j,kind,angles=null){if(phase!=="running"||j>=teamSize)return false;const t=teams[i];if(kind==="extend"){if(beatPhase>=EXTEND||t.extend[j])return false;t.extend[j]=true;t.extAngle[j]=angles;return true;}if(beatPhase<EXTEND||!t.extend[j]||t.pull[j])return false;t.pull[j]=true;if(i===0)players[j].strokeAt=performance.now();const n=t.pull.filter(Boolean).length;t.speed=clamp(t.speed+3.15/teamSize+(n===teamSize?(i===0&&teamSize===2&&activeMode==="camera"&&Math.abs(players[0].strokeAt-players[1].strokeAt)>300?0:.95):0),0,10.8);t.flash=1;t.lastStroke=elapsed;if(n===teamSize){t.perfect++;if(i===0){const sync=teamSize===2&&(activeMode==="touch"||Math.abs(players[0].strokeAt-players[1].strokeAt)<=300);$("feedback").textContent=sync?"SYNC BOOST!":teamSize===1?"PERFECT!":"GOOD!";$("feedback").classList.remove("pop");void $("feedback").offsetWidth;$("feedback").classList.add("pop");tone(sync?1100:930,.14,.055);}}return true;}
 function touch(){if(phase!=="running"||activeMode!=="touch")return;let kind=beatPhase<EXTEND?"extend":"pull";for(let j=0;j<teamSize;j++)action(0,j,kind);updateHud();}
 function jointAngle(p,a,b,c,aspect=1){if(!p[a]||!p[b]||!p[c])return 0;const u=[(p[a].x-p[b].x)*aspect,p[a].y-p[b].y,(p[a].z||0)-(p[b].z||0)],v=[(p[c].x-p[b].x)*aspect,p[c].y-p[b].y,(p[c].z||0)-(p[b].z||0)];let m=Math.hypot(...u)*Math.hypot(...v);return m?Math.acos(clamp(u.reduce((s,x,i)=>s+x*v[i],0)/m,-1,1))*180/Math.PI:0;}
 // V11: locked grip + adaptive, per-arm motion recognition.
 function visible(p,i,min=.20){let q=p?.[i];return !!q&&Number.isFinite(q.x)&&Number.isFinite(q.y)&&(q.visibility??1)>=min}
 function armSample(e,ids,aspect,scale){
- const [a,b,c]=ids,p=e.p,w=e.w;if(!visible(p,a,.18)||!visible(p,c,.18))return null;
- const A=p[a],C=p[c],B=p[b],x=(C.x-A.x)*aspect/scale,y=(C.y-A.y)/scale,z=((C.z||0)-(A.z||0))/scale;
+ const [a,b,c]=ids,p=e.p,w=e.w;if(!visible(p,a,.27)||!visible(p,c,.27))return null;
+ const A=p[a],C=p[c],x=(C.x-A.x)*aspect/scale,y=(C.y-A.y)/scale,z=((C.z||0)-(A.z||0))/scale;
  let angle=null,ratio=null;
- if(visible(p,b,.18)){
-  let imageAngle=jointAngle(p,a,b,c,aspect),worldAngle=w?.length>=33&&visible(w,a,.15)&&visible(w,b,.15)&&visible(w,c,.15)?jointAngle(w,a,b,c):0;
-  angle=worldAngle>10?worldAngle:imageAngle;
-  const d=(u,v)=>Math.hypot((u.x-v.x)*aspect,u.y-v.y,((u.z||0)-(v.z||0))*.65);
-  ratio=d(A,C)/Math.max(.025,d(A,B)+d(B,C));
+ if(visible(p,b,.29)){
+  const useWorld=w?.length>=33&&[a,b,c].every(i=>visible(w,i,.26)),source=useWorld?w:p,ar=useWorld?1:aspect;
+  const d=(u,v)=>Math.hypot((u.x-v.x)*ar,u.y-v.y,(u.z||0)-(v.z||0));
+  angle=jointAngle(source,a,b,c,ar);ratio=clamp(d(source[a],source[c])/Math.max(.025,d(source[a],source[b])+d(source[b],source[c])),0,1);
+  if(!Number.isFinite(angle)||angle<8){angle=null;ratio=null;}
  }
- return{angle,ratio,x,y,z,open:(angle??90)/180+(ratio??.60)*.65+Math.hypot(x,y)*.035}
+ return{angle,ratio,x,y,z};
 }
 function smoothArm(old,s){
- if(!old)return s;const r={};for(const k of ['angle','ratio','x','y','z','open'])r[k]=s[k]==null?null:old[k]==null?s[k]:lerp(old[k],s[k],.68);return r
+ if(!old)return s;const r={};for(const k of ['angle','ratio','x','y','z'])r[k]=s[k]==null?null:old[k]==null?s[k]:lerp(old[k],s[k],.56);return r
 }
-function pullStrength(ref,cur){
- if(!ref||!cur)return 0;
- const a=ref.angle!=null&&cur.angle!=null?(ref.angle-cur.angle)/10:0;
- const r=ref.ratio!=null&&cur.ratio!=null?(ref.ratio-cur.ratio)/.055:0;
- // Shoulder-relative shortening and depth help when foreshortening hides the elbows.
- const xy=(Math.hypot(ref.x,ref.y)-Math.hypot(cur.x,cur.y))/.14;
- const depth=(cur.z-ref.z)/.17;
- return Math.max(a,r,xy,depth*.76);
+function blendRef(a,b,t=.25){const r={};for(const k of ['angle','ratio','x','y','z'])r[k]=a[k]==null||b[k]==null?b[k]:lerp(a[k],b[k],t);return r}
+function armMean(list,k){let v=list.map(a=>a?.[k]).filter(Number.isFinite);return v.length?v.reduce((a,b)=>a+b,0)/v.length:null}
+function extensionOK(arms,last){
+ if(!arms.every(Boolean))return false;
+ const angles=arms.map(a=>a.angle).filter(Number.isFinite),mean=armMean(arms,'angle'),ratio=armMean(arms,'ratio');
+ if(!angles.length)return false;
+ // A comfortable, actual extended arm pose or clear recovery from a previous validated pull.
+ const normal=angles.length===2?mean>=114&&Math.min(...angles)>=99:mean>=127&&ratio>=.87;
+ const recovered=last&&angles.length===2&&mean>=103&&mean-last.angle>=16&&ratio-last.ratio>=.035;
+ return normal||recovered;
+}
+function pullEvidence(ref,cur){
+ if(!ref?.every(Boolean)||!cur.every(Boolean))return false;
+ const d=ref.map((r,k)=>{const c=cur[k];return{
+  angle:r.angle==null||c.angle==null?null:r.angle-c.angle,
+  ratio:r.ratio==null||c.ratio==null?null:r.ratio-c.ratio,
+  motion:Math.hypot(c.x-r.x,c.y-r.y,(c.z-r.z)*.60),
+  inward:Math.max(Math.hypot(r.x,r.y)-Math.hypot(c.x,c.y),(c.z-r.z)*.65)
+ }});
+ const bothMoving=d.every(v=>v.motion>=.085),known=d.filter(v=>v.angle!=null&&v.ratio!=null);
+ // No one-frame perfect, no single noisy joint, and no scoring on stale landmarks.
+ if(!bothMoving)return false;
+ if(known.length===2){
+  const meanA=(d[0].angle+d[1].angle)/2,meanR=(d[0].ratio+d[1].ratio)/2;
+  return d.every(v=>v.angle>=8&&v.ratio>=.016)&&meanA>=16&&meanR>=.035;
+ }
+ if(known.length===1){
+  const k=known[0];return k.angle>=22&&k.ratio>=.055&&d.every(v=>v.inward>=.09);
+ }
+ return false;
 }
 function readPose(res,now){
  const n=teamSize,lm=res.landmarks||[],world=res.worldLandmarks||[],slots=Array(n).fill(null),mx=p=>1-p.x,candidates=[];
@@ -113,7 +135,7 @@ function readPose(res,now){
  }
  for(let j=0;j<n;j++){
   const p=players[j],e=slots[j];
-  if(!e){if(!p.ready&&now-p.seen>650){p.gl=p.gr=false;p.heldAt=0;}else if(p.ready)p.gl=p.gr=true;continue}
+  if(!e){p.pullAt=0;p.pullFrames=0;p.validFrames=0;p.extAt=0;p.extFrames=0;if(!p.ready&&now-p.seen>650){p.gl=p.gr=false;p.heldAt=0;}else if(p.ready)p.gl=p.gr=true;continue}
   p.seen=now;p.center=p.center==null?e.cx:lerp(p.center,e.cx,.34);
   const v=$("video"),aspect=v.videoWidth/(v.videoHeight||1)||1;
   if(visible(e.p,11,.16)&&visible(e.p,12,.16)){
@@ -121,7 +143,11 @@ function readPose(res,now){
    p.shoulderScale=lerp(p.shoulderScale??scale,scale,.25);
   }
   const arms=[[11,13,15],[12,14,16]].map(ids=>armSample(e,ids,aspect,p.shoulderScale??.20));
-  p.arms ||= [null,null];for(let k=0;k<2;k++){if(arms[k])p.arms[k]=smoothArm(p.arms[k],arms[k]);}
+  const fresh=arms.every(Boolean),gap=now-(p.lastFresh??-10000);
+  if(!fresh||gap>270){p.validFrames=0;p.pullAt=0;p.pullFrames=0;p.extAt=0;p.extFrames=0;if(gap>270)p.arms=[null,null];}
+  p.arms ||= [null,null];
+  for(let k=0;k<2;k++)if(arms[k])p.arms[k]=smoothArm(p.arms[k],arms[k]);
+  if(fresh){p.lastFresh=now;p.validFrames=(p.validFrames||0)+1}
   const wr=e.hands.map(i=>e.p[i]).sort((a,b)=>mx(a)-mx(b)),pos=playerZonePositions(n,j),near=(q,x)=>q&&Math.hypot((mx(q)-x)/(.26/n),(q.y-pos.y)/.31)<1;
   if(!p.ready){
    p.gl=!!near(wr[0],pos.l);p.gr=!!near(wr[1],pos.r);
@@ -135,31 +161,34 @@ function readPose(res,now){
    const x1=mx(wr[0]),x2=mx(wr[1]),y=(wr[0].y+wr[1].y)/2;
    row.style.left=clamp(((x1+x2)/2*n-j)*100,8,92)+"%";row.style.top=clamp(y*100,10,90)+"%";row.style.width=clamp((x2-x1)*n*100,14,85)+"%";row.style.transform="translate(-50%,-50%)";
   }
-  if(phase!=="running"||!p.ready)continue;
-  p.peak ||= [null,null];const t=teams[0];
+  if(phase!=="running"||!p.ready||!fresh||p.validFrames<2)continue;
+  const t=teams[0],cur=p.arms;
   if(beatPhase<EXTEND){
-   // Learn each player's comfortable reach, instead of requiring both elbows to exceed 125°.
-   for(let k=0;k<2;k++)if(arms[k]&&p.arms[k]&&(!p.peak[k]||p.arms[k].open>p.peak[k].open))p.peak[k]={...p.arms[k]};
-   if(p.peak.some(Boolean))action(0,j,"extend",p.peak.map(x=>x?.angle??90));
-  }else if(!t.pull[j]){
-   // A short early-blue grace period handles camera/mobile lag and allows reacquisition.
-   if(!t.extend[j]&&beatPhase<EXTEND+.38&&arms.some(Boolean)){
-    t.extend[j]=true;p.peak=p.arms.map(x=>x?{...x}:null);
-   }
-   if(t.extend[j]){
-    const strength=arms.map((s,k)=>s?pullStrength(p.peak[k],p.arms[k]):0),best=Math.max(...strength),other=Math.min(...strength);
-    const ok=best>=1.0&&(other>-.9||strength.filter(x=>x>0).length===1);
-    if(ok){p.pullAt ||= now;if(best>=1.55||now-p.pullAt>=55)action(0,j,"pull");}else p.pullAt=0;
-    // If the player finishes extending a fraction late, capture the better reference.
-    if(!ok&&beatPhase<EXTEND+.26)for(let k=0;k<2;k++)if(arms[k]&&p.arms[k]&&(!p.peak[k]||p.arms[k].open>p.peak[k].open))p.peak[k]={...p.arms[k]};
-   }
+   const ok=extensionOK(cur,p.lastFinish);
+   if(ok){
+    p.extAt ||= now;p.extFrames=(p.extFrames||0)+1;
+    if(!p.extRef)p.extRef=cur.map(x=>({...x}));
+    else if(armMean(cur,'angle')>=armMean(p.extRef,'angle')-4)p.extRef=p.extRef.map((r,k)=>blendRef(r,cur[k],.30));
+    p.refAt=now;
+    if(p.extFrames>=2&&now-p.extAt>=75)action(0,j,"extend",cur.map(x=>x.angle??90));
+   }else if(!t.extend[j]){p.extAt=0;p.extFrames=0;p.extRef=null;}
+   // A stable extension is allowed; departure from it must still be verified in blue.
+  }else if(t.extend[j]&&!t.pull[j]&&p.extRef&&now-(p.refAt??0)<=1750){
+   const ok=pullEvidence(p.extRef,cur)&&pullEvidence(p.extRef,arms);
+   if(ok){
+    p.pullAt ||= now;p.pullFrames=(p.pullFrames||0)+1;
+    if(p.pullFrames>=2&&now-p.pullAt>=75){
+     if(action(0,j,"pull"))p.lastFinish={angle:armMean(cur,'angle'),ratio:armMean(cur,'ratio')};
+    }
+   }else{p.pullAt=0;p.pullFrames=0;}
   }
+
  }
  updateGrips();
  if(phase==="ready"){let nReady=players.filter(p=>p.ready).length;cameraMessage(nReady===n?"준비 완료!":nReady+"/"+n+"명 준비 · 양손을 카메라에 보여 주세요.",nReady===n);}
 }
 function track(now){if(!modelReady||!tracker||!["ready","countdown","running"].includes(phase))return;const v=$("video");if(v.readyState<2||now-lastDetect<85||v.currentTime===lastVideoTime)return;lastDetect=now;lastVideoTime=v.currentTime;try{readPose(tracker.detectForVideo(v,now),now)}catch{if(phase==="ready")cameraMessage("카메라에서 양팔이 보이도록 위치를 조정하세요.");}}
-function updateHud(){for(let i=0;i<2;i++){let t=teams[i];setText("score"+i,t.dist.toFixed(1));Array.from($("crew"+i).children).forEach((e,j)=>{e.classList.toggle("ext",t.extend[j]&&!t.pull[j]);e.classList.toggle("done",t.pull[j])})}if(phase==="running"){let sec=Math.ceil(DURATION-elapsed);setText("seconds",String(Math.max(0,sec)));$("timer").classList.toggle("urgent",sec<=10);const d=teams[0].dist-teams[1].dist;setText("lead",Math.abs(d)<.2?"팽팽한 접전!":CAM_NAMES[d>0?0:1]+" "+Math.abs(d).toFixed(1)+"m 앞섬");if(activeMode==="camera"){setText("status",players.some(p=>performance.now()-p.seen>900)?"인식 유지 · 팔이 화면에 보이게 해주세요":"동작 성공 "+teams[0].pull.filter(Boolean).length+"/"+teamSize)}else{let done=beatPhase<EXTEND?teams[0].extend.every(Boolean):teams[0].pull.every(Boolean);$("action").disabled=done;setText("status",done?"동작 성공!":"색상 신호에 맞춰 누르세요");}}}
+function updateHud(){for(let i=0;i<2;i++){let t=teams[i];setText("score"+i,t.dist.toFixed(1));Array.from($("crew"+i).children).forEach((e,j)=>{e.classList.toggle("ext",t.extend[j]&&!t.pull[j]);e.classList.toggle("done",t.pull[j])})}if(phase==="running"){let sec=Math.ceil(DURATION-elapsed);setText("seconds",String(Math.max(0,sec)));$("timer").classList.toggle("urgent",sec<=10);const d=teams[0].dist-teams[1].dist;setText("lead",Math.abs(d)<.2?"팽팽한 접전!":CAM_NAMES[d>0?0:1]+" "+Math.abs(d).toFixed(1)+"m 앞섬");if(activeMode==="camera"){setText("status",players.some(p=>performance.now()-p.seen>900)?"인식 유지 · 양팔이 화면에 보이게 해주세요":beatPhase<EXTEND?(teams[0].extend.every(Boolean)?"팔 펴기 확인 · 파란 신호 대기":"양팔을 펴세요"):(teams[0].pull.every(Boolean)?"당기기 성공!":"양팔을 당기세요"))}else{let done=beatPhase<EXTEND?teams[0].extend.every(Boolean):teams[0].pull.every(Boolean);$("action").disabled=done;setText("status",done?"동작 성공!":"색상 신호에 맞춰 누르세요");}}}
 function finish(){phase="finished";clearOverlays();$("result").hidden=false;$("cue").hidden=true;$("action").hidden=true;setText("seconds","0");let d=Math.round(teams[0].dist*10)-Math.round(teams[1].dist*10);setText("winner",d===0?"무승부!":d>0?"청팀 승리!":"AI 홍팀 승리!");setText("result0",teams[0].dist.toFixed(1)+"m");setText("result1",teams[1].dist.toFixed(1)+"m");setText("resultText","완벽한 로잉 동작 "+teams[0].perfect+"회");setText("status","체험 종료");setText("lead","최종 결과");stopCamera();tone(440,.2);setTimeout(()=>tone(650,.2),150);setTimeout(()=>tone(880,.35),300);}
 // Photo-based race renderer.
 const ctx=$("race").getContext("2d");
@@ -183,10 +212,16 @@ const rig3D=(()=>{try{
  float lam=max(0.,dot(normal,light));float bounce=max(0.,dot(normal,normalize(vec3(.6,.2,.8))));
  float spec=pow(max(0.,dot(normal,normalize(light+eye))),material.y)*material.x;
  float rim=pow(1.-max(0.,dot(normal,eye)),2.)*.09;
- float ao=.76+.24*smoothstep(.09,.94,P.y);
- float grain=fract(sin(dot(floor(P*165.),vec3(21.182,71.213,12.47)))*31982.132);
- vec3 base=color*(.40+lam*.72+bounce*.12)*ao+vec3(.67,.79,.92)*(spec+rim*.54)+vec3(.014,.020,.029);base*=.97+.06*grain;
- gl_FragColor=vec4(base,1.);}`));
+ float ao=.65+.35*smoothstep(.06,1.02,P.y);
+ float grain=fract(sin(dot(floor(P*210.),vec3(21.182,71.213,12.47)))*31982.132);
+ float cloth=step(.14,max(max(color.r,color.g),color.b)-min(min(color.r,color.g),color.b))*step(material.x,.17);
+ float weave=.5+.5*sin(P.y*420.+P.z*150.)*sin(P.x*360.);
+ float fabric=1.+cloth*(weave-.5)*.055;
+ vec3 lightColor=vec3(1.,.965,.89),sky=vec3(.65,.80,1.);
+ vec3 base=(color*(vec3(.36,.40,.45)+lightColor*lam*.74+sky*bounce*.12))*ao*fabric;
+ base+=vec3(.78,.87,.96)*(spec+rim*.45)+vec3(.012,.019,.025);
+ base*=.985+.03*grain;
+ gl_FragColor=vec4(clamp(base,0.,1.),1.);}`));
  gl.linkProgram(pr);if(!gl.getProgramParameter(pr,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(pr));gl.useProgram(pr);
  const loc={p:gl.getAttribLocation(pr,'p'),n:gl.getAttribLocation(pr,'n')};for(const k of ['model','normals','extent','lift','color','material'])loc[k]=gl.getUniformLocation(pr,k);
  gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.clearColor(0,0,0,0);
@@ -258,8 +293,8 @@ const rig3D=(()=>{try{
   return{legs:s.legs,body:s.body,arms:s.arms,wet,feather}
  }
  function athlete(i,j,c,team,now,splashes){
-  const p=pose(i,j,now),skin=rgb(j%2?'#bd8a66':'#c89975'),skin2=rgb(j%2?'#cf9b78':'#d9ac89'),shorts=rgb('#202c3a'),hairCol=rgb(j%2?'#3b2922':'#49362b');
-  let hip=V(0,.43,c+lerp(-.38,.16,p.legs)),lean=lerp(-.29,.24,p.body),back=V(0,Math.cos(lean),Math.sin(lean)),sh=add(hip,mul(back,.55)),neck=add(hip,mul(back,.65)),head=add(neck,mul(back,.145));
+  const p=pose(i,j,now),skin=rgb(j%2?'#bd8a66':'#c89975'),skin2=rgb(j%2?'#cf9b78':'#d9ac89'),shorts=rgb('#182635'),hairCol=rgb(j%2?'#3b2922':'#49362b');
+  let hip=V(0,.43,c+lerp(-.40,.16,p.legs)),lean=lerp(-.31,.23,p.body),back=V(0,Math.cos(lean),Math.sin(lean)),sh=add(hip,mul(back,.55)),neck=add(hip,mul(back,.65)),head=add(neck,mul(back,.145));
   // Sliding seat stays underneath the hips rather than warping the boat.
   ell(add(hip,V(0,-.092,0)),.205,.06,.143,black,.20);
   for(const s of [-1,1]){
@@ -269,12 +304,21 @@ const rig3D=(()=>{try{
   ell(hip,.18,.13,.13,shorts,.06);
   draw(torso,hip,V(1,0,0),mul(back,.88),V(0,-back[2],back[1]),team,.10,20);
   // Jersey piping and central chest graphic.
-  rod(add(hip,V(-.10,.12,-.086)),add(sh,V(-.14,0,-.11)),.014,white,.06);rod(add(hip,V(.10,.12,-.086)),add(sh,V(.14,0,-.11)),.014,white,.06);
+  rod(add(hip,V(-.13,.12,-.074)),add(sh,V(-.15,0,-.105)),.010,white,.04);rod(add(hip,V(.13,.12,-.074)),add(sh,V(.15,0,-.105)),.010,white,.04);
+  ell(add(sh,V(0,.04,-.084)),.070,.024,.016,white,.04);ell(add(sh,V(0,-.18,-.114)),.043,.055,.009,mix(team,white,.23),.045);
   ell(neck,.082,.105,.078,skin,.1);ell(head,.106,.138,.106,skin2,.12);
   draw(hair,add(head,V(0,.025,.008)),V(.111,0,0),V(0,.126,0),V(0,0,.111),hairCol,.045);
   
   for(const s of [-1,1]){ell(add(head,V(s*.101,-.006,0)),.024,.043,.024,skin,.07);ell(add(head,V(s*.039,-.007,-.095)),.021,.010,.010,hairCol,.05);ell(add(head,V(s*.04,.014,-.096)),.026,.007,.008,hairCol,.04)}
   ell(add(head,V(0,-.023,-.106)),.023,.035,.025,skin,.1);ell(add(head,V(0,-.064,-.092)),.035,.007,.012,rgb('#79554a'),.04);
+  // Sports cap, brim and fitted wraparound glasses reduce the doll-like appearance.
+  const capCol=mix(team,white,.10),visorCol=mix(team,black,.24),lens=rgb('#172b3d');
+  draw(hair,add(head,V(0,.053,.005)),V(.120,0,0),V(0,.108,0),V(0,0,.118),mix(capCol,white,.25),.06);
+  ell(add(head,V(0,.050,-.103)),.111,.010,.075,visorCol,.11);
+  rod(add(head,V(0,.103,-.07)),add(head,V(0,.13,.046)),.010,white,.05);
+  for(const side of [-1,1]){ell(add(head,V(side*.048,-.005,-.108)),.046,.023,.014,lens,.45);rod(add(head,V(side*.082,-.003,-.101)),add(head,V(side*.102,.006,-.007)),.008,lens,.18)}
+  rod(add(head,V(-.016,-.003,-.118)),add(head,V(.016,-.003,-.118)),.009,lens,.25);
+
   // Real oar pivot: the hand is literally at the inner end of its own oar.
   const swing=lerp(-.79,.86,clamp(.44*p.legs+.22*p.body+.34*p.arms,0,1));
   for(const s of [-1,1]){
@@ -288,7 +332,7 @@ const rig3D=(()=>{try{
    rod(add(bladeMid,mul(axis,.21)),add(bladeMid,mul(axis,.28)),.027,white,.32);
    const shoulder=add(sh,V(s*.179,-.022,0)),elbow=bend(shoulder,hand,.32,.30,V(s*.64,-.5,.22));
    // Shoulder, upper arm, elbow and forearm keep their lengths. No image stretching.
-   ell(shoulder,.089,.088,.091,white,.04);segment(shoulder,mix(shoulder,elbow,.52),.079,.081,white,.045);skinLimb(mix(shoulder,elbow,.39),elbow,hand,.067,.055,.038,skin);ell(hand,.047,.040,.049,skin,.07);
+   ell(shoulder,.089,.088,.091,white,.04);segment(shoulder,mix(shoulder,elbow,.52),.077,.079,white,.04);oriented(cylinder,mix(shoulder,elbow,.40),mix(shoulder,elbow,.49),.073,.073,mix(team,white,.18),.045);skinLimb(mix(shoulder,elbow,.39),elbow,hand,.067,.055,.038,skin);ell(hand,.043,.036,.047,skin,.055);rod(add(hand,V(-s*.020,.019,-.018)),add(hand,V(-s*.015,.025,.010)),.012,skin2,.045);
    if(p.wet>.01)splashes.push({p:bladeMid,wet:p.wet,s,j});
   }
  }
@@ -317,21 +361,28 @@ function cachedBoat(i,now,size){
 // V10 render pass: water first, then the independently articulated athletes and shell.
 function drawBoat(i,x,y,scale,now){
  const t=teams[i],v=t.speed,asset=imgs[(i===0?'blue':'red')+teamSize];
- const size=Math.min(ch*(teamSize===2?.77:.76),cw*.465)*scale;
+ const size=Math.min(ch*(teamSize===2?.85:.83),cw*.47)*scale;
  const len=size*(teamSize===2?.78:.60),ww=size,rock=0;
  ctx.save();ctx.translate(x,y);ctx.rotate(rock);
  let tail=len*.51,trail=ch*.19+v*10,spread=ww*.18+v*1.8;
  // A soft hull reflection and smoothly expanding surface disturbance.
  ctx.save();ctx.translate(0,len*.04);ctx.scale(.36,1);
  const shadow=ctx.createRadialGradient(0,0,0,0,0,len*.51);shadow.addColorStop(0,'rgba(2,23,40,.42)');shadow.addColorStop(1,'rgba(2,23,40,0)');oval(0,0,len*.51,len*.51,shadow);ctx.restore();
- ctx.globalAlpha=clamp(v/2,0,1);
- for(let j=0;j<4;j++){
-  let spreadJ=spread*(.52+j*.20),g=ctx.createLinearGradient(0,tail-6,0,tail+trail);g.addColorStop(0,'rgba(224,252,255,'+(.42-j*.065)+')');g.addColorStop(.27,'rgba(203,245,255,'+(.27-j*.045)+')');g.addColorStop(1,'rgba(169,236,255,0)');
-  for(let s of [-1,1]){ctx.beginPath();ctx.moveTo(s*3,tail-3);ctx.bezierCurveTo(s*spreadJ*.22,tail+trail*.16,s*spreadJ*.48,tail+trail*.56,s*spreadJ,tail+trail);ctx.strokeStyle=g;ctx.lineWidth=1.4+j*.5;ctx.stroke()}
- }
- ctx.globalAlpha=1;
- if(phase==='running'&&v>.15){
-  for(let k=0;k<28;k++){let q=(hash(k+913)+now*(.00038+v*.00005))%1,yy=tail+q*trail,xx=(hash(k+50)-.5)*spread*2*q;let a=(1-q)*clamp(v*.07,.08,.58);oval(xx,yy,(1+hash(k+62)*3)*(1+q),.55+q*.65,'rgba(226,250,255,'+a+')')}
+ const thrust=clamp(v/5,0,1);
+ if(phase==='running'&&v>.08){
+  // Narrow turbulent stern trail, with diffuse white foam and irregular ripples.
+  for(let k=0;k<70;k++){
+   const q=(hash(k+913)+now*(.00028+v*.000075))%1,age=1-q,yy=tail+q*trail;
+   const fan=ww*(.018+.125*q),xx=(hash(k+50)*2-1)*fan+Math.sin(q*28+k)*fan*.14;
+   const r=(.8+hash(k+62)*2.9)*(1+q*.8),a=age*age*thrust*(.15+hash(k+4)*.48);
+   oval(xx,yy,r*(1.2+q),r*.30,'rgba(228,251,255,'+a+')');
+  }
+  for(let k=0;k<9;k++){
+   const q=(hash(k+451)+now*(.00021+v*.00003))%1,yy=tail+q*trail;
+   const spread=ww*(.023+.15*q),alpha=(1-q)*thrust*.18;
+   ctx.beginPath();ctx.moveTo(-spread,yy-7);ctx.quadraticCurveTo(0,yy+10,spread,yy-7);
+   ctx.lineWidth=.7+q;ctx.strokeStyle='rgba(203,238,247,'+alpha+')';ctx.stroke();
+  }
  }
  let rendered=false;
  const r=cachedBoat(i,now,size);
@@ -341,8 +392,8 @@ function drawBoat(i,x,y,scale,now){
    const px=s.p[0]*size/(2*r.extent),py=-(s.p[1]*.6820+s.p[2]*.7314-r.lift)*size/(2*r.extent);
    ctx.save();ctx.translate(px,py);ctx.rotate(s.s*.2);
    let g=ctx.createRadialGradient(0,0,0,0,0,ww*.075);g.addColorStop(0,'rgba(245,255,255,'+s.wet*.62+')');g.addColorStop(1,'rgba(196,242,255,0)');oval(0,0,ww*.075,ww*.038,g);
-   for(let k=0;k<13;k++){let q=(hash(k+s.j*31)+now*.002)%1,dx=(hash(k+910)-.5)*ww*.11*q,dy=q*ww*.072;oval(dx,dy,1+hash(k+49)*2,.7+hash(k+3), 'rgba(236,252,255,'+s.wet*(1-q)*.85+')')}
-   ctx.strokeStyle='rgba(236,252,255,'+s.wet*.52+')';ctx.lineWidth=1.6;ctx.beginPath();ctx.ellipse(0,2,ww*.055,ww*.018,0,0,Math.PI*2);ctx.stroke();ctx.restore()
+   for(let k=0;k<19;k++){let q=(hash(k+s.j*31)+now*.0015)%1,dx=(hash(k+910)-.5)*ww*.13*q,dy=q*ww*.067;oval(dx,dy,.7+hash(k+49)*1.8,.45+hash(k+3)*.7, 'rgba(236,252,255,'+s.wet*(1-q)*.72+')')}
+   ctx.strokeStyle='rgba(236,252,255,'+s.wet*.27+')';ctx.lineWidth=1.1;ctx.beginPath();ctx.ellipse(0,2,ww*.060,ww*.018,0,.2,Math.PI*1.65);ctx.stroke();ctx.restore()
   }
   ctx.drawImage(r.surface,-size/2,-size/2,size,size);rendered=true;
  }
@@ -350,7 +401,7 @@ function drawBoat(i,x,y,scale,now){
  ctx.rotate(-rock);
  const font=Math.max(11,Math.min(17,cw*.014));ctx.font='900 '+font+'px system-ui';ctx.textAlign='center';const tagY=-len*.48-font*1.45,tagW=font*4.4;
  ctx.fillStyle='#061c30db';ctx.beginPath();ctx.roundRect(-tagW/2,tagY,tagW,font*1.45,6);ctx.fill();ctx.strokeStyle=PALETTE[i]+'77';ctx.lineWidth=1;ctx.stroke();ctx.fillStyle=PALETTE[i];ctx.fillText(CAM_NAMES[i],0,tagY+font*1.04);
- if(t.flash>.2&&t.pull.every(Boolean)){ctx.globalAlpha=t.flash;ctx.font='900 '+Math.round(font*1.22)+'px system-ui';ctx.shadowBlur=13;ctx.shadowColor=PALETTE[i];ctx.fillStyle='#f2ffff';ctx.fillText(teamSize===2?(i===0&&activeMode==='camera'&&Math.abs(players[0].strokeAt-players[1].strokeAt)>300?'GOOD!':'SYNC!'):'PERFECT!',0,len*.55+font);ctx.shadowBlur=0;ctx.globalAlpha=1}
+
  ctx.restore();
 }
 function render(now,dt){if(!cw||!ch)return;let w=cw,h=ch;ctx.clearRect(0,0,w,h);if(!drawCover(imgs.arena,w,h)){ctx.fillStyle="#226687";ctx.fillRect(0,0,w,h);}const horizon=h*.23,avg=(teams[0].dist+teams[1].dist)/2;
