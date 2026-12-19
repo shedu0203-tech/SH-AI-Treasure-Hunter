@@ -26,12 +26,23 @@ main{max-width:1320px;margin:auto;padding:12px 15px 24px}header{display:flex;ali
 #cameraSetup .grip-zone .handle-dot{box-shadow:0 0 0 2px #071b30,0 0 8px #fff8}
 #cameraSetup .grip-zone .handle-dot.on{box-shadow:0 0 0 2px #071b30,0 0 12px #42ffb9}
 @media(max-width:640px){.stage[data-players="2"].camera-ready #cameraSetup .setup{max-width:100%}.stage[data-players="2"] #cameraSetup .preview{max-height:190px}.stage[data-players="2"] .dock{width:31%;max-width:180px}}
+</style><style>
+.sync-panel{margin-top:6px;border-top:1px solid #8adfff33;padding-top:5px;color:#d7ebf5}
+.sync-persons{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.sync-persons span{padding:4px 6px;border:1px solid #7389a4;border-radius:5px;background:#071a2b;color:#bed2df;font-size:10px;font-weight:900;white-space:nowrap}
+.sync-persons .extended{color:#ffdf64;border-color:#ffd668;background:#51451c}
+.sync-persons .done{color:#b3ffed;background:#0b534b;border-color:#6bffdd}
+.sync-text{font-size:10px;margin-top:4px;line-height:1.2;font-weight:900;color:#aac8db}
+.sync-panel.synced .sync-text{color:#6bffcf;text-shadow:0 0 10px #38edb5;font-size:12px}
+.sync-panel.synced .sync-persons span{box-shadow:0 0 10px #65ffd685}
+#feedback.sync{color:#9bffdf;text-shadow:0 0 14px #12f7aa,0 3px 9px #041b30;font-size:clamp(19px,3.2vw,39px);top:44%;letter-spacing:-.04em}
+@media(max-width:640px){.sync-persons span{font-size:8px;padding:3px}.sync-text{font-size:8px}.sync-panel.synced .sync-text{font-size:9px}}
 </style></head><body><main>
-<header><div><div class="brand"><b>BATTLE ARENA</b> / FREE TRIAL · V13</div><h1>TEAM ROWING RACE</h1></div><div class="header-right"><button id="sound" aria-label="사운드 켜기 또는 끄기">🔊</button><button id="home" hidden>처음으로</button></div></header>
+<header><div><div class="brand"><b>BATTLE ARENA</b> / FREE TRIAL · V14</div><h1>TEAM ROWING RACE</h1></div><div class="header-right"><button id="sound" aria-label="사운드 켜기 또는 끄기">🔊</button><button id="home" hidden>처음으로</button></div></header>
 <section class="screen" id="screen">
 <div class="score"><div class="side"><div class="team">청팀 · 참가자</div><div class="value"><b id="score0">0.0</b><small>m</small></div><div id="crew0" class="crew"></div></div><div class="timer" id="timer"><small>TIME LEFT</small><b id="seconds">60</b><small>SECONDS</small></div><div class="side red"><div class="team">홍팀 · AI</div><div class="value"><b id="score1">0.0</b><small>m</small></div><div id="crew1" class="crew"></div></div></div>
 <div class="stage" id="raceStage"><canvas id="race" aria-label="조정 경주 화면"></canvas>
-<div class="cue" id="cue" hidden><small id="cueSmall" class="sr">노란색 · 준비</small><strong id="cueText" class="sr">팔을 펴세요!</strong><div class="rhythm-label"><span>ROWING BEAT</span><span id="rhythmPct">0%</span></div><svg viewBox="0 0 180 86" aria-hidden="true"><defs><linearGradient id="oarMetal" x2="0" y2="1"><stop stop-color="#f4fbff"/><stop offset=".5" stop-color="#a9bdcc"/><stop offset="1" stop-color="#647d91"/></linearGradient></defs><g class="oar-left"><path d="M77 51 L26 51" stroke="url(#oarMetal)" stroke-width="5" stroke-linecap="round"/><path d="M28 46 L7 43 Q3 43 3 48 L3 56 Q3 60 8 59 L28 56Z" fill="currentColor" stroke="#fff" stroke-opacity=".5"/><path d="M67 51 H77" stroke="#eaf7ff" stroke-width="8" stroke-linecap="round"/></g><g class="oar-right"><path d="M103 51 L154 51" stroke="url(#oarMetal)" stroke-width="5" stroke-linecap="round"/><path d="M152 46 L173 43 Q177 43 177 48 L177 56 Q177 60 172 59 L152 56Z" fill="currentColor" stroke="#fff" stroke-opacity=".5"/><path d="M103 51 H113" stroke="#eaf7ff" stroke-width="8" stroke-linecap="round"/></g><path class="oar-arrow" d="M90 36 V12 M83 19 L90 12 L97 19" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg><div class="cue-track"><i id="cueBar"></i></div><div class="rhythm-steps"><i></i><i></i></div></div>
+<div class="cue" id="cue" hidden><small id="cueSmall" class="sr">노란색 · 준비</small><strong id="cueText" class="sr">팔을 펴세요!</strong><div class="rhythm-label"><span>ROWING BEAT</span><span id="rhythmPct">0%</span></div><svg viewBox="0 0 180 86" aria-hidden="true"><defs><linearGradient id="oarMetal" x2="0" y2="1"><stop stop-color="#f4fbff"/><stop offset=".5" stop-color="#a9bdcc"/><stop offset="1" stop-color="#647d91"/></linearGradient></defs><g class="oar-left"><path d="M77 51 L26 51" stroke="url(#oarMetal)" stroke-width="5" stroke-linecap="round"/><path d="M28 46 L7 43 Q3 43 3 48 L3 56 Q3 60 8 59 L28 56Z" fill="currentColor" stroke="#fff" stroke-opacity=".5"/><path d="M67 51 H77" stroke="#eaf7ff" stroke-width="8" stroke-linecap="round"/></g><g class="oar-right"><path d="M103 51 L154 51" stroke="url(#oarMetal)" stroke-width="5" stroke-linecap="round"/><path d="M152 46 L173 43 Q177 43 177 48 L177 56 Q177 60 172 59 L152 56Z" fill="currentColor" stroke="#fff" stroke-opacity=".5"/><path d="M103 51 H113" stroke="#eaf7ff" stroke-width="8" stroke-linecap="round"/></g><path class="oar-arrow" d="M90 36 V12 M83 19 L90 12 L97 19" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg><div class="cue-track"><i id="cueBar"></i></div><div class="rhythm-steps"><i></i><i></i></div><div id="syncPanel" class="sync-panel" hidden><div class="sync-persons"><span id="syncP0">선수 1</span><span id="syncP1">선수 2</span></div><div id="syncText" class="sync-text">두 선수 호흡 맞추기</div></div></div>
 <div id="feedback" aria-live="polite"></div><div class="dock" id="dock" hidden><div class="dock-title">선수 카메라</div><div id="dockSlot"></div></div>
 <div class="overlay" id="intro">
  <div class="setup"><h2>로잉 레이스</h2><p>제자리에서 팔을 펴고 당기며<br>AI 홍팀과 60초 경주하세요.</p><div class="seg"><button class="active" data-size="1" aria-pressed="true">혼자 체험</button><button data-size="2" aria-pressed="false">2인 협동</button></div><button class="primary" id="cameraStart">카메라로 체험하기</button><button class="secondary" id="touchStart">터치로 체험하기</button><div class="small">🟨 노란색에 팔 펴기 · 🟦 파란색에 당기기</div></div>
@@ -50,8 +61,8 @@ const ASSETS={"arena":"data:image/webp;base64,UklGRpw3BgBXRUJQVlA4IJA3BgCQJw+dAS
 const DURATION=60;let BEAT=2.2,EXTEND=1.1;const PALETTE=["#2bd4ff","#ff5f79"],CAM_NAMES=["청팀","홍팀 AI"];
 let phase="intro",activeMode="touch",teamSize=1,elapsed=0,beat=-1,beatPhase=0,raceStart=0,countAt=0,countLast=-1,lastTime=performance.now(),lastCue="",lastSecond=-1,teams=[freshTeam(),freshTeam()],aiTimes=[],audio=null,sound=true,cw=0,ch=0,leadSmooth=0; 
 let stream=null,tracker=null,trackerFiles=null,token=0,players=[],lastDetect=0,lastVideoTime=-1,modelReady=false,cropTurn=0,cropCanvas=null;
-function freshTeam(){return{dist:0,speed:0,flash:0,perfect:0,extend:Array(teamSize||1).fill(false),pull:Array(teamSize||1).fill(false),extAngle:Array(teamSize||1).fill(null),lastStroke:-50};}
-function setText(id,v){$(id).textContent=v}
+function freshTeam(){return{dist:0,speed:0,flash:0,perfect:0,extend:Array(teamSize||1).fill(false),pull:Array(teamSize||1).fill(false),extAngle:Array(teamSize||1).fill(null),lastStroke:-50,syncCount:0,syncFlash:0,syncBeat:-1};}
+function setText(id,v){const el=$(id),str=String(v);if(el.textContent!==str)el.textContent=str}
 function tone(freq=600,dur=.13,vol=.045){if(!sound)return;try{audio ||= new (window.AudioContext||window.webkitAudioContext)();if(audio.state==="suspended")audio.resume().catch(()=>{});let t=audio.currentTime,o=audio.createOscillator(),g=audio.createGain();o.type="triangle";o.frequency.value=freq;g.gain.setValueAtTime(.001,t);g.gain.linearRampToValueAtTime(vol,t+.013);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g).connect(audio.destination);o.start(t);o.stop(t+dur+.025)}catch{}}
 function playerZonePositions(n,j){const center=(j+.5)/n;return {l:center-.20/n,r:center+.20/n,y:.58};}
 function initPlayers(){$("raceStage").dataset.players=String(teamSize);players=Array.from({length:teamSize},()=>({gl:false,gr:false,heldAt:0,ready:false,seen:0,extAt:0,pullAt:0}));const layer=$("grips");layer.innerHTML="";for(let j=0;j<teamSize;j++){const z=document.createElement("div");z.className="grip-zone";z.style.left=j/teamSize*100+"%";z.style.width=100/teamSize+"%";z.innerHTML='<span class="person-label">선수 '+(j+1)+'</span><div class="handle-row"><div class="handle-bar"></div><i class="handle-dot">L</i><i class="handle-dot">R</i></div>';layer.appendChild(z);}}
@@ -60,7 +71,7 @@ function movePreview(dock){const target=$(dock?"dockSlot":"previewHome");if($("p
 function updateGrips(){Array.from($("grips").children).forEach((z,j)=>{let p=players[j]||{},dots=z.querySelectorAll(".handle-dot"),a=teams[0];dots[0]?.classList.toggle("on",!!p.gl);dots[1]?.classList.toggle("on",!!p.gr);z.classList.toggle("locked",!!p.ready);z.classList.toggle("ext",phase==="running"&&a.extend[j]&&!a.pull[j]);z.classList.toggle("done",phase==="running"&&a.pull[j]);const label=z.querySelector(".person-label"),name="선수 "+(j+1),msg=phase==="running"?(performance.now()-(p.lastFresh??0)>900?"화면 확인":a.pull[j]?"당기기 성공":a.extend[j]?"펴기 확인":"인식 중"):(p.ready?"준비 완료":"손잡이 대기"),str=name+" · "+msg;if(label&&label.textContent!==str)label.textContent=str;});}
 function stopCamera(){token++;modelReady=false;try{tracker?.close()}catch{}tracker=null;cropCanvas=null;cropTurn=0;if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;$("video").srcObject=null;$("preview").classList.remove("live");movePreview(false);}
 function clearOverlays(){for(const id of ["intro","cameraSetup","countdown","result"])$(id).hidden=true;}
-function resetRace(){teams=[freshTeam(),freshTeam()];elapsed=0;beat=-1;beatPhase=0;leadSmooth=0;lastCue="";lastSecond=-1;countLast=-1;initPlayers();for(let i=0;i<2;i++){const e=$("crew"+i);e.innerHTML="";for(let j=0;j<teamSize;j++)e.appendChild(document.createElement("i"))}setText("seconds","60");$("timer").classList.remove("urgent");$("cue").hidden=true;$("action").hidden=true;$("raceStage").classList.remove("camera-ready");setText("lead","노랑 → 파랑");updateHud();}
+function resetRace(){teams=[freshTeam(),freshTeam()];elapsed=0;beat=-1;beatPhase=0;leadSmooth=0;lastCue="";lastSecond=-1;countLast=-1;initPlayers();for(let i=0;i<2;i++){const e=$("crew"+i);e.innerHTML="";for(let j=0;j<teamSize;j++)e.appendChild(document.createElement("i"))}setText("seconds","60");$("timer").classList.remove("urgent");$("cue").hidden=true;$("syncPanel").hidden=true;$("action").hidden=true;$("raceStage").classList.remove("camera-ready");setText("lead","노랑 → 파랑");updateHud();}
 function goHome(){stopCamera();phase="intro";clearOverlays();resetRace();$("intro").hidden=false;$("home").hidden=true;setText("status","체험 방법을 선택하세요");setText("note","가벼운 팔 동작으로 편안하게 즐겨 주세요.");}
 function playerReady(now){return modelReady&&players.length===teamSize&&players.every(p=>p.ready&&now-(p.lastFresh??0)<900);}
 function beginCountdown(now){if(activeMode==="camera"&&!playerReady(now))return;phase="countdown";countAt=now;countLast=-1;clearOverlays();$("countdown").hidden=false;$("raceStage").classList.remove("camera-ready");if(activeMode==="camera")movePreview(true);else movePreview(false);setText("count","3");setText("status","선수 준비 완료");tone(580);}
@@ -93,7 +104,23 @@ async function startMode(m){stopCamera();clearOverlays();resetRace();activeMode=
  }catch(e){if(t!==token)return;if(local&&local!==stream)local.getTracks().forEach(x=>x.stop());stopCamera();phase="loading";cameraMessage("카메라를 사용할 수 없습니다. 터치로 체험해 보세요.");setText("status","카메라 연결 또는 인식 모델 확인");$("cameraFallback").hidden=false;}
 }
 function beginBeat(k){beat=k;for(const t of teams){t.extend.fill(false);t.pull.fill(false);t.extAngle.fill(null)}for(const p of players){resetStroke(p);}aiTimes=Array.from({length:teamSize},()=>({e:.15+Math.random()*.65,p:EXTEND+.16+Math.random()*.70,yes:Math.random()<.83}));lastCue="";}
-function action(i,j,kind,angles=null){if(phase!=="running"||j>=teamSize)return false;const t=teams[i];if(kind==="extend"){if(beatPhase>=EXTEND||t.extend[j])return false;t.extend[j]=true;t.extAngle[j]=angles;return true;}if(beatPhase<EXTEND||!t.extend[j]||t.pull[j])return false;t.pull[j]=true;if(i===0)players[j].strokeAt=performance.now();const n=t.pull.filter(Boolean).length;t.speed=clamp(t.speed+3.15/teamSize+(n===teamSize?(i===0&&teamSize===2&&activeMode==="camera"&&Math.abs(players[0].strokeAt-players[1].strokeAt)>300?0:.95):0),0,10.8);t.flash=1;t.lastStroke=elapsed;if(n===teamSize){t.perfect++;if(i===0){const sync=teamSize===2&&(activeMode==="touch"||Math.abs(players[0].strokeAt-players[1].strokeAt)<=300);$("feedback").textContent=sync?"SYNC BOOST!":teamSize===1?"PERFECT!":"GOOD!";$("feedback").classList.remove("pop");void $("feedback").offsetWidth;$("feedback").classList.add("pop");tone(sync?1100:930,.14,.055);}}return true;}
+function action(i,j,kind,angles=null,at=performance.now()){
+ if(phase!=="running"||j>=teamSize)return false;const t=teams[i];
+ if(kind==="extend"){if(beatPhase>=EXTEND||t.extend[j])return false;t.extend[j]=true;t.extAngle[j]=angles;return true;}
+ if(beatPhase<EXTEND||!t.extend[j]||t.pull[j])return false;
+ t.pull[j]=true;if(i===0)players[j].strokeAt=at;
+ const n=t.pull.filter(Boolean).length,full=n===teamSize,
+  sync=i===0&&teamSize===2&&full&&(activeMode==="touch"||Math.abs(players[0].strokeAt-players[1].strokeAt)<=430);
+ const bonus=full?(i===0&&teamSize===2?(sync?1.55:0):.95):0;
+ t.speed=clamp(t.speed+3.15/teamSize+bonus,0,i===0&&teamSize===2?11.6:10.8);t.flash=1;t.lastStroke=elapsed;
+ if(sync){t.syncCount++;t.syncFlash=1.4;t.syncBeat=beat;}
+ if(full){t.perfect++;if(i===0){
+  $("feedback").textContent=sync?"호흡 완벽! · SYNC BOOST":teamSize===1?"PERFECT!":"두 선수 성공!";
+  $("feedback").classList.toggle("sync",sync);$("feedback").classList.remove("pop");void $("feedback").offsetWidth;$("feedback").classList.add("pop");
+  tone(sync?1100:930,.14,.055);if(sync)setTimeout(()=>tone(1460,.18,.05),95);
+ }}
+ return true;
+}
 function touch(){if(phase!=="running"||activeMode!=="touch")return;let kind=beatPhase<EXTEND?"extend":"pull";for(let j=0;j<teamSize;j++)action(0,j,kind);updateHud();}
 function jointAngle(p,a,b,c,aspect=1){if(!p[a]||!p[b]||!p[c])return 0;const u=[(p[a].x-p[b].x)*aspect,p[a].y-p[b].y,(p[a].z||0)-(p[b].z||0)],v=[(p[c].x-p[b].x)*aspect,p[c].y-p[b].y,(p[c].z||0)-(p[b].z||0)];let m=Math.hypot(...u)*Math.hypot(...v);return m?Math.acos(clamp(u.reduce((s,x,i)=>s+x*v[i],0)/m,-1,1))*180/Math.PI:0;}
 // V11: locked grip + adaptive, per-arm motion recognition.
@@ -116,82 +143,88 @@ function smoothArm(old,s){
 function blendRef(a,b,t=.25){const r={};for(const k of ['angle','ratio','x','y','z'])r[k]=a[k]==null||b[k]==null?b[k]:lerp(a[k],b[k],t);return r}
 function armMean(list,k){let v=list.map(a=>a?.[k]).filter(Number.isFinite);return v.length?v.reduce((a,b)=>a+b,0)/v.length:null}
 // V13: direction-sensitive stroke, sequenced entirely inside the corresponding cue.
-function motionEvidence(ref,cur,kind){
+// V14: adaptive directional recognition. Real two-arm extension/retraction, with a forgiving cue transition.
+function motionEvidence(ref,cur,kind,tol=1){
  if(!ref?.every(Boolean)||!cur.every(Boolean))return false;
  const dir=kind==="extend"?1:-1,ds=ref.map((r,k)=>{
   const c=cur[k],rad=a=>Math.hypot(a.x,a.y,a.z*.65),ax=a=>Math.hypot(a.y,a.z*.65);
-  return{angle:r.angle==null||c.angle==null?null:dir*(c.angle-r.angle),
-   ratio:r.ratio==null||c.ratio==null?null:dir*(c.ratio-r.ratio),
-   radial:dir*(rad(c)-rad(r)),axial:dir*(ax(c)-ax(r)),
-   move:Math.hypot(c.x-r.x,c.y-r.y,(c.z-r.z)*.65)};
+  const angle=r.angle==null||c.angle==null?null:dir*(c.angle-r.angle),
+    ratio=r.ratio==null||c.ratio==null?null:dir*(c.ratio-r.ratio),
+    radial=dir*(rad(c)-rad(r)),axial=dir*(ax(c)-ax(r)),
+    depth=dir*(r.z-c.z),
+    move=Math.hypot(c.x-r.x,c.y-r.y,(c.z-r.z)*.65),
+    axialMove=Math.hypot(c.y-r.y,(c.z-r.z)*.65);
+  // Angle OR reach may be more reliable at a particular camera distance.
+  const bend=Math.max((angle??0)/10,(ratio??0)/.024),
+    reach=Math.max(radial/.085,axial/.075,depth/.16),
+    score=Math.max(Math.min(bend,move/.070,Math.max(reach,axialMove/.10)),Math.min(reach,move/.075,axialMove/.065));
+  return{score,move,axialMove,radial,axial,angle,ratio};
  });
- // No lateral shaking: both wrists must travel in the same extend/retract direction.
- if(!ds.every(v=>v.move>=.075&&v.radial>=.055&&v.axial>=.045))return false;
- const known=ds.filter(v=>v.angle!=null&&v.ratio!=null);
- if(known.length===2){
-  const a=(ds[0].angle+ds[1].angle)/2,r=(ds[0].ratio+ds[1].ratio)/2;
-  return ds.every(v=>v.angle>=5&&v.ratio>=.010)&&a>=12&&r>=.022;
- }
- if(known.length===1)return known[0].angle>=15&&known[0].ratio>=.03&&ds.every(v=>v.radial>=.11&&v.axial>=.10);
- // At long camera distances only use a stronger two-hand forward/back signal when elbows are obscured.
- return ds.every(v=>v.radial>=.19&&v.axial>=.17);
+ // One clearly moving arm plus a corroborating arm is enough; an isolated wrist or lateral shake is not.
+ if(ds.some(v=>v.move<.040*tol||v.axialMove<.035*tol||v.score<.30*tol||v.radial<-.13))return false;
+ return Math.max(...ds.map(v=>v.score))>=.87*tol&&(ds[0].score+ds[1].score)/2>=.65*tol;
+}
+function extensionPose(arms){
+ if(!arms?.every(Boolean))return false;
+ const a=arms.map(r=>r.angle).filter(Number.isFinite),r=armMean(arms,'ratio');
+ // A genuinely straight, already-extended arm position counts as yellow preparation;
+ // blue still requires new measured motion, so a static pose never earns speed.
+ return a.length===2&&Math.min(...a)>=109&&armMean(arms,'angle')>=123&&r>=.82;
 }
 function heldExtension(ref,cur){
  if(!ref?.every(Boolean)||!cur.every(Boolean))return false;
- const radial=a=>Math.hypot(a.x,a.y,a.z*.65),ax=a=>Math.hypot(a.y,a.z*.65);
- // The stretched position must still exist at the end of yellow and start of blue.
- return ref.every((r,k)=>{
-  const c=cur[k];return radial(r)-radial(c)<.15&&ax(r)-ax(c)<.13&&
-    (r.angle==null||c.angle==null||r.angle-c.angle<13)&&
-    (r.ratio==null||c.ratio==null||r.ratio-c.ratio<.042);
- });
+ const rad=a=>Math.hypot(a.x,a.y,a.z*.65),ax=a=>Math.hypot(a.y,a.z*.65);
+ // Tolerate wrist jitter, but not a real early pull.
+ return ref.every((r,k)=>{const c=cur[k];return rad(r)-rad(c)<.19&&ax(r)-ax(c)<.18&&
+  (r.angle==null||c.angle==null||r.angle-c.angle<18)&&
+  (r.ratio==null||c.ratio==null||r.ratio-c.ratio<.060);});
 }
 function snapshot(arms){return arms?.every(Boolean)?arms.map(a=>({...a})):null}
 function resetStroke(p){
- p.extAt=0;p.pullAt=0;p.extFrames=0;p.pullFrames=0;p.extRef=null;p.refAt=0;
- p.yellowBase=snapshot(p.arms);p.baseAt=p.lastFresh??0;p.blueChecked=false;p.blueAllowed=false;p.blueRef=null;
+ p.extAt=0;p.pullAt=0;p.extFrames=0;p.pullFrames=0;p.extRef=null;p.refAt=0;p.earlyFrames=0;p.earlyAt=0;
+ p.yellowBase=snapshot(p.arms);p.baseAt=p.lastFresh??0;p.blueChecked=false;p.blueAllowed=false;
 }
 function cancelYellow(p,t,j,raw,now){
  t.extend[j]=false;t.extAngle[j]=null;p.extRef=null;p.refAt=0;
- p.extFrames=0;p.extAt=0;p.yellowBase=snapshot(raw);p.baseAt=now;
+ p.extFrames=0;p.extAt=0;p.earlyAt=0;p.earlyFrames=0;p.yellowBase=snapshot(raw);p.baseAt=now;
 }
 function validateStroke(p,j,arms,now){
  const t=teams[0],cur=p.arms;
  if(beatPhase<EXTEND){
-  if(!p.yellowBase||(!t.extend[j]&&now-p.baseAt>(teamSize===2?2000:1700))){p.yellowBase=snapshot(arms);p.baseAt=now;return}
+  if(!p.yellowBase||(!t.extend[j]&&now-p.baseAt>(teamSize===2?2100:1750))){p.yellowBase=snapshot(arms);p.baseAt=now;return}
   if(t.extend[j]){
-   if(!heldExtension(p.extRef,arms)){
-    // Pulling early disqualifies this yellow stroke, even if the player shakes through the cue.
-    cancelYellow(p,t,j,arms,now);return;
+   const early=motionEvidence(p.extRef,arms,"pull",.98)&&motionEvidence(p.extRef,cur,"pull",.60);
+   if(early){
+    p.earlyAt ||= now;p.earlyFrames++;
+    if(p.earlyFrames>=2&&now-p.earlyAt>=50)cancelYellow(p,t,j,arms,now);
+   }else{
+    p.earlyAt=0;p.earlyFrames=0;
+    if(heldExtension(p.extRef,arms)&&heldExtension(p.extRef,cur)){
+     p.extRef=p.extRef.map((r,k)=>blendRef(r,cur[k],.12));p.refAt=now;
+    }
    }
-   if(heldExtension(p.extRef,cur)){p.extRef=p.extRef.map((r,k)=>blendRef(r,cur[k],.18));p.refAt=now;}
    return;
   }
-  const ok=motionEvidence(p.yellowBase,arms,"extend")&&motionEvidence(p.yellowBase,cur,"extend");
+  const ok=(motionEvidence(p.yellowBase,arms,"extend",.90)&&motionEvidence(p.yellowBase,cur,"extend",.60))||(extensionPose(arms)&&extensionPose(cur));
   if(ok){
    p.extAt ||= now;p.extFrames++;
-   if(p.extFrames>=2&&now-p.extAt>=60){
-    if(action(0,j,"extend",cur.map(a=>a.angle??90))){p.extRef=snapshot(cur);p.refAt=now}
+   if(p.extFrames>=2&&now-p.extAt>=50){
+    if(action(0,j,"extend",cur.map(a=>a.angle??90))){p.extRef=snapshot(cur);p.refAt=now;p.earlyFrames=0;}
    }
   }else{p.extAt=0;p.extFrames=0;}
-  // If the player bends first during yellow, keep the nearer baseline, so recovery can be recognized.
-  if(!ok&&motionEvidence(p.yellowBase,arms,"pull")&&motionEvidence(p.yellowBase,cur,"pull")){
-   p.yellowBase=snapshot(cur);p.baseAt=now;
-  }
+  if(!ok&&motionEvidence(p.yellowBase,arms,"pull")&&motionEvidence(p.yellowBase,cur,"pull",.65)){p.yellowBase=snapshot(cur);p.baseAt=now;}
  }else if(t.extend[j]&&!t.pull[j]&&p.extRef){
   if(!p.blueChecked){
    p.blueChecked=true;
-   // A valid yellow extension is required at the color change. Already-pulled arms do NOT count.
-   p.blueAllowed=now-p.refAt<=(teamSize===2?460:360)&&heldExtension(p.extRef,arms);
-   p.blueRef=p.blueAllowed?snapshot(cur):null;
+   // A recent real yellow pose qualifies. Allow a quick first blue-frame response, but not observed premature pulls.
+   p.blueAllowed=p.earlyFrames===0&&now-p.refAt<=(teamSize===2?650:480);
    p.pullAt=0;p.pullFrames=0;
-   return;
   }
   if(!p.blueAllowed)return;
-  const ok=motionEvidence(p.extRef,arms,"pull")&&motionEvidence(p.extRef,cur,"pull")&&motionEvidence(p.blueRef,arms,"pull");
+  const ok=motionEvidence(p.extRef,arms,"pull",.92)&&motionEvidence(p.extRef,cur,"pull",.60);
   if(ok){
    p.pullAt ||= now;p.pullFrames++;
-   if(p.pullFrames>=2&&now-p.pullAt>=60)action(0,j,"pull");
+   if(p.pullFrames>=2&&now-p.pullAt>=50)action(0,j,"pull",null,p.pullAt);
   }else{p.pullAt=0;p.pullFrames=0;}
  }
 }
@@ -268,8 +301,15 @@ function track(now){
   readPose({landmarks:mapped,worldLandmarks:res.worldLandmarks||[]},now,j);
  }catch(e){if(phase==="ready")cameraMessage("카메라에서 두 손과 상반신이 보이도록 위치를 조정하세요.");}
 }
-function updateHud(){for(let i=0;i<2;i++){let t=teams[i];setText("score"+i,t.dist.toFixed(1));Array.from($("crew"+i).children).forEach((e,j)=>{e.classList.toggle("ext",t.extend[j]&&!t.pull[j]);e.classList.toggle("done",t.pull[j])})}if(phase==="running"){let sec=Math.ceil(DURATION-elapsed);setText("seconds",String(Math.max(0,sec)));$("timer").classList.toggle("urgent",sec<=10);const d=teams[0].dist-teams[1].dist;setText("lead",Math.abs(d)<.2?"팽팽한 접전!":CAM_NAMES[d>0?0:1]+" "+Math.abs(d).toFixed(1)+"m 앞섬");if(activeMode==="camera"){setText("status",players.some(p=>performance.now()-p.seen>900)?"인식 유지 · 양팔이 화면에 보이게 해주세요":beatPhase<EXTEND?(teams[0].extend.every(Boolean)?"팔 펴기 확인 · 파란 신호 대기":"노란색 · 양팔을 앞으로 펴세요"):(teams[0].pull.every(Boolean)?"당기기 성공!":teams[0].extend.some(Boolean)?"파란색 · 양팔을 몸쪽으로 당기세요":"팔 펴기 확인 안 됨 · 다음 노란색 대기"))}else{let done=beatPhase<EXTEND?teams[0].extend.every(Boolean):teams[0].pull.every(Boolean);$("action").disabled=done;setText("status",done?"동작 성공!":"색상 신호에 맞춰 누르세요");}}}
-function finish(){phase="finished";clearOverlays();$("result").hidden=false;$("cue").hidden=true;$("action").hidden=true;setText("seconds","0");let d=Math.round(teams[0].dist*10)-Math.round(teams[1].dist*10);setText("winner",d===0?"무승부!":d>0?"청팀 승리!":"AI 홍팀 승리!");setText("result0",teams[0].dist.toFixed(1)+"m");setText("result1",teams[1].dist.toFixed(1)+"m");setText("resultText","완벽한 로잉 동작 "+teams[0].perfect+"회");setText("status","체험 종료");setText("lead","최종 결과");stopCamera();tone(440,.2);setTimeout(()=>tone(650,.2),150);setTimeout(()=>tone(880,.35),300);}
+function updateSyncHud(){
+ const panel=$("syncPanel"),t=teams[0];panel.hidden=teamSize!==2||phase!=="running";
+ if(panel.hidden)return;
+ for(let j=0;j<2;j++){const e=$("syncP"+j),done=t.pull[j],ext=t.extend[j];e.classList.toggle("done",done);e.classList.toggle("extended",ext&&!done);setText("syncP"+j,"선수 "+(j+1)+(done?"  ✓":ext?"  준비":""))}
+ const sync=t.syncFlash>0;panel.classList.toggle("synced",sync);
+ setText("syncText",sync?"호흡 완벽! · 추진력 BOOST":t.pull.some(Boolean)&&!t.pull.every(Boolean)?"다른 선수와 함께 당기세요":"두 선수 호흡 맞추기");
+}
+function updateHud(){updateSyncHud();for(let i=0;i<2;i++){let t=teams[i];setText("score"+i,t.dist.toFixed(1));Array.from($("crew"+i).children).forEach((e,j)=>{e.classList.toggle("ext",t.extend[j]&&!t.pull[j]);e.classList.toggle("done",t.pull[j])})}if(phase==="running"){let sec=Math.ceil(DURATION-elapsed);setText("seconds",String(Math.max(0,sec)));$("timer").classList.toggle("urgent",sec<=10);const d=teams[0].dist-teams[1].dist;setText("lead",Math.abs(d)<.2?"팽팽한 접전!":CAM_NAMES[d>0?0:1]+" "+Math.abs(d).toFixed(1)+"m 앞섬");if(activeMode==="camera"){setText("status",players.some(p=>performance.now()-p.seen>900)?"인식 유지 · 양팔이 화면에 보이게 해주세요":beatPhase<EXTEND?(teams[0].extend.every(Boolean)?"팔 펴기 확인 · 파란 신호 대기":"노란색 · 양팔을 앞으로 펴세요"):(teams[0].pull.every(Boolean)?"당기기 성공!":teams[0].extend.some(Boolean)?"파란색 · 양팔을 몸쪽으로 당기세요":"팔 펴기 확인 안 됨 · 다음 노란색 대기"))}else{let done=beatPhase<EXTEND?teams[0].extend.every(Boolean):teams[0].pull.every(Boolean);$("action").disabled=done;setText("status",done?"동작 성공!":"색상 신호에 맞춰 누르세요");}}}
+function finish(){phase="finished";clearOverlays();$("result").hidden=false;$("cue").hidden=true;$("action").hidden=true;setText("seconds","0");let d=Math.round(teams[0].dist*10)-Math.round(teams[1].dist*10);setText("winner",d===0?"무승부!":d>0?"청팀 승리!":"AI 홍팀 승리!");setText("result0",teams[0].dist.toFixed(1)+"m");setText("result1",teams[1].dist.toFixed(1)+"m");setText("resultText","완벽한 로잉 동작 "+teams[0].perfect+"회"+(teamSize===2?" · 호흡 일치 "+teams[0].syncCount+"회":""));setText("status","체험 종료");setText("lead","최종 결과");stopCamera();tone(440,.2);setTimeout(()=>tone(650,.2),150);setTimeout(()=>tone(880,.35),300);}
 // Photo-based race renderer.
 const ctx=$("race").getContext("2d");
 function resize(){const r=$("raceStage").getBoundingClientRect(),d=Math.min(2,devicePixelRatio||1);cw=r.width;ch=r.height;if(cw&&ch){$("race").width=Math.round(cw*d);$("race").height=Math.round(ch*d);ctx.setTransform(d,0,0,d,0,0)}}
@@ -464,6 +504,11 @@ function drawBoat(i,x,y,scale,now){
    ctx.lineWidth=.7+q;ctx.strokeStyle='rgba(203,238,247,'+alpha+')';ctx.stroke();
   }
  }
+ if(i===0&&t.syncFlash>0){
+  const a=clamp(t.syncFlash/1.4,0,1);ctx.save();ctx.globalAlpha=a*.7;ctx.shadowColor="#64ffdd";ctx.shadowBlur=18;
+  ctx.strokeStyle="#70ffe4";ctx.lineWidth=2.5;ctx.beginPath();ctx.ellipse(0,len*.09,ww*.105,len*.47,0,.1,Math.PI*1.9);ctx.stroke();
+  ctx.shadowBlur=0;ctx.fillStyle="rgba(120,255,235,.24)";oval(0,len*.52,ww*.045,len*.07,"rgba(127,255,233,.25)");ctx.restore();
+ }
  let rendered=false;
  const r=cachedBoat(i,now,size);
  if(r){
@@ -479,10 +524,14 @@ function drawBoat(i,x,y,scale,now){
  }
  if(!rendered&&asset?.complete&&asset.naturalWidth)ctx.drawImage(asset,-len/2,-len/2,len,len);
  ctx.rotate(-rock);
- const font=Math.max(11,Math.min(17,cw*.014));ctx.font='900 '+font+'px system-ui';ctx.textAlign='center';const tagY=-len*.48-font*1.45,tagW=font*4.4;
- ctx.fillStyle='#061c30db';ctx.beginPath();ctx.roundRect(-tagW/2,tagY,tagW,font*1.45,6);ctx.fill();ctx.strokeStyle=PALETTE[i]+'77';ctx.lineWidth=1;ctx.stroke();ctx.fillStyle=PALETTE[i];ctx.fillText(CAM_NAMES[i],0,tagY+font*1.04);
+ const font=Math.max(11,Math.min(17,cw*.014));ctx.font='900 '+font+'px system-ui';ctx.textAlign='center';const tagY=-len*.48-font*1.45,leading=phase==="running"&&teams[i].dist-teams[1-i].dist>1.0,tagW=font*(leading?6.5:4.4);
+ ctx.fillStyle='#061c30db';ctx.beginPath();ctx.roundRect(-tagW/2,tagY,tagW,font*1.45,6);ctx.fill();ctx.strokeStyle=leading?"#ffe680":PALETTE[i]+'77';ctx.lineWidth=leading?1.8:1;ctx.stroke();ctx.fillStyle=leading?"#ffe680":PALETTE[i];ctx.fillText(CAM_NAMES[i]+(leading?" · 선두":""),0,tagY+font*1.04);
 
  ctx.restore();
+}
+function racePositions(delta,h){
+ const bias=Math.sign(delta)*h*.42*(1-Math.exp(-Math.abs(delta)/10));
+ return[clamp(h*.64-bias/2,h*.41,h*.83),clamp(h*.64+bias/2,h*.41,h*.83)];
 }
 function render(now,dt){if(!cw||!ch)return;let w=cw,h=ch;ctx.clearRect(0,0,w,h);if(!drawCover(imgs.arena,w,h)){ctx.fillStyle="#226687";ctx.fillRect(0,0,w,h);}const horizon=h*.23,avg=(teams[0].dist+teams[1].dist)/2;
  // Perspective course markers and downward scroll on the real water.
@@ -490,18 +539,19 @@ function render(now,dt){if(!cw||!ch)return;let w=cw,h=ch;ctx.clearRect(0,0,w,h);
  for(let j=0;j<80;j++){let t=((hash(j+20)+avg*.029+(phase==="running"?now*.000045:0))%1),y=horizon+(h-horizon)*t*t,x=w*(.17+hash(j+400)*.66);line(x,y,x+8+t*25,y,"rgba(209,250,255,"+(.055+hash(j)*.1)+")",.7+t);}
  if(phase==="running") {const speed=(teams[0].speed+teams[1].speed)/2;for(let k=0;k<34;k++){const t=(hash(k+800)+avg*.034)%1,y=horizon+(h-horizon)*t*t,sign=k%2?1:-1,x=w*.5+sign*w*(.30+.19*hash(k+920))*t;line(x,y,x+sign*(5+speed*2)*t,y+(12+speed*5)*t,"rgba(218,250,255,"+Math.min(.48,speed*.035*t)+")",1+t*1.7);}}
  const floor=Math.max(0,Math.floor((avg-40)/10)*10);for(let m=floor;m<floor+120;m+=10){const y=h*.66-(m-avg)*h/85;if(y<horizon+8||y>h-10)continue;let spread=w*(.11+.24*(y-horizon)/(h-horizon));line(w*.5-spread,y,w*.5+spread,y,"#d1faff28",1);ctx.fillStyle="#f1faff9f";ctx.font="bold "+Math.round(9+(y/h)*3)+"px system-ui";ctx.textAlign="center";ctx.fillText(m+"m",w*.5,y-5);}
- leadSmooth=lerp(leadSmooth,teams[0].dist-teams[1].dist,Math.min(1,dt*4));const bias=clamp(leadSmooth*h/95,-h*.40,h*.40),pos=[clamp(h*.64-bias/2,h*.45,h*.75),clamp(h*.64+bias/2,h*.45,h*.75)];
+ leadSmooth=lerp(leadSmooth,teams[0].dist-teams[1].dist,1-Math.exp(-dt*5));
+ const pos=racePositions(leadSmooth,h);
  // Draw farther boat first; perspective scales the near boat larger.
- const order=pos[0]<pos[1]?[0,1]:[1,0];for(const i of order){const y=pos[i],x=w*.5+(i===0?-1:1)*w*(.20+.025*(y/h));drawBoat(i,x,y,.78+.30*(y/h),now);}
+ const order=pos[0]<pos[1]?[0,1]:[1,0];for(const i of order){const y=pos[i],x=w*.5+(i===0?-1:1)*w*(.20+.025*(y/h));drawBoat(i,x,y,.70+.44*(y/h),now);}
 }
 function loop(now){let dt=Math.min(.075,Math.max(0,(now-lastTime)/1000));lastTime=now;
  if(phase==="ready"){track(now);if(playerReady(now))beginCountdown(now);}
  if(phase==="countdown"){track(now);
   if(activeMode==="camera"&&!playerReady(now)){phase="ready";clearOverlays();movePreview(false);$("cameraSetup").hidden=false;$("raceStage").classList.add("camera-ready");cameraMessage("양손을 계속 손잡이에 맞춰 주세요.");setText("status","선수 자세 재확인");}
-  else{let n=3-Math.floor((now-countAt)/1000);if(n>0&&n!==countLast){countLast=n;setText("count",String(n));tone(500+n*75);}else if(n<=0){phase="running";raceStart=now;elapsed=0;beginBeat(0);clearOverlays();$("cue").hidden=false;$("action").hidden=activeMode!=="touch";$("action").disabled=false;setText("status","경기 시작!");tone(870,.23,.06);}}}
+  else{let n=3-Math.floor((now-countAt)/1000);if(n>0&&n!==countLast){countLast=n;setText("count",String(n));tone(500+n*75);}else if(n<=0){phase="running";raceStart=now;elapsed=0;beginBeat(0);clearOverlays();$("cue").hidden=false;$("action").hidden=activeMode!=="touch";$("action").disabled=false;setText("status","경기 시작!");$("syncPanel").hidden=teamSize!==2;tone(870,.23,.06);}}}
  if(phase==="running"){elapsed=Math.min(DURATION,(now-raceStart)/1000);const k=Math.floor(elapsed/BEAT);if(k!==beat&&elapsed<DURATION)beginBeat(k);beatPhase=elapsed%BEAT;let pull=beatPhase>=EXTEND,key=pull?"pull":"extend";if(key!==lastCue){lastCue=key;$("cue").classList.toggle("pull",pull);$("action").classList.toggle("pull",pull);setText("cueText",pull?"당기세요!":"팔을 펴세요!");setText("cueSmall",pull?"파란색 · 당기기":"노란색 · 팔 펴기");setText("action",pull?"당기기":"팔 펴기");tone(pull?180:520,pull?.18:.11,.065);}$("cue").style.setProperty("--progress",pull?(beatPhase-EXTEND)/(BEAT-EXTEND):beatPhase/EXTEND);const progress=clamp(pull?(beatPhase-EXTEND)/(BEAT-EXTEND):beatPhase/EXTEND,0,1);$("cueBar").style.width=100*progress+"%";setText("rhythmPct",Math.round(progress*100)+"%");
   if(elapsed<DURATION){for(let j=0;j<teamSize;j++){const a=aiTimes[j];if(!pull&&beatPhase>=a.e)action(1,j,"extend");if(pull&&a.yes&&beatPhase>=a.p)action(1,j,"pull")}track(now);}
-  for(let t of teams){t.dist+=t.speed*dt;t.speed*=Math.pow(.65,dt);t.flash=Math.max(0,t.flash-dt*1.6);}let sec=Math.ceil(DURATION-elapsed);if(sec!==lastSecond){lastSecond=sec;if(sec<=10&&sec>0)tone(710,.12,.04);}updateHud();if(elapsed>=DURATION)finish();
+  for(let t of teams){t.dist+=t.speed*dt;t.speed*=Math.pow(.65,dt);t.flash=Math.max(0,t.flash-dt*1.6);t.syncFlash=Math.max(0,t.syncFlash-dt);}let sec=Math.ceil(DURATION-elapsed);if(sec!==lastSecond){lastSecond=sec;if(sec<=10&&sec>0)tone(710,.12,.04);}updateHud();if(elapsed>=DURATION)finish();
  }render(now,dt);requestAnimationFrame(loop);}
 document.querySelectorAll("[data-size]").forEach(b=>b.addEventListener("click",()=>{if(phase!=="intro")return;teamSize=Number(b.dataset.size);document.querySelectorAll("[data-size]").forEach(x=>{x.classList.toggle("active",x===b);x.setAttribute("aria-pressed",String(x===b));});resetRace();}));
 $("cameraStart").onclick=()=>startMode("camera");$("touchStart").onclick=()=>startMode("touch");$("fallbackTouch").onclick=()=>startMode("touch");$("back").onclick=goHome;$("home").onclick=goHome;$("resultHome").onclick=goHome;$("again").onclick=()=>startMode(activeMode);$("action").onclick=touch;$("sound").onclick=()=>{sound=!sound;setText("sound",sound?"🔊":"🔇");if(sound)tone(620,.06);};
