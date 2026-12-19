@@ -12,7 +12,7 @@
 @media (max-width:760px){header{padding:15px 13px 8px}.wrap{padding:0 12px 25px}.head-meta{font-size:11px}.brand{font-size:10px}.scoreboard{padding:10px 12px;grid-template-columns:1fr 100px 1fr}.team-name{font-size:12px}.score-main{font-size:30px}.score-main span{font-size:11px}.crew-status i{width:18px}.canvas-box{aspect-ratio:1.85/1}.race-caption{font-size:8px;padding:5px 7px;top:8px;left:8px}.pace-call{top:8px;font-size:14px;min-width:0;padding:7px 12px}.race-foot{font-size:11px;padding:9px 10px}.lower{grid-template-columns:1fr;gap:10px}.panel-body{padding:12px}.panel-head{padding:11px 12px}.section-label{font-size:12px}.label-row small{font-size:10px}.seat{min-height:73px}.overlay h2{font-size:37px}.overlay.countdown h2{font-size:100px}.overlay p{font-size:12px}.overlay .eyebrow{font-size:9px}.score-main{font-size:27px}.timer b{font-size:35px}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}.timer.urgent b{animation:none}}
 </style>
-<style>#cameraPair{display:grid;grid-template-columns:1fr 1fr;gap:8px}.camunit{min-width:0}.camunit select{width:100%;margin:5px 0;color:white;background:#183a50}.camunit canvas{position:absolute;inset:0;width:100%;height:100%}.camunit video{visibility:visible}.camunit p{font-size:12px}.pace-call:not(.pull){background:#f4cc55;color:#172331}.pace-call.pull{background:#1688e8;color:white}@media(max-width:600px){#cameraPair{grid-template-columns:1fr}}</style></head>
+<style>#cameraPair{display:grid;grid-template-columns:1fr 1fr;gap:8px}.camunit{min-width:0}.camunit select{width:100%;margin:5px 0;color:white;background:#183a50}.camunit canvas{position:absolute;inset:0;width:100%;height:100%}.camunit video{visibility:visible}.camunit p{font-size:12px}.pace-call:not(.pull){background:#f4cc55;color:#172331}.pace-call.pull{background:#1688e8;color:white}@media(max-width:600px){#cameraPair{grid-template-columns:1fr}}</style><style>html,body{max-width:100%;overflow-x:hidden}.wrap,.screen,.scoreboard,.canvas-box{min-width:0;max-width:100%}.scoreboard{grid-template-columns:minmax(0,1fr) minmax(70px,19%) minmax(0,1fr)}.canvas-box{aspect-ratio:1.8/1}@media(max-width:760px){.canvas-box{aspect-ratio:1.15/1}.modes{grid-template-columns:repeat(3,minmax(0,1fr))}.mode{min-width:0;padding:8px 3px}.mode strong{font-size:12px}.mode small{font-size:10px}header{flex-wrap:wrap}.scoreboard{padding:8px}.timer{padding:0 3px}}</style></head>
 <body>
 <header><div><div class="brand"><strong>BATTLE ARENA</strong> / GAME 03</div><h1>TEAM ROWING RACE</h1><div class="head-meta">1·2인 협동 로잉 레이스 · 60초 팀 대항전</div></div><button class="audio" id="sound" aria-pressed="true">🔊 사운드 켜짐</button></header>
 <main class="wrap">
@@ -63,7 +63,7 @@
 </div>
 </section>
 </div>
-<div class="footer">TEAM ROWING RACE · 독립 테스트판 V2</div>
+<div class="footer">TEAM ROWING RACE · 독립 테스트판 V3</div>
 </main>
 <script>
 (() => {
@@ -231,29 +231,13 @@ function drawBoat(x,y,s,i,now){
  ctx.restore();
 }
 function draw(now,dt){
- if(!canvasW||!canvasH)return;const w=canvasW,h=canvasH;
- ctx.clearRect(0,0,w,h);
- const sky=ctx.createLinearGradient(0,0,0,h*.26);sky.addColorStop(0,"#0b263d");sky.addColorStop(1,"#457d99");ctx.fillStyle=sky;ctx.fillRect(0,0,w,h);
- // Waterfront stands: illuminated roofs, rows of spectators, railings.
- const bank=h*.21;ctx.fillStyle="#1d344a";ctx.fillRect(0,bank*.37,w,bank*.6);
- for(let j=0;j<4;j++){let y=bank*(.29+j*.14);ctx.fillStyle=j%2?"#526778":"#354b63";ctx.fillRect(0,y,w,bank*.12);for(let x=0;x<w;x+=9){const p=hash(Math.floor(x/9)+j*1000);ellipse(x+3,y+2,1.8,2.1,p>.55?"#ffce8a":p>.25?"#6fcaff":"#e2edf5");}}
- ctx.fillStyle="#b2d4df";ctx.fillRect(0,bank*.90,w,3);ctx.fillStyle="#081e30";ctx.fillRect(0,bank*.96,w,6);
- const water=ctx.createLinearGradient(0,bank,0,h);water.addColorStop(0,"#3986a3");water.addColorStop(.43,"#19738d");water.addColorStop(1,"#073e60");ctx.fillStyle=water;ctx.fillRect(0,bank,w,h-bank);
- // Surface streaks move relative to the race speed; tiny reflections vary in scale by perspective.
- const avg=teams.reduce((a,t)=>a+t.dist,0)/2,shift=avg*7+(state==="running"?now*.025:now*.008);
- for(let j=0;j<140;j++){let p=hash(j+80),y=bank+8+p*(h-bank-8),x=((hash(j+321)*w-shift*(.4+p))%(w+100)+w+100)%(w+100)-50,len=8+hash(j+1000)*45*(.3+p);line(x,y,x+len,y+Math.sin(now*.0018+j)*.7,"rgba(200,248,255,"+(.045+hash(j)*.15)+")",.65+p*1.1);}
- const laneY=[bank+(h-bank)*.25,bank+(h-bank)*.73];const divider=bank+(h-bank)*.50;
- line(0,divider,w,divider,"#bdeaf166",1.6);
- for(let x=-(((avg*7)%45)+45)%45;x<w+45;x+=45){ellipse(x,divider,4.1,2.6,"#f5f2c7");ellipse(x+1,divider-1,1.6,1,"#fff");}
- ctx.fillStyle="#69d9ff0b";ctx.fillRect(0,bank,w,divider-bank);ctx.fillStyle="#ff6d790b";ctx.fillRect(0,divider,w,h-divider);
- // Parallax distance markers; no fixed finish line because the race is timed.
- const meterStart=Math.max(0,Math.floor((avg-30)/10)*10);
- for(let m=meterStart;m<meterStart+100;m+=10){let x=w*.48+(m-avg)*w/65;if(x<8||x>w-8)continue;line(x,bank+6,x,h,"#d1f7ff16",1);ctx.fillStyle="#d1f7ff99";ctx.font="bold 10px system-ui";ctx.textAlign="center";ctx.fillText(m+"m",x,h-11);}
- const scale=Math.min(w/690,(h-bank)/235,.98+h/900), diff=teams[0].dist-teams[1].dist;
- viewLead=lerp(viewLead,diff,Math.min(1,dt*4));const bias=clamp(viewLead*w/67,-w*.28,w*.28);
- const mid=w*.50;drawBoat(mid+bias/2,laneY[0],scale,0,now);drawBoat(mid-bias/2,laneY[1],scale,1,now);
- // Bright start buoys and highlight trim.
- line(0,h-1,w,h-1,"#80d4e240",2);
+ if(!canvasW||!canvasH)return;const w=canvasW,h=canvasH;ctx.clearRect(0,0,w,h);
+ const avg=(teams[0].dist+teams[1].dist)/2, shift=avg*12;const water=ctx.createLinearGradient(0,0,w,h);water.addColorStop(0,"#07334e");water.addColorStop(.45,"#208ba4");water.addColorStop(1,"#062b48");ctx.fillStyle=water;ctx.fillRect(0,0,w,h);
+ for(let j=0;j<230;j++){const x=hash(j+32)*w,y=(hash(j+321)*h+shift*(.7+hash(j))+(state==="running"?now*.018:0))%h;line(x,y,x+8+hash(j+1000)*35,y+2,"rgba(200,248,255,"+(.05+hash(j)*.20)+")",1);}
+ for(const x of [w*.08,w*.5,w*.92]){line(x,0,x,h,"#c8f5ff55",2);for(let y=shift%32-32;y<h+32;y+=32){ellipse(x,y,4,5,"#fff2bf");}}
+ for(let m=Math.max(0,Math.floor((avg-30)/10)*10);m<avg+50;m+=10){const y=h*.60-(m-avg)*h/65;if(y<0||y>h)continue;line(w*.08,y,w*.92,y,"#d1f7ff30",1);ctx.fillStyle="#d1f7ffbb";ctx.font="bold 11px system-ui";ctx.fillText(m+"m",w*.09,y-5);}
+ viewLead=lerp(viewLead,teams[0].dist-teams[1].dist,Math.min(1,dt*4));const bias=clamp(viewLead*h/65,-h*.34,h*.34),scale=Math.min(w/420,h/290,1.6);
+ for(let i=0;i<2;i++){const x=w*(i?.70:.30),y=h*.53+(i?bias:-bias)/2;ctx.save();ctx.translate(x,y);ctx.rotate(-Math.PI/2);drawBoat(0,0,scale,i,now);ctx.restore();ctx.fillStyle=COLORS[i];ctx.font="900 15px system-ui";ctx.textAlign="center";ctx.fillText(i?"홍팀":"청팀",x,y+Math.min(120,scale*105));}
 }
 document.addEventListener("visibilitychange",()=>{if(document.hidden&&(state==="running"||state==="countdown")){resetGame();ui.status.textContent="화면을 다시 열고 경기를 시작해 주세요.";}});
 setMode("touch");resetGame();requestAnimationFrame(tick);
