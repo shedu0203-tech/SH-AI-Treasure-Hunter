@@ -13,7 +13,9 @@ main{max-width:1320px;margin:auto;padding:12px 15px 24px}header{display:flex;ali
 </style><style>
 .cue{left:50%;width:clamp(150px,35%,330px);padding:8px 12px 10px;border-radius:15px;background:linear-gradient(145deg,#071b30ed,#173a55ed);box-shadow:0 4px 24px #0008,0 0 18px #ffdb4833;overflow:hidden}.cue.pull{box-shadow:0 4px 24px #0008,0 0 22px #168dff55}.cue svg{height:clamp(35px,6vw,60px);margin:auto}.cue .cue-track{height:15px;border:1px solid currentColor;background:#061526;border-radius:6px;margin-top:5px;box-shadow:inset 0 2px 6px #000}.cue .cue-track i{background:linear-gradient(90deg,#ad7b08,#ffdc56,#fff4ad);box-shadow:0 0 12px #ffdc56;transition:none}.cue.pull .cue-track i{background:linear-gradient(90deg,#0858c5,#2daaff,#b5f5ff);box-shadow:0 0 12px #39caff}.rhythm-label{display:flex;justify-content:space-between;font-size:10px;font-weight:1000;letter-spacing:.12em}.rhythm-label span:last-child{font-variant-numeric:tabular-nums}.rhythm-steps{display:flex;gap:4px;margin-top:5px}.rhythm-steps i{flex:1;height:4px;border-radius:3px;background:#ffdc5640}.rhythm-steps i:last-child{background:#35c8ff40}.cue:not(.pull) .rhythm-steps i:first-child{background:#ffdc56}.cue.pull .rhythm-steps i:last-child{background:#35c8ff}.handle-row{filter:drop-shadow(0 0 5px #48d7ff99)}.handle-bar{inset:24% 0;border:1px solid #c4eaff;border-radius:12px;background:repeating-linear-gradient(90deg,#233f55 0 5px,#47677d 5px 8px);box-shadow:inset 0 2px 3px #d6f4ff99,0 2px 6px #000}.handle-dot{border:2px solid #81dfff;background:radial-gradient(circle,#284d69 25%,#0b2035 70%);box-shadow:0 0 0 3px #0b233bcc,0 0 12px #36caff;color:#d8f6ff}.handle-dot.on,.grip-zone.locked .handle-dot{border-color:#70ffd0;background:radial-gradient(circle,#1e826e,#092f36);box-shadow:0 0 10px #42ffb9}.grip-zone.ext .handle-dot{background:#e3b52a;color:#172331}.grip-zone.done .handle-dot{background:#168dff;color:white}.dock{border-color:#53bde7;box-shadow:0 0 15px #1cb9ff40}.dock .dock-title{background:linear-gradient(90deg,#0a4164,#0b2137);letter-spacing:.08em}.dock .handle-dot{max-width:20px}.dock .handle-row{max-width:90%}.dock .person-label{background:#0a2943;border:1px solid #58cfff55}
 @media(max-width:640px){.cue{width:36%;min-width:132px;padding:5px 8px}.cue .cue-track{height:12px}.rhythm-label{font-size:8px}.cue svg{height:35px}}
-</style><style>.cue .oar-left{transform-origin:77px 51px;transform:rotate(calc(-55deg + 110deg * var(--progress,0)))}.cue .oar-right{transform-origin:103px 51px;transform:rotate(calc(55deg - 110deg * var(--progress,0)))}.cue.pull .oar-left{transform:rotate(calc(55deg - 110deg * var(--progress,0)))}.cue.pull .oar-right{transform:rotate(calc(-55deg + 110deg * var(--progress,0)))}.cue.pull .oar-arrow{transform-origin:90px 24px;transform:rotate(180deg)}.cue .oar-left,.cue .oar-right{filter:drop-shadow(0 0 3px currentColor)}.cue svg{height:clamp(48px,8vw,78px)}@media(max-width:640px){.cue svg{height:48px}}</style></head><body><main>
+</style><style>.cue .oar-left{transform-origin:77px 51px;transform:rotate(calc(-55deg + 110deg * var(--progress,0)))}.cue .oar-right{transform-origin:103px 51px;transform:rotate(calc(55deg - 110deg * var(--progress,0)))}.cue.pull .oar-left{transform:rotate(calc(55deg - 110deg * var(--progress,0)))}.cue.pull .oar-right{transform:rotate(calc(-55deg + 110deg * var(--progress,0)))}.cue.pull .oar-arrow{transform-origin:90px 24px;transform:rotate(180deg)}.cue .oar-left,.cue .oar-right{filter:drop-shadow(0 0 3px currentColor)}.cue svg{height:clamp(48px,8vw,78px)}@media(max-width:640px){.cue svg{height:48px}}</style><style>
+.dock{top:10px;bottom:auto;left:10px;width:18%;max-width:210px}.dock .preview{aspect-ratio:16/10}@media(max-width:640px){.dock{top:6px;bottom:auto;left:6px;width:23%;max-width:110px}.dock .preview{aspect-ratio:4/3}}
+</style></head><body><main>
 <header><div><div class="brand"><b>BATTLE ARENA</b> / FREE TRIAL</div><h1>TEAM ROWING RACE</h1></div><div class="header-right"><button id="sound" aria-label="사운드 켜기 또는 끄기">🔊</button><button id="home" hidden>처음으로</button></div></header>
 <section class="screen" id="screen">
 <div class="score"><div class="side"><div class="team">청팀 · 참가자</div><div class="value"><b id="score0">0.0</b><small>m</small></div><div id="crew0" class="crew"></div></div><div class="timer" id="timer"><small>TIME LEFT</small><b id="seconds">60</b><small>SECONDS</small></div><div class="side red"><div class="team">홍팀 · AI</div><div class="value"><b id="score1">0.0</b><small>m</small></div><div id="crew1" class="crew"></div></div></div>
@@ -90,22 +92,33 @@ function line(x1,y1,x2,y2,col,width=1){ctx.beginPath();ctx.moveTo(x1,y1);ctx.lin
 function oval(x,y,rx,ry,color){ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,Math.PI*2);ctx.fillStyle=color;ctx.fill()}
 function hash(x){let a=Math.sin(x*127.13+172.2)*43758.5453;return a-Math.floor(a);}
 function drawCover(img,w,h){if(!img?.complete||!img.naturalWidth)return false;let sc=Math.max(w/img.naturalWidth,h/img.naturalHeight),iw=img.naturalWidth*sc,ih=img.naturalHeight*sc;ctx.drawImage(img,(w-iw)/2,(h-ih)/2,iw,ih);return true;}
-const strokeVisual=[0,0];
+const strokeVisual=[[0,0],[0,0]], strokeClock=[[0,0],[0,0]], strokeFlags=[[false,false],[false,false]];
 function drawRowingSprite(asset,ww,len,i,now){
- const t=teams[i],active=phase==="running",pull=beatPhase>=EXTEND,progress=clamp(pull?(beatPhase-EXTEND)/(BEAT-EXTEND):beatPhase/EXTEND,0,1),completed=(pull?t.pull:t.extend).filter(Boolean).length/teamSize;
- const target=active?(pull?1-completed*Math.min(1,progress*3+.3):completed*Math.min(1,progress*3+.3)):0;
- strokeVisual[i]+= (target-strokeVisual[i])*.19;
- const a=strokeVisual[i],sweep=(a-.5)*2,sw=asset.naturalWidth,sh=asset.naturalHeight;
- // Deform the original oar and upper-body pixels; hull centre remains fixed.
- const nx=48,ny=32;for(let ix=0;ix<nx;ix++){const u=ix/nx,mid=(ix+.5)/nx,side=Math.abs(mid-.5)*2,outer=Math.max(0,(side-.16)/.84);for(let iy=0;iy<ny;iy++){const v=iy/ny,cy=(iy+.5)/ny;const row=teamSize===1?Math.exp(-Math.pow((cy-.43)/.21,4)):Math.max(Math.exp(-Math.pow((cy-.34)/.16,4)),Math.exp(-Math.pow((cy-.56)/.17,4)));const dy=sweep*len*.105*outer*row + sweep*len*.025*Math.max(0,1-side*4)*row;ctx.drawImage(asset,u*sw,v*sh,sw/nx+.3,sh/ny+.3,-ww/2+u*ww,-len/2+v*len+dy,ww/nx+.35,len/ny+.35);}}
+ const t=teams[i],active=phase==="running",sw=asset.naturalWidth,sh=asset.naturalHeight;
+ for(let j=0;j<teamSize;j++){
+  const hit=active&&t.pull[j];if(hit&&!strokeFlags[i][j])strokeClock[i][j]=now;strokeFlags[i][j]=hit;
+  const age=now-strokeClock[i][j],target=!active?0:hit?Math.max(-1,1-2*Math.min(1,age/360)):t.extend[j]?1:0;
+  strokeVisual[i][j]+=(target-strokeVisual[i][j])*.23;
+ }
+ // Local rower deformation, with separate motion for each seat and a fixed hull.
+ const nx=32,ny=40;
+ for(let iy=0;iy<ny;iy++)for(let ix=0;ix<nx;ix++){
+  const u=ix/nx,v=iy/ny,cx=(ix+.5)/nx,cy=(iy+.5)/ny,side=Math.abs(cx-.5)*2;
+  const j=teamSize===1?0:cy<.49?0:1,center=teamSize===1?.40:j===0?.33:.55;
+  const row=Math.exp(-Math.pow((cy-center)/(teamSize===1?.23:.14),4)),a=strokeVisual[i][j];
+  const outer=Math.max(0,(side-.27)/.73),body=Math.max(0,1-side*5);
+  const dy=a*len*row*(outer*.19+body*.047+(1-body)*(1-outer)*.035);
+  const dx=-Math.sign(cx-.5)*ww*a*row*outer*.045;
+  ctx.drawImage(asset,u*sw,v*sh,sw/nx+.3,sh/ny+.3,-ww/2+u*ww+dx,-len/2+v*len+dy,ww/nx+.65,len/ny+.65);
+ }
 }
 function drawBoat(i,x,y,scale,now){const t=teams[i],asset=imgs[(i===0?"blue":"red")+teamSize],len=Math.min(ch*.43,cw*.28)*scale,ww=len*(asset?.naturalWidth?asset.naturalWidth/asset.naturalHeight:.82),v=t.speed;
  ctx.save();ctx.translate(x,y);ctx.rotate((phase==="running"?Math.sin(now*.003+i)*.010:0)+(t.flash*.015));
  // Long reflective wake; spread and length respond to propulsion.
- let tail=len*.46,trail=ch*.18+v*5,grad=ctx.createLinearGradient(0,tail,0,tail+trail);grad.addColorStop(0,"#efffffad");grad.addColorStop(1,"#c9f7ff00");
- for(let j=0;j<4;j++){let spread=6+j*8+v*1.5;ctx.beginPath();ctx.moveTo(-3,tail);ctx.quadraticCurveTo(-spread*.4,tail+trail*.45,-spread,tail+trail);ctx.strokeStyle=grad;ctx.lineWidth=1.8+j*.6;ctx.stroke();ctx.beginPath();ctx.moveTo(3,tail);ctx.quadraticCurveTo(spread*.4,tail+trail*.45,spread,tail+trail);ctx.stroke();}
+ let tail=len*.46,trail=ch*.27+v*9,grad=ctx.createLinearGradient(0,tail,0,tail+trail);grad.addColorStop(0,"#efffffad");grad.addColorStop(1,"#c9f7ff00");
+ for(let j=0;j<6;j++){let spread=6+j*7+v*2;ctx.beginPath();ctx.moveTo(-3,tail);ctx.quadraticCurveTo(-spread*.4,tail+trail*.45,-spread,tail+trail);ctx.strokeStyle=grad;ctx.lineWidth=2+j*.65;ctx.stroke();ctx.beginPath();ctx.moveTo(3,tail);ctx.quadraticCurveTo(spread*.4,tail+trail*.45,spread,tail+trail);ctx.stroke();}
  // White water at each paddle during strokes.
- if(phase==="running"&&v>1){for(let j=0;j<teamSize;j++){const py=(-.19+j*.28)*len;for(let sign of [-1,1]){for(let k=0;k<5;k++){const shift=((now*.05+k*17)%44),alpha=1-shift/44;oval(sign*(ww*.43+shift*.15),py+shift,2+k*.3,1,"rgba(225,252,255,"+(alpha*.38)+")")}}}}
+ if(phase==="running"&&v>1){for(let j=0;j<teamSize;j++){const py=(-.19+j*.28)*len;for(let sign of [-1,1]){for(let k=0;k<12;k++){const shift=((now*.09+k*13)%66),alpha=1-shift/66;oval(sign*(ww*.43+shift*.15),py+shift,2+k*.3,1,"rgba(225,252,255,"+(alpha*.72)+")")}}}}
  if(t.flash>.1&&phase==="running"){ctx.shadowColor=PALETTE[i];ctx.shadowBlur=17;oval(0,len*.08,ww*.15,len*.41,PALETTE[i]+"24");ctx.shadowBlur=0}
  if(asset?.complete&&asset.naturalWidth)drawRowingSprite(asset,ww,len,i,now);
  else {ctx.fillStyle=PALETTE[i];ctx.beginPath();ctx.ellipse(0,0,ww*.12,len/2,0,0,Math.PI*2);ctx.fill();}
@@ -115,12 +128,13 @@ function drawBoat(i,x,y,scale,now){const t=teams[i],asset=imgs[(i===0?"blue":"re
 }
 function render(now,dt){if(!cw||!ch)return;let w=cw,h=ch;ctx.clearRect(0,0,w,h);if(!drawCover(imgs.arena,w,h)){ctx.fillStyle="#226687";ctx.fillRect(0,0,w,h);}const horizon=h*.23,avg=(teams[0].dist+teams[1].dist)/2;
  // Perspective course markers and downward scroll on the real water.
- for(let j=0;j<32;j++){let t=((j/32+avg*.019+(phase==="running"?now*.00003:0))%1),y=horizon+(h-horizon)*t*t;let spread=(.07+.37*t)*w;for(let x of [w*.5-spread,w*.5,w*.5+spread]){oval(x,y,1.5+t*2.5,1+t*1.4,"rgba(255,239,164,"+(.28+.55*t)+")");}}
- for(let j=0;j<80;j++){let t=((hash(j+20)+avg*.014+now*.000022)%1),y=horizon+(h-horizon)*t*t,x=w*(.17+hash(j+400)*.66);line(x,y,x+8+t*25,y,"rgba(209,250,255,"+(.055+hash(j)*.1)+")",.7+t);}
+ for(let j=0;j<32;j++){let t=((j/32+avg*.035+(phase==="running"?now*.00003:0))%1),y=horizon+(h-horizon)*t*t;let spread=(.07+.37*t)*w;for(let x of [w*.5-spread,w*.5,w*.5+spread]){oval(x,y,1.5+t*2.5,1+t*1.4,"rgba(255,239,164,"+(.28+.55*t)+")");}}
+ for(let j=0;j<80;j++){let t=((hash(j+20)+avg*.029+(phase==="running"?now*.000045:0))%1),y=horizon+(h-horizon)*t*t,x=w*(.17+hash(j+400)*.66);line(x,y,x+8+t*25,y,"rgba(209,250,255,"+(.055+hash(j)*.1)+")",.7+t);}
+ if(phase==="running") {const speed=(teams[0].speed+teams[1].speed)/2;for(let k=0;k<34;k++){const t=(hash(k+800)+avg*.034)%1,y=horizon+(h-horizon)*t*t,sign=k%2?1:-1,x=w*.5+sign*w*(.30+.19*hash(k+920))*t;line(x,y,x+sign*(5+speed*2)*t,y+(12+speed*5)*t,"rgba(218,250,255,"+Math.min(.48,speed*.035*t)+")",1+t*1.7);}}
  const floor=Math.max(0,Math.floor((avg-40)/10)*10);for(let m=floor;m<floor+120;m+=10){const y=h*.66-(m-avg)*h/85;if(y<horizon+8||y>h-10)continue;let spread=w*(.11+.24*(y-horizon)/(h-horizon));line(w*.5-spread,y,w*.5+spread,y,"#d1faff28",1);ctx.fillStyle="#f1faff9f";ctx.font="bold "+Math.round(9+(y/h)*3)+"px system-ui";ctx.textAlign="center";ctx.fillText(m+"m",w*.5,y-5);}
- leadSmooth=lerp(leadSmooth,teams[0].dist-teams[1].dist,Math.min(1,dt*4));const bias=clamp(leadSmooth*h/95,-h*.40,h*.40),pos=[clamp(h*.66-bias/2,h*.43,h*.82),clamp(h*.66+bias/2,h*.43,h*.82)];
+ leadSmooth=lerp(leadSmooth,teams[0].dist-teams[1].dist,Math.min(1,dt*4));const bias=clamp(leadSmooth*h/95,-h*.40,h*.40),pos=[clamp(h*.66-bias/2,h*.48,h*.79),clamp(h*.66+bias/2,h*.48,h*.79)];
  // Draw farther boat first; perspective scales the near boat larger.
- const order=pos[0]<pos[1]?[0,1]:[1,0];for(const i of order){const y=pos[i],x=w*.5+(i===0?-1:1)*w*(.16+.05*(y/h));drawBoat(i,x,y,.75+.33*(y/h),now);}
+ const order=pos[0]<pos[1]?[0,1]:[1,0];for(const i of order){const y=pos[i],x=w*.5+(i===0?-1:1)*w*(.16+.035*(y/h));drawBoat(i,x,y,.75+.33*(y/h),now);}
 }
 function loop(now){let dt=Math.min(.075,Math.max(0,(now-lastTime)/1000));lastTime=now;
  if(phase==="ready"){track(now);if(playerReady(now))beginCountdown(now);}
