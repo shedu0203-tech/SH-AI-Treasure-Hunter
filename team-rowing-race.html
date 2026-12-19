@@ -92,39 +92,174 @@ function line(x1,y1,x2,y2,col,width=1){ctx.beginPath();ctx.moveTo(x1,y1);ctx.lin
 function oval(x,y,rx,ry,color){ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,Math.PI*2);ctx.fillStyle=color;ctx.fill()}
 function hash(x){let a=Math.sin(x*127.13+172.2)*43758.5453;return a-Math.floor(a);}
 function drawCover(img,w,h){if(!img?.complete||!img.naturalWidth)return false;let sc=Math.max(w/img.naturalWidth,h/img.naturalHeight),iw=img.naturalWidth*sc,ih=img.naturalHeight*sc;ctx.drawImage(img,(w-iw)/2,(h-ih)/2,iw,ih);return true;}
-const strokeVisual=[[0,0],[0,0]], strokeClock=[[0,0],[0,0]], strokeFlags=[[false,false],[false,false]];
-function drawRowingSprite(asset,ww,len,i,now){
- const t=teams[i],active=phase==="running",sw=asset.naturalWidth,sh=asset.naturalHeight;
- for(let j=0;j<teamSize;j++){
-  const hit=active&&t.pull[j];if(hit&&!strokeFlags[i][j])strokeClock[i][j]=now;strokeFlags[i][j]=hit;
-  const age=now-strokeClock[i][j],target=!active?0:hit?Math.max(-1,1-2*Math.min(1,age/360)):t.extend[j]?1:0;
-  strokeVisual[i][j]+=(target-strokeVisual[i][j])*.23;
+// V10 — articulated sports-game renderer.  All meshes are local; no external graphics library.
+const rig3D=(()=>{try{
+ const surface=document.createElement('canvas'); surface.width=720;surface.height=720;
+ const gl=surface.getContext('webgl',{alpha:true,antialias:true,premultipliedAlpha:true,preserveDrawingBuffer:true});
+ if(!gl)return null;
+ const V=(x,y,z)=>[x,y,z],add=(a,b)=>a.map((n,i)=>n+b[i]),sub=(a,b)=>a.map((n,i)=>n-b[i]),mul=(a,n)=>a.map(v=>v*n),dot=(a,b)=>a.reduce((s,n,i)=>s+n*b[i],0),cross=(a,b)=>V(a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]),unit=a=>mul(a,1/(Math.hypot(...a)||1)),mix=(a,b,t)=>a.map((n,i)=>lerp(n,b[i],t));
+ function shader(type,src){const sh=gl.createShader(type);gl.shaderSource(sh,src);gl.compileShader(sh);if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(sh));return sh}
+ let pr=gl.createProgram();
+ gl.attachShader(pr,shader(gl.VERTEX_SHADER,`attribute vec3 p;attribute vec3 n;uniform mat4 model;uniform mat3 normals;uniform float extent;uniform float lift;varying vec3 N;varying vec3 P;
+ void main(){vec3 w=(model*vec4(p,1.)).xyz;P=w;N=normals*n;gl_Position=vec4((w.x*.9945+w.z*.1045)/extent,(w.y*.6820+w.z*.7274-w.x*.0764-lift)/extent,-(w.y*.7314-w.z*.6783+w.x*.0713)/8.,1.);}`));
+ gl.attachShader(pr,shader(gl.FRAGMENT_SHADER,`precision mediump float;varying vec3 N;varying vec3 P;uniform vec3 color;uniform vec2 material;
+ void main(){vec3 normal=normalize(N);vec3 light=normalize(vec3(-.58,.86,-.30));vec3 eye=normalize(vec3(.0713,.7314,-.6783));
+ float lam=max(0.,dot(normal,light));float bounce=max(0.,dot(normal,normalize(vec3(.6,.2,.8))));
+ float spec=pow(max(0.,dot(normal,normalize(light+eye))),material.y)*material.x;
+ float rim=pow(1.-max(0.,dot(normal,eye)),2.)*.09;
+ float ao=.76+.24*smoothstep(.09,.94,P.y);
+ float grain=fract(sin(dot(floor(P*165.),vec3(21.182,71.213,12.47)))*31982.132);
+ vec3 base=color*(.40+lam*.72+bounce*.12)*ao+vec3(.67,.79,.92)*(spec+rim*.54)+vec3(.014,.020,.029);base*=.97+.06*grain;
+ gl_FragColor=vec4(base,1.);}`));
+ gl.linkProgram(pr);if(!gl.getProgramParameter(pr,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(pr));gl.useProgram(pr);
+ const loc={p:gl.getAttribLocation(pr,'p'),n:gl.getAttribLocation(pr,'n')};for(const k of ['model','normals','extent','lift','color','material'])loc[k]=gl.getUniformLocation(pr,k);
+ gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.clearColor(0,0,0,0);
+ function mesh(vertices,normals,faces){let b=gl.createBuffer(),d=[];for(let i=0;i<vertices.length;i++)d.push(...vertices[i],...normals[i]);gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(d),gl.STATIC_DRAW);let ib=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ib);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(faces),gl.STATIC_DRAW);return{b,ib,count:faces.length}}
+ const sphere=(()=>{let p=[],n=[],f=[],A=14,B=22;for(let j=0;j<=A;j++){let t=Math.PI*j/A;for(let i=0;i<=B;i++){const a=2*Math.PI*i/B,v=V(Math.sin(t)*Math.cos(a),Math.cos(t),Math.sin(t)*Math.sin(a));p.push(v);n.push(v)}}for(let j=0;j<A;j++)for(let i=0;i<B;i++){let a=j*(B+1)+i,b=a+B+1;f.push(a,b,a+1,a+1,b,b+1)}return mesh(p,n,f)})();
+ // Smooth rings for tailored clothing, hull and fitted hair.
+ function rings(rows,steps=24){let p=[],n=[],f=[];for(let j=0;j<rows.length;j++){let r=rows[j],a=rows[Math.max(0,j-1)],b=rows[Math.min(rows.length-1,j+1)];for(let i=0;i<=steps;i++){let u=i/steps*Math.PI*2,c=Math.cos(u),s=Math.sin(u);p.push(V(r[1]*c,r[0],r[2]*s+(r[3]||0)));const tangent=V((b[1]-a[1])*c,b[0]-a[0],(b[2]-a[2])*s+(b[3]||0)-(a[3]||0));n.push(unit(cross(tangent,V(-r[1]*s,0,r[2]*c))))}}for(let j=0;j<rows.length-1;j++)for(let i=0;i<steps;i++){let a=j*(steps+1)+i,b=a+steps+1;f.push(a,b,a+1,a+1,b,b+1)}return mesh(p,n,f)}
+ const torso=rings([[0,.135,.105],[.10,.157,.111],[.23,.163,.108],[.40,.194,.126],[.55,.215,.126],[.63,.19,.105],[.70,.10,.082],[.74,.045,.055]]);
+ const cylinder=rings([[-1,.87,.87],[-.94,1,1],[.94,1,1],[1,.87,.87]],16);
+ const blade=rings([[-1,.22,.7],[-.8,.72,1],[-.15,1,1],[.70,1,.9],[1,.60,.65]],16);
+ const hair=(()=>{let p=[],n=[],f=[],A=10,B=24;for(let j=0;j<=A;j++)for(let i=0;i<=B;i++){let a=i/B*2*Math.PI,t=(j/A)*(1.43+.32*Math.max(0,Math.sin(a)));let v=V(Math.sin(t)*Math.cos(a),Math.cos(t),Math.sin(t)*Math.sin(a));p.push(v);n.push(v)}for(let j=0;j<A;j++)for(let i=0;i<B;i++){let a=j*(B+1)+i,b=a+B+1;f.push(a,b,a+1,a+1,b,b+1)}return mesh(p,n,f)})();
+ // Flat-bottomed pointed rowing shell: locally along Y, transformed along racing axis.
+ const hull=rings([[-1,.008,.018],[-.94,.08,.058],[-.77,.22,.095],[-.52,.38,.125],[-.26,.48,.145],[0,.50,.15],[.26,.48,.145],[.52,.38,.125],[.77,.22,.095],[.94,.08,.058],[1,.008,.018]],32);
+ const rgb=h=>[parseInt(h.slice(1,3),16)/255,parseInt(h.slice(3,5),16)/255,parseInt(h.slice(5,7),16)/255];
+ const white=rgb('#e9f0f6'),carbon=rgb('#252b33'),black=rgb('#131e2a'),metal=rgb('#a8bec9'),lime=rgb('#b4df42');
+ let prev=null;
+ function draw(m,center,x,y,z,col,shine=.10,gloss=20){if(prev!==m){gl.bindBuffer(gl.ARRAY_BUFFER,m.b);gl.enableVertexAttribArray(loc.p);gl.vertexAttribPointer(loc.p,3,gl.FLOAT,false,24,0);gl.enableVertexAttribArray(loc.n);gl.vertexAttribPointer(loc.n,3,gl.FLOAT,false,24,12);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,m.ib);prev=m}
+  gl.uniformMatrix4fv(loc.model,false,[...x,0,...y,0,...z,0,...center,1]);
+  gl.uniformMatrix3fv(loc.normals,false,[...mul(x,1/(dot(x,x)||1)),...mul(y,1/(dot(y,y)||1)),...mul(z,1/(dot(z,z)||1))]);
+  gl.uniform3fv(loc.color,col);gl.uniform2f(loc.material,shine,gloss);gl.drawElements(gl.TRIANGLES,m.count,gl.UNSIGNED_SHORT,0)
  }
- // Local rower deformation, with separate motion for each seat and a fixed hull.
- const nx=32,ny=40;
- for(let iy=0;iy<ny;iy++)for(let ix=0;ix<nx;ix++){
-  const u=ix/nx,v=iy/ny,cx=(ix+.5)/nx,cy=(iy+.5)/ny,side=Math.abs(cx-.5)*2;
-  const j=teamSize===1?0:cy<.49?0:1,center=teamSize===1?.40:j===0?.33:.55;
-  const row=Math.exp(-Math.pow((cy-center)/(teamSize===1?.23:.14),4)),a=strokeVisual[i][j];
-  const outer=Math.max(0,(side-.27)/.73),body=Math.max(0,1-side*5);
-  const dy=a*len*row*(outer*.19+body*.047+(1-body)*(1-outer)*.035);
-  const dx=-Math.sign(cx-.5)*ww*a*row*outer*.045;
-  ctx.drawImage(asset,u*sw,v*sh,sw/nx+.3,sh/ny+.3,-ww/2+u*ww+dx,-len/2+v*len+dy,ww/nx+.65,len/ny+.65);
+ function ell(p,rx,ry,rz,col,shine){draw(sphere,p,V(rx,0,0),V(0,ry,0),V(0,0,rz),col,shine)}
+ function oriented(m,a,b,rx,rz,col,shine=.1){let d=sub(b,a),y=unit(d),x=unit(cross(y,Math.abs(y[0])>.9?V(0,0,1):V(1,0,0))); // choose stable X along projected global X
+  x=unit(sub(V(1,0,0),mul(y,y[0])));if(Math.hypot(...x)<.1)x=unit(cross(y,V(0,1,0)));let z=unit(cross(x,y));draw(m,mix(a,b,.5),mul(x,rx),mul(d,.5),mul(z,rz),col,shine)
  }
-}
-function drawBoat(i,x,y,scale,now){const t=teams[i],asset=imgs[(i===0?"blue":"red")+teamSize],len=Math.min(ch*.43,cw*.28)*scale,ww=len*(asset?.naturalWidth?asset.naturalWidth/asset.naturalHeight:.82),v=t.speed;
- ctx.save();ctx.translate(x,y);ctx.rotate((phase==="running"?Math.sin(now*.003+i)*.010:0)+(t.flash*.015));
- // Long reflective wake; spread and length respond to propulsion.
- let tail=len*.46,trail=ch*.27+v*9,grad=ctx.createLinearGradient(0,tail,0,tail+trail);grad.addColorStop(0,"#efffffad");grad.addColorStop(1,"#c9f7ff00");
- for(let j=0;j<6;j++){let spread=6+j*7+v*2;ctx.beginPath();ctx.moveTo(-3,tail);ctx.quadraticCurveTo(-spread*.4,tail+trail*.45,-spread,tail+trail);ctx.strokeStyle=grad;ctx.lineWidth=2+j*.65;ctx.stroke();ctx.beginPath();ctx.moveTo(3,tail);ctx.quadraticCurveTo(spread*.4,tail+trail*.45,spread,tail+trail);ctx.stroke();}
- // White water at each paddle during strokes.
- if(phase==="running"&&v>1){for(let j=0;j<teamSize;j++){const py=(-.19+j*.28)*len;for(let sign of [-1,1]){for(let k=0;k<12;k++){const shift=((now*.09+k*13)%66),alpha=1-shift/66;oval(sign*(ww*.43+shift*.15),py+shift,2+k*.3,1,"rgba(225,252,255,"+(alpha*.72)+")")}}}}
- if(t.flash>.1&&phase==="running"){ctx.shadowColor=PALETTE[i];ctx.shadowBlur=17;oval(0,len*.08,ww*.15,len*.41,PALETTE[i]+"24");ctx.shadowBlur=0}
- if(asset?.complete&&asset.naturalWidth)drawRowingSprite(asset,ww,len,i,now);
- else {ctx.fillStyle=PALETTE[i];ctx.beginPath();ctx.ellipse(0,0,ww*.12,len/2,0,0,Math.PI*2);ctx.fill();}
- ctx.rotate(-(phase==="running"?Math.sin(now*.003+i)*.010:0)-(t.flash*.015));
- const text=CAM_NAMES[i],font=Math.max(11,Math.min(17,cw*.014));ctx.font="900 "+font+"px system-ui";ctx.textAlign="center";ctx.fillStyle="#041a2de0";ctx.beginPath();ctx.roundRect(-font*2,-len*.58-font*1.7,font*4,font*1.45,6);ctx.fill();ctx.fillStyle=PALETTE[i];ctx.fillText(text,0,-len*.58-font*.65);
- if(t.flash>.2&&t.pull.every(Boolean)){ctx.globalAlpha=t.flash;ctx.font="900 "+Math.round(font*1.25)+"px system-ui";ctx.shadowBlur=13;ctx.shadowColor=PALETTE[i];ctx.fillStyle="#f2ffff";ctx.fillText(teamSize===2?(i===0&&activeMode==="camera"&&Math.abs(players[0].strokeAt-players[1].strokeAt)>300?"GOOD!":"PERFECT SYNC!"):"PERFECT!",0,len*.63+font);ctx.shadowBlur=0;ctx.globalAlpha=1;}ctx.restore();
+ function segment(a,b,r1,r2,col,shine=.08){oriented(sphere,mix(a,b,-.10),mix(a,b,1.10),r1,r2,col,shine)}
+ function rod(a,b,r,col,shine=.25){oriented(cylinder,a,b,r,r,col,shine)}
+ // Single curved skin mesh across each joint, avoiding separate mannequin-like balls.
+ const limbMesh={b:gl.createBuffer(),ib:gl.createBuffer(),count:0};
+ function skinLimb(a,b,c,r0,r1,r2,col){
+  const p=[],n=[],faces=[],steps=12,round=12;
+  const curve=[a,mix(a,b,.68),mix(a,b,.90),b,mix(b,c,.10),mix(b,c,.32),c];
+  const radius=[r0,r0*.91,r1,r1,r1*.97,lerp(r1,r2,.24),r2];
+  function sample(t){let q=t*(curve.length-1),j=Math.min(curve.length-2,Math.floor(q)),u=q-j;
+   const p0=curve[Math.max(0,j-1)],p1=curve[j],p2=curve[j+1],p3=curve[Math.min(curve.length-1,j+2)];
+   return p1.map((v,k)=>.5*((2*v)+(-p0[k]+p2[k])*u+(2*p0[k]-5*v+4*p2[k]-p3[k])*u*u+(-p0[k]+3*v-3*p2[k]+p3[k])*u*u*u))}
+  for(let k=0;k<=steps;k++){const t=k/steps,pos=sample(t),tangent=unit(sub(sample(Math.min(1,t+.013)),sample(Math.max(0,t-.013))));let nx=unit(cross(tangent,V(1,0,0)));if(Math.hypot(...nx)<.1)nx=unit(cross(tangent,V(0,0,1)));const nz=unit(cross(nx,tangent)),q=t*(radius.length-1),j=Math.min(radius.length-2,Math.floor(q)),r=lerp(radius[j],radius[j+1],q-j);
+   for(let a=0;a<=round;a++){const angle=a/round*2*Math.PI,normal=add(mul(nx,Math.cos(angle)),mul(nz,Math.sin(angle)));p.push(...add(pos,mul(normal,r)),...normal)}
+  }
+  for(let k=0;k<steps;k++)for(let j=0;j<round;j++){let a=k*(round+1)+j,b=a+round+1;faces.push(a,b,a+1,a+1,b,b+1)}
+  gl.bindBuffer(gl.ARRAY_BUFFER,limbMesh.b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(p),gl.DYNAMIC_DRAW);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,limbMesh.ib);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(faces),gl.DYNAMIC_DRAW);limbMesh.count=faces.length;prev=null;draw(limbMesh,V(0,0,0),V(1,0,0),V(0,1,0),V(0,0,1),col,.04,22)
+ }
+ // Two-link arm/leg IK: fixed joint lengths unless the target is unreachable.
+ function bend(a,b,l1,l2,hint){let d=sub(b,a),dist=Math.hypot(...d),u=unit(d),cl=clamp(dist,.035,l1+l2-.005),h=unit(sub(hint,mul(u,dot(hint,u)))),along=(l1*l1-l2*l2+cl*cl)/(2*cl),rise=Math.sqrt(Math.max(0,l1*l1-along*along));return add(a,add(mul(u,along),mul(h,rise)))}
+ function shell(n,team){const L=n===1?2.28:3.08;draw(hull,V(0,.135,0),V(.67,0,0),V(0,0,L),V(0,-1,0),white,.42,65);
+  // Glossy team stripe and dark inset cockpit laid over the white composite.
+  draw(hull,V(0,.204,0),V(.57,0,0),V(0,0,L*.987),V(0,-.43,0),team,.35,45);
+  draw(hull,V(0,.255,0),V(.49,0,0),V(0,0,L*.95),V(0,-.31,0),white,.38,48);
+  for(let j=0;j<n;j++){const c=n===1?.12:(j===0?.94:-.94);
+   ell(V(0,.285,c-.22),.253,.075,.83,carbon,.19);ell(V(0,.322,c-.22),.223,.039,.75,black,.11);
+   for(const s of [-1,1]){rod(V(s*.105,.365,c-.68),V(s*.105,.365,c+.43),.017,metal,.5);rod(V(s*.20,.29,c-.51),V(s*.80,.40,c-.49),.027,metal,.38);rod(V(s*.21,.30,c+.07),V(s*.80,.40,c-.49),.026,metal,.38);ell(V(s*.8,.4,c-.49),.07,.06,.075,lime,.35);ell(V(s*.8,.456,c-.49),.034,.028,.04,carbon,.24)}
+   // Foot plate and shoe bindings.
+   ell(V(0,.29,c-.94),.205,.075,.12,metal,.19)
+  }
+  // Bow and stern tip polish, logo stripe.
+  ell(V(0,.245,L*.86),.055,.025,.21,team,.35);ell(V(0,.23,-L*.86),.043,.017,.19,team,.35)
+ }
+ const ease=x=>{x=clamp(x,0,1);return x*x*(3-2*x)};
+ // One independently timed recovery/drive for each physical seat.
+ const states=[[null,null],[null,null]];
+ function pose(i,j,now){const t=teams[i];let s=states[i][j];if(!s||s.team!==t){s=states[i][j]={team:t,legs:1,body:1,arms:1,ext:false,pull:false,mode:'rest',at:now,from:[1,1,1]}}
+  if(phase!=='running'){s.ext=s.pull=false;s.mode='rest';s.legs=s.body=s.arms=.88;return{legs:s.legs,body:s.body,arms:s.arms,wet:0,feather:1}}
+  const ext=!!t.extend[j],pull=!!t.pull[j];if(pull&&!s.pull){s.mode='drive';s.at=now;s.from=[s.legs,s.body,s.arms]}else if(ext&&!s.ext){s.mode='recovery';s.at=now;s.from=[s.legs,s.body,s.arms]}
+  s.ext=ext;s.pull=pull;let q=(now-s.at)/1000,wet=0,feather=1;
+  if(s.mode==='recovery'){s.arms=lerp(s.from[2],0,ease(q/.26));s.body=lerp(s.from[1],0,ease((q-.12)/.30));s.legs=lerp(s.from[0],0,ease((q-.25)/.43));feather=1-ease((q-.55)/.13);if(q>=.68){s.mode='catch';feather=0}}
+  else if(s.mode==='drive'){const legs=ease(q/.40),body=ease((q-.10)/.43),arms=ease((q-.23)/.41);s.legs=lerp(s.from[0],1,legs);s.body=lerp(s.from[1],1,body);s.arms=lerp(s.from[2],1,arms);wet=ease(q/.09)*(1-ease((q-.45)/.17));feather=ease((q-.48)/.16);if(q>.66)s.mode='rest'}
+  else if(s.mode==='catch')feather=0;
+  // Keep the oar and torso coordinated even when a player presses immediately after recovery.
+  return{legs:s.legs,body:s.body,arms:s.arms,wet,feather}
+ }
+ function athlete(i,j,c,team,now,splashes){
+  const p=pose(i,j,now),skin=rgb(j%2?'#bd8a66':'#c89975'),skin2=rgb(j%2?'#cf9b78':'#d9ac89'),shorts=rgb('#202c3a'),hairCol=rgb(j%2?'#3b2922':'#49362b');
+  let hip=V(0,.43,c+lerp(-.38,.16,p.legs)),lean=lerp(-.29,.24,p.body),back=V(0,Math.cos(lean),Math.sin(lean)),sh=add(hip,mul(back,.55)),neck=add(hip,mul(back,.65)),head=add(neck,mul(back,.145));
+  // Sliding seat stays underneath the hips rather than warping the boat.
+  ell(add(hip,V(0,-.092,0)),.205,.06,.143,black,.20);
+  for(const s of [-1,1]){
+   const h=add(hip,V(s*.10,-.005,0)),ank=V(s*.12,.33,c-.96),k=bend(h,ank,.47,.47,V(s*.08,1,0));
+   segment(h,mix(h,k,.72),.103,.093,shorts,.035);skinLimb(mix(h,k,.65),k,ank,.078,.067,.043,skin);ell(add(ank,V(0,-.039,-.055)),.085,.060,.14,black,.18);ell(add(ank,V(0,-.072,-.05)),.08,.019,.145,white,.08);rod(add(ank,V(-.054,.005,-.06)),add(ank,V(.054,.005,-.06)),.012,metal,.15);
+  }
+  ell(hip,.18,.13,.13,shorts,.06);
+  draw(torso,hip,V(1,0,0),mul(back,.88),V(0,-back[2],back[1]),team,.10,20);
+  // Jersey piping and central chest graphic.
+  rod(add(hip,V(-.10,.12,-.086)),add(sh,V(-.14,0,-.11)),.014,white,.06);rod(add(hip,V(.10,.12,-.086)),add(sh,V(.14,0,-.11)),.014,white,.06);
+  ell(neck,.082,.105,.078,skin,.1);ell(head,.106,.138,.106,skin2,.12);
+  draw(hair,add(head,V(0,.025,.008)),V(.111,0,0),V(0,.126,0),V(0,0,.111),hairCol,.045);
+  
+  for(const s of [-1,1]){ell(add(head,V(s*.101,-.006,0)),.024,.043,.024,skin,.07);ell(add(head,V(s*.039,-.007,-.095)),.021,.010,.010,hairCol,.05);ell(add(head,V(s*.04,.014,-.096)),.026,.007,.008,hairCol,.04)}
+  ell(add(head,V(0,-.023,-.106)),.023,.035,.025,skin,.1);ell(add(head,V(0,-.064,-.092)),.035,.007,.012,rgb('#79554a'),.04);
+  // Real oar pivot: the hand is literally at the inner end of its own oar.
+  const swing=lerp(-.79,.86,clamp(.44*p.legs+.22*p.body+.34*p.arms,0,1));
+  for(const s of [-1,1]){
+   const pivot=V(s*.80,.40,c-.49),inDir=V(-s*Math.cos(swing),0,Math.sin(swing));
+   const lift=lerp(.168,.075,p.feather),hand=add(pivot,add(mul(inDir,.72),V(0,lift,0))),axis=unit(sub(pivot,hand));
+   const bladeRoot=add(pivot,mul(axis,1.22)),bladeTip=add(pivot,mul(axis,1.84)),bladeMid=mix(bladeRoot,bladeTip,.5);
+   rod(hand,bladeRoot,.022,carbon,.26);rod(hand,add(hand,mul(axis,.15)),.031,black,.15);rod(add(pivot,mul(axis,-.06)),add(pivot,mul(axis,.10)),.036,lime,.3);
+   const across=unit(cross(axis,V(0,1,0))),up=unit(cross(across,axis)),f=p.feather*Math.PI*.5;
+   const flat=add(mul(up,Math.cos(f)),mul(across,Math.sin(f))),thick=unit(cross(axis,flat));
+   draw(blade,bladeMid,mul(flat,.13),mul(axis,.31),mul(thick,.025),team,.24,32);
+   rod(add(bladeMid,mul(axis,.21)),add(bladeMid,mul(axis,.28)),.027,white,.32);
+   const shoulder=add(sh,V(s*.179,-.022,0)),elbow=bend(shoulder,hand,.32,.30,V(s*.64,-.5,.22));
+   // Shoulder, upper arm, elbow and forearm keep their lengths. No image stretching.
+   ell(shoulder,.089,.088,.091,white,.04);segment(shoulder,mix(shoulder,elbow,.52),.079,.081,white,.045);skinLimb(mix(shoulder,elbow,.39),elbow,hand,.067,.055,.038,skin);ell(hand,.047,.040,.049,skin,.07);
+   if(p.wet>.01)splashes.push({p:bladeMid,wet:p.wet,s,j});
+  }
+ }
+ function renderBoat(i,n,now,pixelSize=720){if(gl.isContextLost?.()===true)return null;const px=clamp(Math.round(pixelSize/64)*64,320,768);if(surface.width!==px)surface.width=surface.height=px;let ex=n===1?2.80:2.91,lift=n===1?.23:.23;gl.viewport(0,0,surface.width,surface.height);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.uniform1f(loc.extent,ex);gl.uniform1f(loc.lift,lift);prev=null;
+  const col=rgb(i===0?'#1169d9':'#db3048'),splashes=[];shell(n,col);for(let j=0;j<n;j++)athlete(i,j,n===1?.12:(j===0?.94:-.94),col,now,splashes);
+  gl.flush();return{surface,extent:ex,lift,splashes};
+ }
+ return{renderBoat};
+ }catch(error){console.warn("3D renderer unavailable; using static boat art",error);return null}
+})();
+
+// V10 render pass: water first, then the independently articulated athletes and shell.
+function drawBoat(i,x,y,scale,now){
+ const t=teams[i],v=t.speed,asset=imgs[(i===0?'blue':'red')+teamSize];
+ const size=Math.min(ch*(teamSize===2?.77:.76),cw*.465)*scale;
+ const len=size*(teamSize===2?.78:.60),ww=size,rock=phase==='running'?Math.sin(now*.0024+i)*.009:0;
+ ctx.save();ctx.translate(x,y);ctx.rotate(rock);
+ let tail=len*.51,trail=ch*.19+v*10,spread=ww*.18+v*1.8;
+ // A soft hull reflection and smoothly expanding surface disturbance.
+ ctx.save();ctx.translate(0,len*.04);ctx.scale(.36,1);
+ const shadow=ctx.createRadialGradient(0,0,0,0,0,len*.51);shadow.addColorStop(0,'rgba(2,23,40,.42)');shadow.addColorStop(1,'rgba(2,23,40,0)');oval(0,0,len*.51,len*.51,shadow);ctx.restore();
+ for(let j=0;j<4;j++){
+  let spreadJ=spread*(.52+j*.20),g=ctx.createLinearGradient(0,tail-6,0,tail+trail);g.addColorStop(0,'rgba(224,252,255,'+(.42-j*.065)+')');g.addColorStop(.27,'rgba(203,245,255,'+(.27-j*.045)+')');g.addColorStop(1,'rgba(169,236,255,0)');
+  for(let s of [-1,1]){ctx.beginPath();ctx.moveTo(s*3,tail-3);ctx.bezierCurveTo(s*spreadJ*.22,tail+trail*.16,s*spreadJ*.48,tail+trail*.56,s*spreadJ,tail+trail);ctx.strokeStyle=g;ctx.lineWidth=1.4+j*.5;ctx.stroke()}
+ }
+ if(phase==='running'&&v>.15){
+  for(let k=0;k<28;k++){let q=(hash(k+913)+now*(.00038+v*.00005))%1,yy=tail+q*trail,xx=(hash(k+50)-.5)*spread*2*q;let a=(1-q)*clamp(v*.07,.08,.58);oval(xx,yy,(1+hash(k+62)*3)*(1+q),.55+q*.65,'rgba(226,250,255,'+a+')')}
+ }
+ let rendered=false;
+ const r=rig3D?.renderBoat(i,teamSize,now,size*Math.min(2,devicePixelRatio||1));
+ if(r){
+  // Splash exactly at the model's own blade position; opacity follows the drive and release.
+  for(const s of r.splashes){
+   const px=(s.p[0]*.9945+s.p[2]*.1045)*size/(2*r.extent),py=-(s.p[1]*.6820+s.p[2]*.7274-s.p[0]*.0764-r.lift)*size/(2*r.extent);
+   ctx.save();ctx.translate(px,py);ctx.rotate(s.s*.2);
+   let g=ctx.createRadialGradient(0,0,0,0,0,ww*.075);g.addColorStop(0,'rgba(245,255,255,'+s.wet*.62+')');g.addColorStop(1,'rgba(196,242,255,0)');oval(0,0,ww*.075,ww*.038,g);
+   for(let k=0;k<13;k++){let q=(hash(k+s.j*31)+now*.002)%1,dx=(hash(k+910)-.5)*ww*.11*q,dy=q*ww*.072;oval(dx,dy,1+hash(k+49)*2,.7+hash(k+3), 'rgba(236,252,255,'+s.wet*(1-q)*.85+')')}
+   ctx.strokeStyle='rgba(236,252,255,'+s.wet*.52+')';ctx.lineWidth=1.6;ctx.beginPath();ctx.ellipse(0,2,ww*.055,ww*.018,0,0,Math.PI*2);ctx.stroke();ctx.restore()
+  }
+  ctx.drawImage(r.surface,-size/2,-size/2,size,size);rendered=true;
+ }
+ if(!rendered&&asset?.complete&&asset.naturalWidth)ctx.drawImage(asset,-len/2,-len/2,len,len);
+ ctx.rotate(-rock);
+ const font=Math.max(11,Math.min(17,cw*.014));ctx.font='900 '+font+'px system-ui';ctx.textAlign='center';const tagY=-len*.48-font*1.45,tagW=font*4.4;
+ ctx.fillStyle='#061c30db';ctx.beginPath();ctx.roundRect(-tagW/2,tagY,tagW,font*1.45,6);ctx.fill();ctx.strokeStyle=PALETTE[i]+'77';ctx.lineWidth=1;ctx.stroke();ctx.fillStyle=PALETTE[i];ctx.fillText(CAM_NAMES[i],0,tagY+font*1.04);
+ if(t.flash>.2&&t.pull.every(Boolean)){ctx.globalAlpha=t.flash;ctx.font='900 '+Math.round(font*1.22)+'px system-ui';ctx.shadowBlur=13;ctx.shadowColor=PALETTE[i];ctx.fillStyle='#f2ffff';ctx.fillText(teamSize===2?(i===0&&activeMode==='camera'&&Math.abs(players[0].strokeAt-players[1].strokeAt)>300?'GOOD!':'SYNC!'):'PERFECT!',0,len*.55+font);ctx.shadowBlur=0;ctx.globalAlpha=1}
+ ctx.restore();
 }
 function render(now,dt){if(!cw||!ch)return;let w=cw,h=ch;ctx.clearRect(0,0,w,h);if(!drawCover(imgs.arena,w,h)){ctx.fillStyle="#226687";ctx.fillRect(0,0,w,h);}const horizon=h*.23,avg=(teams[0].dist+teams[1].dist)/2;
  // Perspective course markers and downward scroll on the real water.
@@ -132,9 +267,9 @@ function render(now,dt){if(!cw||!ch)return;let w=cw,h=ch;ctx.clearRect(0,0,w,h);
  for(let j=0;j<80;j++){let t=((hash(j+20)+avg*.029+(phase==="running"?now*.000045:0))%1),y=horizon+(h-horizon)*t*t,x=w*(.17+hash(j+400)*.66);line(x,y,x+8+t*25,y,"rgba(209,250,255,"+(.055+hash(j)*.1)+")",.7+t);}
  if(phase==="running") {const speed=(teams[0].speed+teams[1].speed)/2;for(let k=0;k<34;k++){const t=(hash(k+800)+avg*.034)%1,y=horizon+(h-horizon)*t*t,sign=k%2?1:-1,x=w*.5+sign*w*(.30+.19*hash(k+920))*t;line(x,y,x+sign*(5+speed*2)*t,y+(12+speed*5)*t,"rgba(218,250,255,"+Math.min(.48,speed*.035*t)+")",1+t*1.7);}}
  const floor=Math.max(0,Math.floor((avg-40)/10)*10);for(let m=floor;m<floor+120;m+=10){const y=h*.66-(m-avg)*h/85;if(y<horizon+8||y>h-10)continue;let spread=w*(.11+.24*(y-horizon)/(h-horizon));line(w*.5-spread,y,w*.5+spread,y,"#d1faff28",1);ctx.fillStyle="#f1faff9f";ctx.font="bold "+Math.round(9+(y/h)*3)+"px system-ui";ctx.textAlign="center";ctx.fillText(m+"m",w*.5,y-5);}
- leadSmooth=lerp(leadSmooth,teams[0].dist-teams[1].dist,Math.min(1,dt*4));const bias=clamp(leadSmooth*h/95,-h*.40,h*.40),pos=[clamp(h*.66-bias/2,h*.48,h*.79),clamp(h*.66+bias/2,h*.48,h*.79)];
+ leadSmooth=lerp(leadSmooth,teams[0].dist-teams[1].dist,Math.min(1,dt*4));const bias=clamp(leadSmooth*h/95,-h*.40,h*.40),pos=[clamp(h*.64-bias/2,h*.45,h*.75),clamp(h*.64+bias/2,h*.45,h*.75)];
  // Draw farther boat first; perspective scales the near boat larger.
- const order=pos[0]<pos[1]?[0,1]:[1,0];for(const i of order){const y=pos[i],x=w*.5+(i===0?-1:1)*w*(.16+.035*(y/h));drawBoat(i,x,y,.75+.33*(y/h),now);}
+ const order=pos[0]<pos[1]?[0,1]:[1,0];for(const i of order){const y=pos[i],x=w*.5+(i===0?-1:1)*w*(.20+.025*(y/h));drawBoat(i,x,y,.78+.30*(y/h),now);}
 }
 function loop(now){let dt=Math.min(.075,Math.max(0,(now-lastTime)/1000));lastTime=now;
  if(phase==="ready"){track(now);if(playerReady(now))beginCountdown(now);}
