@@ -1021,8 +1021,62 @@ async function rowingSignaling(req,res,u){
  return send(res,200,{ok:true,before:slot.phoneSeq});
 }
 
+// Separate, allowlisted static test package; does not use production APIs.
+const officialV1Prefix='/treasure-official-v1/';
+const officialV1Files=Object.freeze({
+  'index.html':'text/html; charset=utf-8',
+  'mission-01.html':'text/html; charset=utf-8',
+  'admin-test.html':'text/html; charset=utf-8',
+  'official-state.js':'application/javascript; charset=utf-8',
+  'mission-01-legend.mp4':'video/mp4',
+  'mission-01-example.jpg':'image/jpeg',
+  'mission-01-portrait.jpg':'image/jpeg'
+});
+async function officialV1Static(req,res,u){
+  if(req.method!=='GET'&&req.method!=='HEAD'){
+    res.writeHead(405,{'Allow':'GET, HEAD','Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'});
+    return res.end(JSON.stringify({error:'GET 또는 HEAD만 허용'}));
+  }
+  // Never map arbitrary URL components to disk: exact filenames only.
+  const name=u.pathname===officialV1Prefix?'index.html':u.pathname.slice(officialV1Prefix.length);
+  if(!Object.prototype.hasOwnProperty.call(officialV1Files,name))return send(res,404,{error:'테스트 파일 없음'});
+  const file=path.join(root,'treasure-official-v1',name);
+  let stat;
+  try{stat=await fs.promises.stat(file);if(!stat.isFile())return send(res,404,{error:'테스트 파일 없음'});}
+  catch{return send(res,404,{error:'테스트 파일이 업로드되지 않았습니다'});}
+  const type=officialV1Files[name],size=stat.size;
+  const headers={'Content-Type':type,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'};
+  let begin=0,end=size-1,status=200;
+  if(type==='video/mp4'){
+    headers['Accept-Ranges']='bytes';
+    if(req.headers.range){
+      const m=/^bytes=(\d*)-(\d*)$/.exec(req.headers.range);
+      let valid=!!m&&!!(m[1]||m[2])&&size>0;
+      if(valid){
+        if(m[1]){
+          begin=Number(m[1]);end=m[2]?Math.min(Number(m[2]),size-1):size-1;
+        }else{
+          const suffix=Number(m[2]);valid=Number.isSafeInteger(suffix)&&suffix>0;begin=Math.max(0,size-suffix);
+        }
+        valid=valid&&Number.isSafeInteger(begin)&&Number.isSafeInteger(end)&&begin>=0&&begin<size&&end>=begin;
+      }
+      if(!valid){res.writeHead(416,{...headers,'Content-Range':'bytes */'+size,'Content-Length':'0'});return res.end();}
+      status=206;headers['Content-Range']='bytes '+begin+'-'+end+'/'+size;
+    }
+  }
+  headers['Content-Length']=String(size===0?0:end-begin+1);
+  res.writeHead(status,headers);
+  if(req.method==='HEAD'||size===0)return res.end();
+  const stream=fs.createReadStream(file,{start:begin,end});
+  stream.on('error',()=>res.destroy());
+  res.on('close',()=>stream.destroy());
+  stream.pipe(res);
+}
+// End of isolated official V1 static route.
 async function route(req,res){try{
 const u=new URL(req.url,'http://localhost');
+if(u.pathname=== '/treasure-official-v1'){res.writeHead(302,{'Location':officialV1Prefix,'Cache-Control':'no-store'});return res.end();}
+if(u.pathname.startsWith(officialV1Prefix))return await officialV1Static(req,res,u);
 if(u.pathname.startsWith('/api/rowing-test/'))return await rowingSignaling(req,res,u);
 if(['/api/class-maker/video-start','/api/class-maker/video-status'].includes(u.pathname))return await cmVideo(req,res,u);
 if(u.pathname.startsWith('/api/class-maker/'))return await cmApi(req,res,u);
