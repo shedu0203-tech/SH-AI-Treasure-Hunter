@@ -3,9 +3,9 @@
 'use strict';
 const params=new URLSearchParams(location.search),flowTest=params.get('flowtest')==='1',venue=params.get('venue')||'',live=!flowTest&&params.get('mode')==='live'&&!!venue;
 const liveTokenKey='sh_official_live_token'+venue+':';
-const link=url=>{const u=new URL(url,location.href);if(live){u.searchParams.set('mode','live');u.searchParams.set('venue',venue)}else if(flowTest)u.searchParams.set('flowtest','1');return u.href};
-const KEY=live?'shOfficialLive:'+venue:flowTest?'shOfficialV21:flowTeam':'shOfficialV1:team', PHOTO=flowTest?'shOfficialV21:flowPhoto':'shOfficialV1:photo';
-const flowToken=flowTest?'official-flowtest':'official-local', safetyKey=live?'shOfficialLiveSafety:'+venue:flowTest?'treasureOfficialFlowSafetyAccepted':'treasureOfficialSafetyAccepted';
+const link=url=>{const u=new URL(url,location.href);if(live){u.searchParams.set('mode','live');u.searchParams.set('venue',venue)}else if(flowTest){u.searchParams.set('flowtest','1');if(venue)u.searchParams.set('venue',venue);}return u.href};
+const KEY=live?'shOfficialLive:'+venue:flowTest?'shOfficialV21:flowTeam'+(venue?':'+venue:''):'shOfficialV1:team', PHOTO=flowTest?'shOfficialV21:flowPhoto'+(venue?':'+venue:''):'shOfficialV1:photo';
+const flowToken=flowTest?'official-flowtest':'official-local', safetyKey=live?'shOfficialLiveSafety:'+venue:flowTest?'treasureOfficialFlowSafetyAccepted'+(venue?':'+venue:''):'treasureOfficialSafetyAccepted';
 const mission1={id:1,category:'협동',title:'인간 조각상',place:'지도자 지정 장소',intro:'팀원들과 커다란 별 모양을 완성하세요!',description:'5~7명이 함께 별 모양을 만든 후, 완성된 자세를 사진으로 제출하세요.',type:'photo',hint:'팀원들이 힘을 합쳐 별 모양을 만들어요.',points:100,locked:false};
 const missions=[mission1,
 {id:2,category:'관찰',title:'컬러 헌터',hint:'주변에서 지정된 색상의 물건을 찾아보세요.',description:'파란색 물건 세 종류를 한 장에 담습니다.',type:'photo',points:100,locked:false},
@@ -51,7 +51,7 @@ const mountFlowTest=(actions,id,back,onSkip=()=>{})=>{
 const acknowledgeLightning=()=>{const t=get();if(!t||t.done.filter(Boolean).length<6)throw Error('일반 미션 6개 완료 후 발동합니다.');t.lightningAcknowledged=true;return set(t)};
 const finishExpedition=()=>{const t=get();if(!t||!t.finalApproved||!t.lightningDone||!t.done.every(Boolean))throw Error('모든 미션을 완료하세요.');t.finishAcknowledged=true;return set(t)};
 const approveLightning=()=>{const t=get();if(!t||t.done.filter(Boolean).length<6||!t.lightningAcknowledged)throw Error('번개 미션 안내 확인 후 승인 가능합니다.');t.lightningAcknowledged=true;t.lightningDone=true;t.message='번개 미션 완료';if(t.done.every(Boolean))t.finalApproved=true;return set(t)};
-const reset=()=>{clearPhoto();localStorage.removeItem(KEY);localStorage.removeItem(flowTest?'sh_official_flow_token:':'sh_official_test_token:');sessionStorage.removeItem('shOfficialDone::'+flowToken);sessionStorage.removeItem('shOfficialLightning::'+flowToken);sessionStorage.removeItem('shOfficialOpeningSeen')};
+const reset=()=>{clearPhoto();localStorage.removeItem(KEY);localStorage.removeItem(flowTest?'sh_official_flow_token'+venue+':':'sh_official_test_token:');sessionStorage.removeItem('shOfficialDone::'+flowToken);sessionStorage.removeItem('shOfficialLightning::'+flowToken);sessionStorage.removeItem('shOfficialOpeningSeen')};
 window.Official={get,set,create,applyAIResult,completeMission,completeFlowTest,mountFlowTest,acknowledgeLightning,approveLightning,finishExpedition,reset,missions,flowTest,flowToken,safetyKey};
 // Remove any photo retained by the previous teacher-review pilot.
 try{clearPhoto();const old=get();if(old?.pending?.includes(1)){old.pending=old.pending.filter(x=>x!==1);old.message='1번 미션을 AI 자동 판정으로 다시 진행해 주세요.';set(old)}}catch{}
@@ -78,7 +78,21 @@ try{
  if(url==='/api/me'){return reply(await ops('me'))}
  return reply({error:'실제 운영은 지정된 미션 화면에서 진행하세요.'},403);
  }
- if(url==='/api/config')return reply({open:true,testMode:true,missions});
+ if(url==='/api/config'){
+ const places=['출발 광장','푸른 정원','야외 무대','숲속 탐방로','비밀 정자','협동 마당','잔디 광장','관찰 쉼터','팀워크 광장','보물 언덕'];
+ const virtual=missions.map((m,i)=>({...m,place:'가상 '+places[i],lat:37.5665+Math.floor(i/3)*.0012,lng:126.978+(i%3)*.0015,radius:30,virtual:true}));
+ let testConfigNotice='';
+ if(flowTest&&venue){
+  try{
+   // Read only the saved station configuration. Never attach a live token.
+   const r=await original('/api/official-field/config',{method:'GET',headers:{'x-venue':venue},cache:'no-store'});
+   const j=await r.json();if(!r.ok||!Array.isArray(j.stations))throw Error(j.error||'장소 조회 실패');
+   for(let i=0;i<10;i++){const x=j.stations[i];if(x&&Number.isFinite(x.lat)&&Number.isFinite(x.lng))virtual[i]={...missions[i],...x,virtual:false};}
+   testConfigNotice='등록 장소 '+virtual.filter(x=>!x.virtual).length+'/10 · 미등록 장소는 가상 장소로 표시';
+  }catch(e){testConfigNotice='등록 장소를 불러오지 못해 가상 장소로 표시합니다.'}
+ }
+ return reply({open:true,testMode:true,missions:virtual,testConfigNotice});
+ }
  if(url==='/api/join'){const n=Number(b.team);if(!Number.isInteger(n)||n<1||n>40||!String(b.name||'').trim())throw Error('팀 번호와 이름을 확인하세요.');return reply({token:flowToken,team:create(n,String(b.name).trim().slice(0,25))});}
  const t=get();if(!t)return reply({error:'팀 인증이 만료되었습니다.'},403);
  if(url==='/api/me')return reply({team:t,open:true});
