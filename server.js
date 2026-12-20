@@ -1326,6 +1326,15 @@ if(u.pathname.startsWith('/api/class-maker/'))return await cmApi(req,res,u);
 if(u.pathname==='/api/master/remember'){if(req.method!=='POST'||!master(req))return send(res,401,{error:'관리자 인증 필요'});return send(res,200,{token:issueRemember('master',process.env.ADMIN_PIN)});}
 if(validRemember(req.headers['x-admin-pin'],'master',process.env.ADMIN_PIN))req.headers['x-admin-pin']=process.env.ADMIN_PIN;
 
+ if(u.pathname==='/ai-adventure-operation-manual.pdf'){
+  if(!['GET','HEAD'].includes(req.method))return send(res,405,{error:'GET/HEAD'});
+  const file=path.join(root,'ai-adventure-operation-manual.pdf');
+  if(!fs.existsSync(file))return send(res,404,{error:'운영 매뉴얼 파일이 없습니다.'});
+  const info=fs.statSync(file);
+  res.writeHead(200,{'Content-Type':'application/pdf','Content-Disposition':'inline; filename="SH-AI-ADVENTURE-Manual.pdf"','Content-Length':info.size,'Cache-Control':'no-cache','X-Content-Type-Options':'nosniff'});
+  if(req.method==='HEAD')return res.end();
+  return res.end(fs.readFileSync(file));
+ }
  if(u.pathname==='/venue-admin-test.html'){res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'});return res.end(fs.readFileSync(path.join(root,'venue-admin-test.html')));}
  if(u.pathname==='/api/master/usage')return await usageReport(req,res,u);
  if(['/api/master/heygen-video','/api/master/heygen-video-status','/api/master/heygen-library','/api/master/heygen-storage-check','/api/master/heygen-assignments'].includes(u.pathname))return await heygenVideo(req,res,u);
@@ -1354,11 +1363,12 @@ if(admin){const item=items.find(x=>x.id===b.id);if(!item)return send(res,404,{er
 else{const clean=(v,n)=>typeof v==='string'?v.trim().slice(0,n):'';const institution=clean(b.institution,100),contact=clean(b.contact,60),phone=clean(b.phone,40);const category=b.category==='DREAM UP CAMP'?'DREAM UP CAMP':'AI ADVENTURE';const allowed=category==='DREAM UP CAMP'?['하나되기 프로젝트','미래과학 탐험대','에코 챌린지','드림온 클래스','액티브 페스티벌','캠프 패키지 상담']:['트레저헌터','프로젝트 X','이스케이프 제로','배틀아레나'];const programs=Array.isArray(b.programs)?[...new Set(b.programs.filter(x=>allowed.includes(x)))]:[];const product=clean(b.product,50);if(!institution||!contact||!phone||!programs.length||!(category==='DREAM UP CAMP'?['상담 후 결정','찾아가는 체험형','당일 캠프','1박 2일','2박 3일']:['전문 지도자 방문형','당일 대여형','월간 이용권','연간 이용권','상담 후 결정']).includes(product)||b.consent!==true)return send(res,400,{error:'필수 항목과 동의를 확인하세요'});if(items.length>=2000)return send(res,503,{error:'접수 한도 초과'});items.unshift({id:crypto.randomUUID(),created:new Date().toISOString(),institution,contact,phone,category,programs,product,people:clean(b.people,20),date:clean(b.date,30),note:clean(b.note,1000),status:'신규',consent:true});}
 await durableWrite(file,items);return send(res,200,{ok:true});}
 if(u.pathname==='/api/master/venues'){
+let savedVenueId=null;
 if(!master(req))return send(res,401,{error:'통합 관리자 인증 필요'});
-if(req.method==='POST'){const b=await read(req);const validDate=x=>typeof x==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x)&&!isNaN(Date.parse(x))&&new Date(x).toISOString().slice(0,10)===x;if(!validDate(b.start)||!validDate(b.end)||b.start>b.end||!String(b.name||'').trim())return send(res,400,{error:'기관명 및 계약 기간 확인'});const id=b.id||crypto.randomBytes(6).toString('hex');if(b.id&&!Object.hasOwn(venues,id))return send(res,404,{error:'기관 없음'});const old=venues[id];const programs=Array.isArray(b.programs)?[...new Set(b.programs.filter(x=>['field','project','escape','arena'].includes(x)))]:old?.programs||['field','project'];const v={id,name:String(b.name).slice(0,80),start:b.start,end:b.end,enabled:b.enabled!==false,programs,projectPassword:old?.projectPassword||newStudentPassword(),pin:old?.pin||crypto.randomBytes(8).toString('hex')};const previous=venues;venues={...venues,[id]:v};try{await persist();}catch(e){venues=previous;throw e;}}
+if(req.method==='POST'){const b=await read(req);const validDate=x=>typeof x==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x)&&!isNaN(Date.parse(x))&&new Date(x).toISOString().slice(0,10)===x;if(!validDate(b.start)||!validDate(b.end)||b.start>b.end||!String(b.name||'').trim())return send(res,400,{error:'기관명 및 계약 기간 확인'});const id=b.id||crypto.randomBytes(6).toString('hex');if(b.id&&!Object.hasOwn(venues,id))return send(res,404,{error:'기관 없음'});const old=venues[id];const programs=Array.isArray(b.programs)?[...new Set(b.programs.filter(x=>['field','project','escape','arena'].includes(x)))]:old?.programs||['field','project'];const v={id,name:String(b.name).slice(0,80),start:b.start,end:b.end,enabled:b.enabled!==false,programs,projectPassword:old?.projectPassword||newStudentPassword(),pin:old?.pin||crypto.randomBytes(8).toString('hex')};const previous=venues;venues={...venues,[id]:v};try{await persist();savedVenueId=id;}catch(e){venues=previous;throw e;}}
 else if(req.method!=='GET')return send(res,405,{error:'GET/POST'});
 for(const v of Object.values(venues))await get(v).initialize();
- return send(res,200,{venues:Object.values(venues).map(v=>({...v,programs:v.programs||['field','project'],active:active(v),...get(v).status(),...fieldOpsSummary(v)}))});}
+ return send(res,200,{savedVenueId,venues:Object.values(venues).map(v=>({...v,programs:v.programs||['field','project'],active:active(v),...get(v).status(),...fieldOpsSummary(v)}))});}
 if(u.pathname==='/arena-mc-v9.html'&&req.method==='GET'){const file=path.join(root,'arena-mc-v9.html');if(!fs.existsSync(file))return send(res,404,{error:'V9 test file missing'});res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'});return res.end(fs.readFileSync(file));}
 if(u.pathname==='/arena-mc-test.html'&&req.method==='GET'){const file=path.join(root,'arena-mc-test.html');if(!fs.existsSync(file))return send(res,404,{error:'MC test file missing'});res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'});return res.end(fs.readFileSync(file));}
  if(u.pathname==='/arena-demo.html'){res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'});return res.end(fs.readFileSync(path.join(root,'arena-demo.html')));}
