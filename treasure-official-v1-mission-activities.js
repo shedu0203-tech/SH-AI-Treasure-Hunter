@@ -45,23 +45,23 @@ function mount(panel,id,back){
  }
  if(Official.get()?.done?.[id-1]){primary.hidden=true;set('이미 완료한 미션입니다.');return}
  function visionControls(previewAvailable=()=>false){
-  opts.innerHTML='<label class="consentRow"><input id="taskConsent" type="checkbox"><span>촬영 및 AI 분석에 동의한 팀원만 촬영합니다. 사진은 AI 서비스에 전송되며 이 앱에 저장하지 않습니다. 얼굴은 보이지 않아도 됩니다.</span></label><label id="taskCodeLabel">AI 테스트 코드<input id="taskCode" type="password" maxlength="128" autocomplete="off" placeholder="운영자 설정 코드"></label>';
+  opts.innerHTML='<label class="consentRow"><input id="taskConsent" type="checkbox"><span>촬영 및 AI 분석에 동의한 팀원만 촬영합니다. 사진은 AI 서비스에 전송되며 이 앱에 저장하지 않습니다. 얼굴은 보이지 않아도 됩니다.</span></label><label id="taskCodeLabel" hidden style="display:none!important">AI 테스트 코드<input id="taskCode" type="password" maxlength="128" autocomplete="off" placeholder="운영자 설정 코드"></label>';
   const code=$('taskCode'),consent=$('taskConsent');let ready=false;
-  code.value=Official.live?'LIVE':readCode();$('taskCodeLabel').hidden=!!code.value;
+  code.value='AUTO';$('taskCodeLabel').hidden=!!code.value;
   function refresh(){primary.disabled=running||passed||(!previewAvailable()&&(!ready||!consent.checked||!code.value.trim()));retry.disabled=running||!ready||!consent.checked||!code.value.trim()}
   refresh();retry.disabled=true;consent.onchange=()=>{if(!consent.checked){sequence++;controller?.abort();stopMedia();storedImages=[];body.querySelectorAll('img').forEach(x=>x.removeAttribute('src'));retry.hidden=true;running=false;set('동의가 취소되었습니다.')}refresh()};code.oninput=refresh;
-  fetch('ai-status',{cache:'no-store'}).then(r=>r.json()).then(j=>{ready=j.ready===true;set(ready?'동의 후 미션을 시작하세요.':'AI 미설정: '+(j.missing||[]).join(', '));refresh()}).catch(()=>set('AI 연결 상태를 확인할 수 없습니다.'));
+  fetch('ai-status',{cache:'no-store'}).then(r=>r.json()).then(j=>{ready=j.ready===true;set(ready?'동의 후 미션을 시작하세요.':(j.message||'AI 연결 확인 필요'));refresh()}).catch(()=>set('AI 연결 상태를 확인할 수 없습니다.'));
   const ok=()=>ready&&consent.checked&&!!code.value.trim();
   async function review(images,observation,token){
    if(!ok()||!still(token)||passed)return;
    running=true;refresh();consent.disabled=true;code.disabled=true;retry.hidden=true;set('AI가 미션 자료를 확인 중입니다…');
    controller=new AbortController();
    try{
-    const r=await fetch('mission-review',{method:'POST',headers:{'Content-Type':'application/json','X-Treasure-Test-Code':code.value.trim()},body:JSON.stringify({mission:id,images,observation,consent:true}),signal:controller.signal});
+    const r=await fetch('mission-review',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mission:id,images,observation,consent:true}),signal:controller.signal});
     const j=await r.json();if(!still(token))return;
-    if(!r.ok){if(r.status===401){forgetCode();code.value='';$('taskCodeLabel').hidden=false}throw Error(j.error||'AI 연결 실패')}
+    if(!r.ok){if(r.status===401){set('관리자 앱에서 다시 로그인해 주세요.');}throw Error(j.error||'AI 연결 실패')}
     if(j.mission!==id||typeof j.passed!=='boolean')throw Error('AI 응답을 확인할 수 없습니다.');
-    if(!Official.live)safeStore('treasureAiPilotCode',code.value.trim());$('taskCodeLabel').hidden=true;
+    $('taskCodeLabel').hidden=true;
     if(j.passed){await complete(j);return}
     storedImages=[];body.querySelectorAll('img').forEach(x=>x.removeAttribute('src'));set(j.reason||'미션 조건을 더 잘 보여 주세요.');primary.hidden=false;primary.textContent='다시 도전';
    }catch(e){if(!still(token))return;set(e.message||'AI 판정 오류');retry.hidden=false}

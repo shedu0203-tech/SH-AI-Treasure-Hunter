@@ -55,11 +55,16 @@ const reset=()=>{clearPhoto();localStorage.removeItem(KEY);localStorage.removeIt
 window.Official={get,set,create,applyAIResult,completeMission,completeFlowTest,mountFlowTest,acknowledgeLightning,approveLightning,finishExpedition,reset,missions,flowTest,flowToken,safetyKey};
 // Remove any photo retained by the previous teacher-review pilot.
 try{clearPhoto();const old=get();if(old?.pending?.includes(1)){old.pending=old.pending.filter(x=>x!==1);old.message='1번 미션을 AI 자동 판정으로 다시 진행해 주세요.';set(old)}}catch{}
+// Remove legacy raw AI test secrets from browser storage. Staff use their authorized remembered session.
+try{localStorage.removeItem('treasureAiPilotCodeRemembered');sessionStorage.removeItem('treasureAiPilotCode')}catch{}
 const original=window.fetch.bind(window);
+const entry=new URLSearchParams(location.hash.slice(1)).get('entry')||'';
+function teacherHeaders(){try{const master=localStorage.getItem('sh_master_remember');if(master)return {'x-admin-pin':master};const saved=JSON.parse(localStorage.getItem('sh_venue_remember')||'null');const code=venue||saved?.code;if(code&&saved?.code===code&&saved.token)return {'x-venue':code,'x-admin-pin':saved.token};const old=code&&sessionStorage.getItem('sh_admin_pin'+code+':');if(old)return {'x-venue':code,'x-admin-pin':old}}catch{}return {}}
+
 const ops=async(action,body)=>{const headers={'Content-Type':'application/json','x-venue':venue,'x-team-token':localStorage.getItem(liveTokenKey)||''};const r=await original('/api/official-field/'+action,{method:body===undefined?'GET':'POST',headers,...(body===undefined?{}:{body:JSON.stringify(body)})});const j=await r.json();if(!r.ok)throw Error(j.error||'운영 서버 오류');if(j.team)set(j.team);return j};
 const arrive=async id=>ops('arrive',{id});
 const liveGet=async()=> (await ops('me')).team;
-Object.assign(window.Official,{live,venue,link,arrive,cipher:async()=> (await ops('cipher',{})).nums,token:()=>localStorage.getItem(liveTokenKey)||'',canArrive:id=>!live||get()?.arrivals?.includes(id)});
+Object.assign(window.Official,{live,venue,entry,link,arrive,cipher:async()=> (await ops('cipher',{})).nums,token:()=>localStorage.getItem(liveTokenKey)||'',canArrive:id=>!live||get()?.arrivals?.includes(id)});
 if(live)Object.assign(window.Official,{
  applyAIResult:async result=>{if(!result.team?.done?.[0])throw Error('서버 승인 확인 실패');return set(result.team)},
  completeMission:async(id,result)=>{if([5,7].includes(id)){if(result.passed!==true)throw Error('조건 확인 필요');return (await ops('local-complete',{id,answer:result.answer,matchedRounds:result.matchedRounds})).team}if(!result.team?.done?.[id-1])throw Error('서버 승인 확인 실패');return set(result.team)},
@@ -67,14 +72,15 @@ if(live)Object.assign(window.Official,{
  finishExpedition:async()=> (await ops('finish',{})).team
 });
 window.fetch=async(url,opt={})=>{
+if(!live&&typeof url==='string'&&['ai-status','ai-review','mission-review'].includes(url)){const h=new Headers(opt.headers||{});h.delete('X-Treasure-Test-Code');for(const [k,v] of Object.entries(teacherHeaders()))h.set(k,v);return original(url,{...opt,headers:h})}
 if(live&&typeof url==='string'&&['ai-status','ai-review','mission-review'].includes(url)){const h=new Headers(opt.headers||{});h.delete('X-Treasure-Test-Code');h.set('x-official-live','1');h.set('x-venue',venue);h.set('x-team-token',localStorage.getItem(liveTokenKey)||'');return original(url==='ai-status'?'ai-status?live=1':url,{...opt,headers:h})}
 if(typeof url!=='string'||!url.startsWith('/api/'))return original(url,opt);
 const reply=(body,status=200)=>new Response(JSON.stringify(body),{status,headers:{'Content-Type':'application/json'}});
 try{
  const b=opt.body?JSON.parse(opt.body):{};
  if(live){
- if(url==='/api/config'){const j=await ops('config');return reply({...j,testMode:false,missions:missions.map((m,i)=>({...m,...j.stations[i]}))})}
- if(url==='/api/join'){const j=await ops('join',b);localStorage.setItem(liveTokenKey,j.token);return reply(j)}
+ if(url==='/api/config'){const j=await ops('config');try{const runKey='shOfficialLiveRun:'+venue,prev=localStorage.getItem(runKey);if(prev&&prev!==j.run){localStorage.removeItem(KEY);localStorage.removeItem(liveTokenKey);sessionStorage.removeItem(safetyKey)}if(j.run)localStorage.setItem(runKey,j.run)}catch{}return reply({...j,testMode:false,missions:missions.map((m,i)=>({...m,...j.stations[i]}))})}
+ if(url==='/api/join'){const j=await ops('join',{...b,entry});localStorage.setItem(liveTokenKey,j.token);return reply(j)}
  if(url==='/api/me'){return reply(await ops('me'))}
  return reply({error:'실제 운영은 지정된 미션 화면에서 진행하세요.'},403);
  }

@@ -1089,12 +1089,12 @@ let officialCaptionJob=null,officialCaptionCache=null,officialCaptionRetryAt=0;
 let officialAIWindow=0,officialAICalls=0,officialAIActive=0;
 const officialAIByIP=new Map(),officialAIAuthByIP=new Map();
 function officialPilotIP(req){return String(req.socket.remoteAddress||'unknown')}
-function officialPermitCode(req){
- const expected=String(process.env.TREASURE_AI_TEST_CODE||'');
- const actual=String(req.headers['x-treasure-test-code']||'');
- if(!expected||actual.length>128)return false;
- const a=Buffer.from(expected),b=Buffer.from(actual);
- return a.length===b.length&&crypto.timingSafeEqual(a,b);
+// Teacher AI access uses an existing authenticated administrator session, never a browser AI secret.
+function officialTeacher(req){
+ const pin=req.headers['x-admin-pin'];
+ if(master(req)||validRemember(pin,'master',process.env.ADMIN_PIN))return 'master';
+ try{const v=fieldOpsVenue(req);if(equal(pin,v.pin)||validRemember(pin,v.id,v.pin))return 'venue:'+v.id;}catch{}
+ return '';
 }
 function officialLimit(map,key,max,windowMs){
  const now=Date.now();for(const [k,v] of map){if(v.until<=now)map.delete(k)}
@@ -1132,11 +1132,11 @@ const officialPhotoSchema={name:'mission_01_review',strict:true,schema:{type:'ob
 async function officialPhotoReview(req,res){
  if(req.method!=='POST')return send(res,405,{error:'POST만 허용'});
  const live=req.headers['x-official-live']==='1';let liveCtx;
- if(!process.env.OPENAI_API_KEY||(!live&&!process.env.TREASURE_AI_TEST_CODE))return send(res,503,{error:'Render 환경변수 설정 필요: '+['OPENAI_API_KEY','TREASURE_AI_TEST_CODE'].filter(x=>!String(process.env[x]||'').trim()).join(', ')});
+ if(!process.env.OPENAI_API_KEY)return send(res,503,{error:'AI 서비스 설정이 필요합니다.'});
  const ip=officialPilotIP(req);
- if(!live&&!officialPermitCode(req)){
+ if(!live&&!officialTeacher(req)){
   if(!officialLimit(officialAIAuthByIP,ip,12,60000))return send(res,429,{error:'잠시 후 다시 시도하세요.'});
-  return send(res,401,{error:'AI 테스트 코드를 확인해 주세요.'});
+  return send(res,401,{error:'관리자 앱에서 로그인한 뒤 테스트를 시작하세요.'});
  }
  // Shared pilot budget and concurrency limit; never call the model for invalid input.
  let b;try{b=await officialReadPhotoBody(req)}catch{return send(res,400,{error:'사진 파일을 다시 선택해 주세요.'})}
@@ -1197,8 +1197,8 @@ const officialExtraSchema={name:'treasure_mission_review',strict:true,schema:{ty
 async function officialExtraReview(req,res){
  if(req.method!=='POST')return send(res,405,{error:'POST만 허용'});
  const live=req.headers['x-official-live']==='1';let liveCtx;
- if(!process.env.OPENAI_API_KEY||(!live&&!process.env.TREASURE_AI_TEST_CODE))return send(res,503,{error:'Render AI 설정 필요'});
- const ip=officialPilotIP(req);if(!live&&!officialPermitCode(req)){if(!officialLimit(officialAIAuthByIP,ip,12,60000))return send(res,429,{error:'잠시 후 다시 시도하세요.'});return send(res,401,{error:'AI 테스트 코드를 확인해 주세요.'})}
+ if(!process.env.OPENAI_API_KEY)return send(res,503,{error:'AI 서비스 설정이 필요합니다.'});
+ const ip=officialPilotIP(req);if(!live&&!officialTeacher(req)){if(!officialLimit(officialAIAuthByIP,ip,12,60000))return send(res,429,{error:'잠시 후 다시 시도하세요.'});return send(res,401,{error:'관리자 앱에서 로그인한 뒤 테스트를 시작하세요.'})}
  let b;try{b=await officialReadPhotoBody(req)}catch{return send(res,400,{error:'사진 용량 또는 형식을 확인하세요.'})}
  const rule=Number.isInteger(b?.mission)?officialExtraRules[b.mission]:null;
  if(!rule||b.consent!==true||!Array.isArray(b.images)||b.images.length!==rule.n)return send(res,400,{error:'미션 자료 또는 동의 확인 필요'});
@@ -1228,6 +1228,13 @@ async function officialExtraReview(req,res){
 // Official field operations: only station coordinates; no participant coordinates retained.
 const fieldOpsPrefix='/api/official-field/';
 const fieldOpsTitles=['인간 조각상','컬러 헌터','댄스 외우기','자연 탐험대','비밀암호','인간 알파벳','하나의 목소리','관찰의 달인','팀워크 싱크로','원근법의 비밀'];
+const fieldEditGrants=new Map();
+function fieldEntry(v,d){
+ if(!d.open||!d.run)return '';
+ const key=process.env.SUPABASE_SERVICE_ROLE_KEY||process.env.ADMIN_PIN;
+ if(!key)throw Error('서버 인증 설정 확인 필요');
+ return crypto.createHmac('sha256',key).update('field-entry:'+v.id+':'+d.run).digest('hex').slice(0,48);
+}
 const fieldOpsFile=v=>path.join(path.dirname(FILE),'venues',v.id,'official-field.json');
 function fieldOpsRead(v){try{return JSON.parse(fs.readFileSync(fieldOpsFile(v),'utf8'))}catch(e){if(e.code!=='ENOENT')throw e;return {run:null,open:false,code:'',stations:Array.from({length:10},(_,i)=>({place:'미션 '+(i+1),lat:null,lng:null,radius:30})),teams:{}}}}
 function fieldOpsVenue(req){const key=String(req.headers['x-venue']||'');const v=Object.hasOwn(venues,key)?venues[key]:null;if(!v||!active(v)||!(v.programs||['field','project']).includes('field'))throw Error('수련원 이용 기간 또는 트레저헌터 이용 권한을 확인하세요.');return v}
@@ -1248,24 +1255,34 @@ async function fieldOps(req,res,u){
  if(action==='config'&&req.method==='GET')return send(res,200,{open:d.open,run:d.run,stations});
  if(action==='admin'){
  if(!admin){if(!officialLimit(officialAIAuthByIP,'ops-admin:'+officialPilotIP(req),10,60000))return send(res,429,{error:'잠시 후 다시 시도하세요.'});return send(res,401,{error:'관리자 인증 필요'});}
- if(req.method==='GET')return send(res,200,{open:d.open,run:d.run,code:d.code,stations,teams:Object.values(d.teams).map(fieldOpsPublic)});
+ if(req.method==='GET')return send(res,200,{open:d.open,run:d.run,code:d.code,entry:fieldEntry(v,d),stations,teams:Object.values(d.teams).map(fieldOpsPublic),remember:issueRemember(v.id,v.pin)});
+ if(b.action==='station-edit'){
+ if(d.open)throw Error('행사를 종료한 후 장소를 변경하세요.');
+ const id=Number(b.id);if(!Number.isInteger(id)||id<1||id>10)throw Error('미션 번호 확인');
+ for(const [k,g] of fieldEditGrants)if(g.expires<Date.now())fieldEditGrants.delete(k);
+ const key=crypto.randomBytes(24).toString('hex');fieldEditGrants.set(key,{venue:v.id,id,expires:Date.now()+300000,run:d.run,state:JSON.stringify(d.stations[id-1])});
+ return send(res,200,{editToken:key});
+ }
  if(b.action==='station'){
  if(d.open)throw Error('행사를 종료한 후 장소를 변경하세요.');
  const id=Number(b.id),lat=Number(b.lat),lng=Number(b.lng),radius=Number(b.radius);
  if(!Number.isInteger(id)||id<1||id>10||b.lat===''||b.lng===''||b.lat==null||b.lng==null||!Number.isFinite(lat)||!Number.isFinite(lng)||Math.abs(lat)>90||Math.abs(lng)>180||!Number.isFinite(radius)||radius<20||radius>100)throw Error('GPS 좌표와 허용 반경(20~100m)을 확인하세요.');
+ const grant=fieldEditGrants.get(String(b.editToken||''));
+ if(!grant||grant.venue!==v.id||grant.id!==id||grant.expires<Date.now()||grant.run!==d.run||grant.state!==JSON.stringify(d.stations[id-1]))throw Error('위치 변경 버튼을 다시 누른 후 저장하세요.');
+ fieldEditGrants.delete(String(b.editToken));
  d.stations[id-1]={place:String(b.place||'').trim().slice(0,60)||'미션 '+id,lat,lng,radius};
  }else if(b.action==='start'){
  if(d.open)throw Error('이미 진행 중인 행사입니다.');
  if(d.stations.some(s=>s.lat===null||s.lng===null))throw Error('10곳의 GPS를 먼저 등록하세요.');
- d.run=crypto.randomUUID();d.code=String(crypto.randomInt(100000,1000000));d.teams={};d.open=true;
- }else if(b.action==='close'){d.open=false;}
+ for(const [k,g] of fieldEditGrants)if(g.venue===v.id)fieldEditGrants.delete(k);d.run=crypto.randomUUID();d.code=String(crypto.randomInt(100000,1000000));d.teams={};d.open=true;
+ }else if(b.action==='close'){d.open=false;for(const [k,g] of fieldEditGrants)if(g.venue===v.id)fieldEditGrants.delete(k);}
  else if(b.action==='lightning'){
  const t=d.teams[Number(b.team)];if(!d.open||!t||!t.lightningAcknowledged||t.done.filter(Boolean).length<6)throw Error('번개 미션 요청 확인 필요');t.lightningDone=true;t.finalApproved=t.done.every(Boolean);
  }else throw Error('요청 확인 필요');
  await save();return send(res,200,{ok:true});
  }
  if(action==='join'&&req.method==='POST'){
- if(!d.open||!equal(b.code,d.code)){if(!officialLimit(officialAIAuthByIP,'ops-join:'+officialPilotIP(req),10,60000))return send(res,429,{error:'잠시 후 다시 시도하세요.'});throw Error('진행 중인 행사 참가 코드를 확인하세요.');}
+ if(!d.open||!(equal(b.entry,fieldEntry(v,d))||equal(b.code,d.code))){if(!officialLimit(officialAIAuthByIP,'ops-join:'+officialPilotIP(req),10,60000))return send(res,429,{error:'잠시 후 다시 시도하세요.'});throw Error('진행 중인 행사 참가 코드를 확인하세요.');}
  const n=Number(b.team),name=String(b.name||'').trim().slice(0,25);
  if(!Number.isInteger(n)||n<1||n>40||!name)throw Error('팀 번호와 별칭을 입력하세요.');
  if(d.teams[n])throw Error('이미 등록된 팀 번호입니다. 기존 기기로 참가하세요.');
@@ -1293,8 +1310,11 @@ if(u.pathname.startsWith(fieldOpsPrefix))return await fieldOps(req,res,u);
 if(u.pathname=== '/treasure-official-v1'){res.writeHead(302,{'Location':officialV1Prefix,'Cache-Control':'no-store'});return res.end();}
 if(u.pathname===officialV1Prefix+'ai-status'){
  if(req.method!=='GET')return send(res,405,{error:'GET만 허용'});
- const missing=(u.searchParams.get('live')==='1'?['OPENAI_API_KEY']:['OPENAI_API_KEY','TREASURE_AI_TEST_CODE']).filter(x=>!String(process.env[x]||'').trim());
- return send(res,200,{ready:missing.length===0,missing});
+ const configured=!!String(process.env.OPENAI_API_KEY||'').trim();
+ const live=u.searchParams.get('live')==='1';
+ const teacher=officialTeacher(req);
+ return send(res,200,{ready:configured&&(live||!!teacher),message:!configured?'AI 서비스 연결 설정 필요':!live&&!teacher?'관리자 앱에서 로그인하면 AI 테스트를 이용할 수 있습니다.':'AI 자동 연결 준비 완료'});
+
 }
 if(u.pathname===officialV1Prefix+'captions'){const id=Number(u.searchParams.get('mission')||1);return id===1?officialCaption(req,res):officialExtraCaption(req,res,id);}
 if(u.pathname===officialV1Prefix+'mission-review')return officialExtraReview(req,res);
