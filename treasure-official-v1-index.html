@@ -6,7 +6,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#123c69">
-<title>AI 트레저헌터 정식판 V2.1</title>
+<title>AI 트레저헌터 정식판 V2.2</title>
  
 
 
@@ -712,36 +712,36 @@ html.shBootReturning #shOpening{visibility:hidden!important}
 <div id="gameGuide"><span>탐험대! 다음 미션에 도전하세요!</span><button type="button" onclick="shRules(false)" style="font-size:11px;padding:5px 8px">📜 행동지침</button></div>
 <div id="finalApprovalArea" class="card hidden"></div>
 
-<div id="treasure" class="card hidden"
-     style="text-align:center">
-
-  <button id="treasureBox"
-    onclick="openTreasure()"
-    style="font-size:75px;background:none;
-           border:0;cursor:pointer">
-    🎁
-  </button>
-
-  <p id="treasureGuide">
-    🎁 보물 상자를 눌러 열어보세요!
-  </p>
-
-  <div id="treasureResult" class="hidden">
-    <h2>🎉 전설의 보물 발견!</h2>
-    <p>10개 미션을 모두 완료했습니다!</p>
-    <h2>🏆 TREASURE HUNTER 성공!</h2>
-    <p>모든 일반 미션과 번개 미션을 완료했습니다.</p>
-  </div>
-
+<div id="treasure" class="card hidden" role="dialog" aria-modal="true" aria-label="전설의 보물상자">
+ <div id="treasureStage">
+  <div class="treasureOrbit"></div><div class="treasureRays"></div><div id="treasureParticles" aria-hidden="true"></div>
+  <div class="treasureHeadline"><small>THE FINAL DISCOVERY</small><h2 id="treasureTitle">전설의 보물상자</h2><p id="treasureGuide">열 개의 보석이 하나로 모였습니다.</p></div>
+  <div id="treasureChest" aria-hidden="true"><div class="chestGlow"></div><div class="chestLid"><i></i><i></i></div><div class="chestBody"><i></i><i></i><b class="chestLock">◆</b></div><div class="chestJewels">✦ 💎 ✦</div></div>
+  <button id="treasureBox" type="button" onclick="openTreasure()">보물상자 열기</button>
+  <div id="treasureResult" class="hidden" aria-live="polite"><small>LEGENDARY TREASURE HUNTERS</small><h2>탐험 성공!</h2><p id="finalTeamScore"></p><p>열 개의 보석을 찾아낸 건 여러분의 도전이었고, 마지막 보물을 완성한 건 팀워크였습니다.</p><p>이제 전설의 트레저헌터가 되어 팀원 모두와 함께 처음 출발한 장소로 안전하게 돌아오세요. 그곳에서 마지막 이야기를 완성합니다.</p><button id="treasureReturn" type="button" onclick="returnToStart()">탐험 완료 · 출발 장소로</button></div>
+ </div>
 </div>
-
 <style>
-@keyframes openBox {
-  from {transform:scale(0.8) rotate(-5deg)}
-  to {transform:scale(1.2) rotate(5deg)}
-}
+body #game #treasure:not(.hidden){position:fixed!important;inset:0!important;z-index:32000!important;border:0!important;border-radius:0!important;padding:0!important;overflow-y:auto!important;background:radial-gradient(ellipse at 50% 43%,#50351c 0%,#10233c 42%,#040914 78%)!important;display:block!important;color:#fff5d8}
+#treasureStage{position:relative;isolation:isolate;min-height:100%;width:min(100%,600px);margin:auto;padding:clamp(22px,5dvh,45px) 22px 24px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;overflow:hidden}
+.treasureHeadline{position:relative;z-index:3}.treasureHeadline small,#treasureResult small{color:#d9b975;letter-spacing:.2em;font-size:11px;font-weight:700}.treasureHeadline h2{font-size:clamp(28px,7vw,42px);margin:7px 0 4px;color:#fff1bc;text-shadow:0 0 22px #ffaa4599}.treasureHeadline p{margin:5px 0;color:#e0d1ad;font-size:15px}
+.treasureOrbit{position:absolute;z-index:-1;left:50%;top:42%;width:min(94vw,500px);aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;border:1px solid #ffe5a24c;box-shadow:0 0 0 17px #f4b7450b,0 0 0 34px #f4b74512,inset 0 0 60px #f8bb4426}
+.treasureRays{position:absolute;inset:-40%;z-index:-2;background:repeating-conic-gradient(from 0deg,#ffce6833 0deg 8deg,transparent 10deg 28deg);opacity:0;transition:opacity 1s;mask-image:radial-gradient(ellipse,#000 0%,transparent 55%)}
+#treasureChest{position:relative;width:min(72vw,300px);height:clamp(152px,29vh,248px);margin:20px auto 8px;perspective:500px;isolation:isolate;filter:drop-shadow(0 15px 24px #000b)}
+.chestBody{position:absolute;left:5%;right:5%;bottom:14%;height:39%;background:repeating-linear-gradient(0deg,#3d2318 0px,#6c3820 5px,#a96d31 8px,#66371f 11px,#462219 14px);border:6px ridge #e6b04b;border-radius:7px 7px 20px 20px;box-shadow:inset 0 -12px 14px #0008,0 0 20px #ffb43266;z-index:3}
+.chestLid{position:absolute;left:5%;right:5%;bottom:53%;height:31%;background:linear-gradient(180deg,#9c6533,#3d251d 40%,#754021 65%,#ad793a 91%);border:6px ridge #eec364;border-radius:48% 48% 5px 5px/55% 55% 5px 5px;transform-origin:50% 100%;z-index:4;transition:transform 1.05s cubic-bezier(.2,.8,.2,1),filter .8s}
+.chestLid i,.chestBody i{position:absolute;top:0;bottom:0;width:18px;background:linear-gradient(90deg,#764515,#e9bc5d 40%,#fff0a9 55%,#9c601d);border-left:1px solid #3c230d;border-right:1px solid #3c230d}.chestLid i:first-child,.chestBody i:first-child{left:14%}.chestLid i:nth-child(2),.chestBody i:nth-child(2){right:14%}
+.chestLock{position:absolute;left:50%;top:-3px;transform:translateX(-50%);background:linear-gradient(#fff0a4,#a56318);color:#532e17;border:2px solid #ffd975;border-radius:4px 4px 10px 10px;padding:7px 13px;font-size:17px;box-shadow:0 3px 5px #0009}
+.chestGlow{position:absolute;left:4%;right:4%;bottom:49%;height:13%;z-index:2;background:#fff6c0;border-radius:50%;opacity:.25;box-shadow:0 0 25px 5px #ffcf48;transition:all 1s}
+.chestJewels{position:absolute;left:0;right:0;bottom:48%;z-index:2;font-size:clamp(30px,12vw,63px);opacity:0;transform:translateY(35%) scale(.7);transition:transform 1.5s .45s,opacity .9s .45s;text-shadow:0 0 35px #fff}
+#treasureStage.opened .chestLid{transform:rotateX(-115deg) translateY(-7%);filter:brightness(1.4)}#treasureStage.opened .chestGlow{opacity:.95;box-shadow:0 0 75px 30px #ffdf85;transform:scale(1.2)}#treasureStage.opened .chestJewels{opacity:1;transform:translateY(-95%) scale(1.15);z-index:5}#treasureStage.opened .treasureRays{opacity:.8;animation:treasureSpin 18s linear infinite}#treasureStage.opened .treasureOrbit{box-shadow:0 0 65px #ffbf5677,inset 0 0 75px #ffd05d44}
+#treasureParticles{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:4}#treasureParticles i{position:absolute;left:50%;top:43%;font-size:var(--size);color:var(--color);text-shadow:0 0 12px currentColor;opacity:0}#treasureStage.opened #treasureParticles i{animation:treasureBurst 2.5s var(--delay) ease-out both}
+@keyframes treasureBurst{0%{opacity:0;transform:translate(-50%,-50%) scale(.2)}16%{opacity:1}80%{opacity:1}100%{opacity:0;transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) rotate(var(--spin)) scale(.5)}}@keyframes treasureSpin{to{transform:rotate(360deg)}}
+#treasureBox[hidden]{display:none!important}#treasureBox,#treasureReturn{position:relative;z-index:6;width:min(100%,390px);margin-top:9px;padding:16px 12px!important;border:2px solid #ffe0a0!important;border-radius:13px!important;background:linear-gradient(#ffe8a4,#c18836)!important;color:#302013!important;font-size:18px!important;font-weight:900;box-shadow:0 5px 22px #0005}
+#treasureResult{position:relative;z-index:5;width:100%;background:#0c1a2ce8;border:1px solid #b99052;border-radius:18px;padding:15px;line-height:1.5;animation:treasureResultIn .65s both}#treasureResult h2{font-size:29px;margin:2px 0 3px;color:#ffe8a7}#treasureResult p{font-size:15px;margin:7px 0;color:#f5eedc}#finalTeamScore{color:#ffce71!important;font-weight:bold}#treasureResult small{font-size:10px}
+@keyframes treasureResultIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}@media(prefers-reduced-motion:reduce){#treasureStage *{animation:none!important;transition:none!important}}
+#game #finalApprovalArea button{margin:3px 0;width:100%}
 </style>
-
 <div id="exploreMapCard" class="card hidden">
 
 
@@ -1257,7 +1257,7 @@ async function join(){
  busy=true;
  try{
   const result=await api('/api/join',{team:number,name});
-  session=result.token;window.shPreviousDone=null;sessionStorage.removeItem('shOfficialDone:'+(new URLSearchParams(location.search).get('venue')||'')+':'+session);sessionStorage.removeItem('shOfficialLightning:'+(new URLSearchParams(location.search).get('venue')||'')+':'+session);
+  session=result.token;sessionStorage.removeItem('shLightningWaiting:'+session);window.shPreviousDone=null;sessionStorage.removeItem('shOfficialDone:'+(new URLSearchParams(location.search).get('venue')||'')+':'+session);sessionStorage.removeItem('shOfficialLightning:'+(new URLSearchParams(location.search).get('venue')||'')+':'+session);
   localStorage.setItem((officialSessionKey),session);
   state=result.team;
   render();
@@ -1298,18 +1298,15 @@ if(newlyCompleted.some(Boolean)) setTimeout(()=>shGemReward(newlyCompleted.findI
 
 $('treasure').classList.toggle(
   'hidden',
-  count !== TOTAL || !state.finalApproved
+  count !== TOTAL || !state.finalApproved || (state.finishAcknowledged && !$('treasure').dataset.reopened) || newlyCompleted.some(Boolean) || !!$('shReward') || !!$('shRulesPanel')
 );
 
 const finalButton = document.getElementById('finalApprovalArea');
 
 if (finalButton) {
-  finalButton.classList.toggle('hidden', count !== TOTAL);
-  finalButton.innerHTML = count !== TOTAL
-    ? ''
-    : state.finalApproved
-      ? '<strong>🏆 최종 승인 완료! 보물 상자를 열어보세요.</strong>'
-      : '<strong>⚡ 번개 미션을 완료하면 보물 상자가 열립니다.</strong>';
+  finalButton.classList.toggle('hidden', count<6 || (count<TOTAL&&state.lightningDone));
+  finalButton.innerHTML = !state.lightningDone&&count>=6 ? '<button type="button" onclick="shLightning(true)">⚡ 번개 미션 확인</button>' : count===TOTAL&&state.finalApproved ? '<button type="button" onclick="shFinal()">'+(state.finishAcknowledged?'🏆 탐험 완료 · 결과 보기':'🏆 전설의 보물상자 열기')+'</button>' : '';
+  if(state.finishAcknowledged){$('gameGuide').querySelector('span').textContent='탐험 완료! 팀원 모두 출발 장소로 돌아오세요.';} 
 }
 
  if(count>=6 && !state.lightningDone && !newlyCompleted.some(Boolean) && !$('shReward')) shLightning();
@@ -1362,10 +1359,10 @@ function moveMission(direction){
  cards[Math.max(0,Math.min(cards.length-1,index+direction))]?.scrollIntoView({behavior:'smooth',block:'nearest',inline:'center'});
 }
 
-function missionPage(id){const url=Number(id)===1?'mission-01.html?v=official21':'mission-all.html?mission='+Number(id)+'&v=official21';return url+(Official.flowTest?'&flowtest=1':'')}
+function missionPage(id){const url=Number(id)===1?'mission-01.html?v=official22':'mission-all.html?mission='+Number(id)+'&v=official22';return url+(Official.flowTest?'&flowtest=1':'')}
 function shSelectMission(id){
  id=Number(id);if(!Number.isInteger(id)||id<1||id>10||!state||state.done?.[id-1]||state.pending?.includes(id)||!sessionStorage.getItem(Official.safetyKey))return;
- shFx('select');openOfficialArrival(id);
+ if(state.done.filter(Boolean).length>=6&&!state.lightningDone){shLightning(true);return;}shFx('select');openOfficialArrival(id);
 }
 function openMissionMap(id,selected=false){shSelectMission(id)}
 function openOfficialArrival(id){
@@ -1891,23 +1888,14 @@ async function startPopupMission() {
   closeMissionPopup();
   openMissionMap(missionId);
 }
-function openTreasure() {
-  const box = document.getElementById('treasureBox');
-  const guide = document.getElementById('treasureGuide');
-  const result = document.getElementById('treasureResult');
-
-  if (!box || !guide || !result) return;
-
-  box.disabled = true;
-  box.textContent = '✨💎✨';
-  box.style.animation = 'openBox 0.8s ease-out';
-
-  guide.textContent = '🎉 보물 상자가 열렸습니다!';
-
-  setTimeout(() => {
-    result.classList.remove('hidden');
-  }, 500);
+function openTreasure(){
+ if(!state?.finalApproved||!state.lightningDone||!state.done.every(Boolean))return;
+ const stage=$('treasureStage'),box=$('treasureBox'),result=$('treasureResult');if(stage.classList.contains('opened'))return;
+ box.disabled=true;box.textContent='보물의 힘이 깨어납니다…';$('treasureTitle').textContent='보물의 봉인 해제';$('treasureGuide').textContent='모든 임무 완료 · 전설의 보물이 깨어납니다.';
+ const particles=$('treasureParticles');particles.replaceChildren();for(let i=0;i<32;i++){const e=document.createElement('i'),a=Math.PI*2*i/32,r=120+Math.random()*180;e.textContent=i%4===0?'◆':'✦';e.style.setProperty('--dx',Math.cos(a)*r+'px');e.style.setProperty('--dy',Math.sin(a)*r+'px');e.style.setProperty('--size',(9+Math.random()*16)+'px');e.style.setProperty('--color',i%3===0?'#8ff3ff':'#ffdf88');e.style.setProperty('--delay',(Math.random()*.3)+'s');e.style.setProperty('--spin',(i*31)+'deg');particles.append(e)}
+ stage.classList.add('opened');shFx('success');setTimeout(()=>shFx('intro'),700);setTimeout(()=>{box.hidden=true;$('treasureTitle').textContent='전설의 보물 발견!';$('treasureGuide').textContent='';$('finalTeamScore').textContent=state.number+'팀 · '+state.name+' · '+state.score+'점';result.classList.remove('hidden');result.scrollIntoView({block:'nearest',behavior:'smooth'});shFx('success')},1800)
 }
+function returnToStart(){try{state=Official.finishExpedition();delete $('treasure').dataset.reopened;$('treasure').classList.add('hidden');render();notify('탐험 완료! 팀원 모두 출발 장소로 함께 돌아오세요.');shSyncMusic()}catch(e){notify(e.message,true)}}
 async function showMissionDistance(missionId) {
   const id = Number(missionId);
 
@@ -2017,10 +2005,10 @@ body:has(#game:not(.hidden)) #notice:not(.hidden){position:fixed;top:50px;left:1
 @media(max-height:600px){#gameGuide{flex-basis:45px;}#game #missions .mission-icon{font-size:25px;}#game #missions .mission-desc{font-size:11px;}}
 </style>
 <script>
-function shHome(){ $('shMapBackBtn')?.click(); $('treasure').classList.add('hidden'); }
+function shHome(){ $('shMapBackBtn')?.click(); delete $('treasure').dataset.reopened;$('treasure').classList.add('hidden'); }
 function shMap(){const card=$('missions').querySelector('.focused')||$('missions').firstElementChild;if(card)openMissionMap(Number(card.dataset.id));}
 function shGems(){notify('💎 보물 조각 '+(state?.done?.filter(Boolean).length||0)+' / '+TOTAL);$('pieces').animate([{opacity:.5},{opacity:1}],{duration:500});}
-function shFinal(){if(state?.finalApproved && state.done.filter(Boolean).length===TOTAL){$('treasure').classList.remove('hidden');}else if(state?.done?.filter(Boolean).length===TOTAL){notify('번개 미션을 완료하면 보물 상자가 열립니다.');}else{notify('보물 상자를 열려면 10개 미션을 완료하세요.');}}
+function shFinal(){if(state?.finalApproved && state.done.filter(Boolean).length===TOTAL){$('treasure').classList.remove('hidden');if(state.finishAcknowledged){$('treasure').dataset.reopened='1';openTreasure();}}else if(state?.done?.filter(Boolean).length===TOTAL){notify('번개 미션을 완료하면 보물 상자가 열립니다.');}else{notify('보물 상자를 열려면 10개 미션을 완료하세요.');}}
 </script>
 <style>
 body:has(#game:not(.hidden)){background:radial-gradient(ellipse at 50% 15%,#245d58 0%,transparent 45%),linear-gradient(155deg,#071e28,#102a39 48%,#050e1d);}
@@ -2180,7 +2168,17 @@ switch(kind){case 'click':air(0,.045,.65,5200,2100,.001);air(.032,.055,.48,3000,
 
 
 function shRules(first){if($('shRulesPanel'))return;if(first){sessionStorage.removeItem(Official.safetyKey);$('game').inert=true;}const el=document.createElement('div');el.id='shRulesPanel';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.innerHTML=`<section class="shRuleCard"><h2>📜 탐험대 행동지침</h2><p>🤝 <b>팀원과 함께 이동하세요.</b><br>개인행동 없이 모든 팀원이 함께 탐험합니다.</p><p>📍 <b>미션 장소를 찾아가세요.</b><br>지정된 안전 구역 안에서만 이동합니다.</p><p>🔍 <b>캐릭터를 찾으세요.</b><br>현장에 도착하면 실제 미션이 공개됩니다.</p><p>💎 <b>보석 10개를 모으세요.</b><br>미션 성공 시 보석 1개와 100점을 획득합니다.</p><p>⚡ <b>돌발 미션에 대비하세요.</b><br>예고 없이 특별 미션이 발동할 수 있습니다.</p><p>🛡️ <b>안전이 최우선입니다.</b><br>뛰지 말고 이동 중에는 휴대폰을 보지 않습니다.</p><button>${first?'규칙 확인 완료 · 탐험 시작 ▶':'닫기'}</button></section>`;document.body.append(el);shSyncMusic();if(first)shFx('intro');el.querySelector('button').onclick=()=>{el.remove();if(first){sessionStorage.setItem(Official.safetyKey,'1');$('game').inert=false;shFx('success')}shSyncMusic();};}
-function shLightning(){if($('lightningNotice')||$('shRulesPanel')||shRegistering||!$('shOpening').hidden||sessionStorage.getItem(('shOfficialLightning:'+(new URLSearchParams(location.search).get('venue')||'')+':')+session))return;const el=document.createElement('div');el.id='lightningNotice';el.setAttribute('role','alertdialog');el.innerHTML='<section class="shRuleCard shAlertCard"><div class="shBolt">⚡</div><h2>번개 미션 발동!</h2><p>모든 팀원은 함께 출발 장소로 안전하게 이동하여 지도자의 안내를 받으세요.</p><button>번개 미션 확인하기</button></section>';document.body.append(el);shSyncMusic();shFx('alert');try{navigator.vibrate?.([150,100,150]);}catch(e){}if(Official.flowTest){el.querySelector('p').textContent='일반 미션 6개 완료! 번개 미션 발동 확인용 테스트입니다.';el.querySelector('button').textContent='번개 미션 테스트 완료';}el.querySelector('button').onclick=()=>{if(Official.flowTest){Official.approveLightning();}sessionStorage.setItem(('shOfficialLightning:'+(new URLSearchParams(location.search).get('venue')||'')+':')+session,'1');el.remove();if(Official.flowTest){state=Official.get();render()}shSyncMusic();};}
+function shLightning(force=false){
+ if(!state||state.lightningDone||state.done.filter(Boolean).length<6||$('lightningNotice')||$('shRulesPanel')||shRegistering||!$('shOpening').hidden||$('shReward'))return;
+ const el=document.createElement('div');el.id='lightningNotice';el.setAttribute('role','alertdialog');el.setAttribute('aria-modal','true');
+ function showArrival(){el.innerHTML='<section class="shRuleCard shAlertCard"><div class="shBolt">⚡</div><h2>번개 미션 · 지도자 임무</h2><p>팀원 모두 처음 출발했던 장소로 함께 이동하세요.</p><p>지도자에게 번개 미션을 안내받아 완료한 뒤 승인을 받으면 다시 탐험할 수 있습니다.</p><p>이동 중에는 뛰지 말고 휴대폰 화면을 보지 마세요.</p><button id="lightningApprove">'+(Official.flowTest?'지도자 미션 완료 승인 (테스트)':'지도자 승인 화면 열기')+'</button><button id="lightningClose" style="background:#18394b;color:#fff4d1">안내 확인 · 대기</button></section>';
+ el.querySelector('#lightningApprove').onclick=()=>{if(Official.flowTest){try{state=Official.approveLightning();el.remove();render();shFx('success');notify('⚡ 번개 미션 승인 완료! 다음 미션에 도전하세요.');shSyncMusic()}catch(e){notify(e.message,true)}}else window.open('admin-test.html','_blank','noopener')};
+ el.querySelector('#lightningClose').onclick=()=>{sessionStorage.setItem('shLightningWaiting:'+session,'1');el.remove();shSyncMusic()};}
+ if(state.lightningAcknowledged){if(!force&&sessionStorage.getItem('shLightningWaiting:'+session))return;showArrival()}
+ else {el.innerHTML='<section class="shRuleCard shAlertCard"><div class="shBolt">⚡</div><h2>번개 미션 발동!</h2><p>보석 6개를 모은 탐험대에게 새로운 비밀 임무가 도착했습니다.</p><button>번개 미션 확인하기</button></section>';el.querySelector('button').onclick=()=>{state=Official.acknowledgeLightning();sessionStorage.setItem('shLightningWaiting:'+session,'1');showArrival()};shFx('alert');try{navigator.vibrate?.([120,80,120])}catch(e){}}
+ document.body.append(el);shSyncMusic();
+}
+
 </script>
 <style id="shMissionUpgrade">#game #missions .mission[data-kind]{position:relative;isolation:isolate;overflow:hidden;border:3px solid var(--accent)!important;background:radial-gradient(ellipse at 50% 35%,var(--base),#07101e 85%)!important;box-shadow:inset 0 0 24px var(--base),0 6px 18px #000a!important}#game #missions .mission[data-kind]::before{content:"";position:absolute;inset:0;z-index:-1;background-image:var(--pattern);background-size:120px 120px;opacity:.42;pointer-events:none}#game #missions .mission[data-kind] .mission-icon{display:grid;place-items:center;width:clamp(48px,11dvh,86px);height:clamp(48px,11dvh,86px);flex-shrink:0;border:2px solid var(--accent);border-radius:var(--shape,50%);background:#071321dd;box-shadow:0 0 18px var(--base),inset 0 0 12px var(--base);font-size:clamp(24px,6dvh,48px)}#game #missions .mission[data-kind] .mission-desc{background:#06111dcc;border-left:2px solid var(--accent);border-radius:8px;padding:5px 8px;text-align:center}#game #missions .mission[data-kind] button{background:linear-gradient(135deg,var(--accent),#fff0d0)!important;color:#101c2b!important;border-color:var(--accent)!important;box-shadow:0 0 12px var(--base)!important}#game #missions .mission[data-kind].focused{box-shadow:0 0 18px var(--accent),inset 0 0 18px var(--base)!important}#game #missions .mission[data-kind="협동"]{--accent:#ffd477;--base:#322615;--shape:24%;--pattern:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20120%20120%22%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%23ffd477%22%20stroke-opacity%3D%22.32%22%20stroke-width%3D%221.4%22%3E%3Cpath%20d%3D%22M30%2012%2065%2032%2065%2072%2030%2092%20-5%2072%20-5%2032Z%20M65%2032%20100%2012%20135%2032%20135%2072%20100%2092%2065%2072%22/%3E%3C/g%3E%3C/svg%3E")}#game #missions .mission[data-kind="관찰"]{--accent:#79f3b7;--base:#103a2d;--shape:50%;--pattern:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20120%20120%22%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%2379f3b7%22%20stroke-opacity%3D%22.32%22%20stroke-width%3D%221.4%22%3E%3Ccircle%20cx%3D%2260%22%20cy%3D%2260%22%20r%3D%2220%22/%3E%3Ccircle%20cx%3D%2260%22%20cy%3D%2260%22%20r%3D%2240%22/%3E%3Ccircle%20cx%3D%2260%22%20cy%3D%2260%22%20r%3D%2258%22/%3E%3Cpath%20d%3D%22M0%2060H120%20M60%200V120%20M60%2060L110%2020%22/%3E%3C/g%3E%3C/svg%3E")}#game #missions .mission[data-kind="퀴즈"]{--accent:#78d5ff;--base:#12365c;--shape:12%;--pattern:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20120%20120%22%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%2378d5ff%22%20stroke-opacity%3D%22.32%22%20stroke-width%3D%221.4%22%3E%3Cpath%20d%3D%22M10%2010H45V45H10Z%20M75%2075H110V110H75Z%20M45%2027H90V75%20M27%2045V90H75%22/%3E%3Ccircle%20cx%3D%2290%22%20cy%3D%2227%22%20r%3D%225%22/%3E%3C/g%3E%3C/svg%3E")}#game #missions .mission[data-kind="추리"]{--accent:#d8a5ff;--base:#34204d;--shape:35% 10%;--pattern:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20120%20120%22%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%23d8a5ff%22%20stroke-opacity%3D%22.32%22%20stroke-width%3D%221.4%22%3E%3Cpath%20d%3D%22M10%20110V10H110V110H30V30H90V90H50V50H70V70%22/%3E%3Ccircle%20cx%3D%2260%22%20cy%3D%2260%22%20r%3D%2248%22/%3E%3C/g%3E%3C/svg%3E")}#game #missions .mission[data-kind="도전"]{--accent:#ffae75;--base:#51281b;--shape:8% 35%;--pattern:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20120%20120%22%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%23ffae75%22%20stroke-opacity%3D%22.32%22%20stroke-width%3D%221.4%22%3E%3Cpath%20d%3D%22M-20%20100L80%200%20M0%20120L120%200%20M40%20120L140%2020%20M80%20120L140%2060%22%20stroke-width%3D%225%22/%3E%3C/g%3E%3C/svg%3E")}</style>
 <style>#game #missions .mission[data-kind]{border-style:ridge!important;border-width:4px!important;transition:transform .32s ease,opacity .32s ease,box-shadow .32s ease!important;background:radial-gradient(ellipse at 50% 30%,var(--base),#060c17 85%)!important}#game #missions .mission[data-kind]::before{background-image:var(--unique),var(--pattern)!important;background-size:100% 100%,110px 110px!important;opacity:.65!important}#game #missions .mission[data-kind]::after{content:"";position:absolute;inset:7px;border:1px solid var(--accent);border-radius:inherit;pointer-events:none;z-index:-1;opacity:.65}#game #missions .mission[data-kind].focused{animation:shDraw .38s ease-out!important;transform:scale(1)!important} @keyframes shDraw{from{transform:scale(.94) rotateY(-8deg);filter:brightness(1.3)}to{transform:scale(1);filter:brightness(1)}}@media(prefers-reduced-motion:reduce){#game #missions .mission[data-kind].focused{animation:none!important}}#game #missions .mission[data-kind]:nth-child(1){--unique:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20100%20100%22%20preserveAspectRatio%3D%22none%22%3E%3Cpath%20d%3D%22M0%2050H100%20M50%200V100%20M15%2015L85%2085%20M85%2015L15%2085%22%20fill%3D%22none%22%20stroke%3D%22white%22%20stroke-opacity%3D%22.24%22%20stroke-width%3D%22.65%22/%3E%3C/svg%3E");border-radius:18px 30px!important;}#game #missions .mission[data-kind]:nth-child(2){--unique:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20100%20100%22%20preserveAspectRatio%3D%22none%22%3E%3Cpath%20d%3D%22M50%205L95%2050%2050%2095%205%2050Z%20M50%2020L80%2050%2050%2080%2020%2050Z%22%20fill%3D%22none%22%20stroke%3D%22white%22%20stroke-opacity%3D%22.24%22%20stroke-width%3D%22.65%22/%3E%3C/svg%3E");border-radius:26px 12px!important;}#game #missions .mission[data-kind]:nth-child(3){--unique:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20100%20100%22%20preserveAspectRatio%3D%22none%22%3E%3Cpath%20d%3D%22M10%2010H90V90H10Z%20M25%2025H75V75H25Z%22%20fill%3D%22none%22%20stroke%3D%22white%22%20stroke-opacity%3D%22.24%22%20stroke-width%3D%22.65%22/%3E%3C/svg%3E");border-radius:12px 26px!important;}#game #missions .mission[data-kind]:nth-child(4){--unique:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20100%20100%22%20preserveAspectRatio%3D%22none%22%3E%3Cpath%20d%3D%22M0%2020Q50%20100%20100%2020%20M0%2040Q50%20120%20100%2040%22%20fill%3D%22none%22%20stroke%3D%22white%22%20stroke-opacity%3D%22.24%22%20stroke-width%3D%22.65%22/%3E%3C/svg%3E");border-radius:30px 18px!important;}#game #missions .mission[data-kind]:nth-child(5){--unique:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20100%20100%22%20preserveAspectRatio%3D%22none%22%3E%3Cpath%20d%3D%22M10%2090L50%2010%2090%2090Z%20M25%2075H75%22%20fill%3D%22none%22%20stroke%3D%22white%22%20stroke-opacity%3D%22.24%22%20stroke-width%3D%22.65%22/%3E%3C/svg%3E");border-radius:20px 24px!important;}#game #missions .mission[data-kind]:nth-child(6){--unique:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20100%20100%22%20preserveAspectRatio%3D%22none%22%3E%3Cpath%20d%3D%22M0%200L100%20100%20M0%2025L75%20100%20M25%200L100%2075%22%20fill%3D%22none%22%20stroke%3D%22white%22%20stroke-opacity%3D%22.24%22%20stroke-width%3D%22.65%22/%3E%3C/svg%3E");border-radius:18px 30px!important;}#game #missions .mission[data-kind]:nth-child(7){--unique:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20100%20100%22%20preserveAspectRatio%3D%22none%22%3E%3Cpath%20d%3D%22M50%205A45%2045%200%201%201%2049.9%205%20M50%2025A25%2025%200%201%201%2049.9%2025%22%20fill%3D%22none%22%20stroke%3D%22white%22%20stroke-opacity%3D%22.24%22%20stroke-width%3D%22.65%22/%3E%3C/svg%3E");border-radius:26px 12px!important;}#game #missions .mission[data-kind]:nth-child(8){--unique:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20100%20100%22%20preserveAspectRatio%3D%22none%22%3E%3Cpath%20d%3D%22M10%2050L35%2010H65L90%2050%2065%2090H35Z%22%20fill%3D%22none%22%20stroke%3D%22white%22%20stroke-opacity%3D%22.24%22%20stroke-width%3D%22.65%22/%3E%3C/svg%3E");border-radius:12px 26px!important;}#game #missions .mission[data-kind]:nth-child(9){--unique:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20100%20100%22%20preserveAspectRatio%3D%22none%22%3E%3Cpath%20d%3D%22M10%2010H90V30H30V70H90V90H10Z%22%20fill%3D%22none%22%20stroke%3D%22white%22%20stroke-opacity%3D%22.24%22%20stroke-width%3D%22.65%22/%3E%3C/svg%3E");border-radius:30px 18px!important;}#game #missions .mission[data-kind]:nth-child(10){--unique:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20100%20100%22%20preserveAspectRatio%3D%22none%22%3E%3Cpath%20d%3D%22M50%200L60%2035%20100%2050%2060%2065%2050%20100%2040%2065%200%2050%2040%2035Z%22%20fill%3D%22none%22%20stroke%3D%22white%22%20stroke-opacity%3D%22.24%22%20stroke-width%3D%22.65%22/%3E%3C/svg%3E");border-radius:20px 24px!important;}</style>
@@ -2225,13 +2223,12 @@ function shGemReward(i,last){
  const gem=el.querySelector('#shRewardGem');const score=el.querySelector('#shRewardScore');
  setTimeout(()=>{score.textContent='보석 획득 · 총 '+(state.score??state.done.filter(Boolean).length*100)+'점'},2000);
  setTimeout(()=>{el.style.background='transparent';el.querySelector('h2').style.visibility='hidden';score.style.visibility='hidden';$('treasure').classList.add('hidden');$('exploreMapCard').classList.add('hidden');$('missionPopup').hidden=true;const target=$('pieces').children[i];if(!target)return;target.scrollIntoView({block:'nearest'});const a=gem.getBoundingClientRect(),b=target.getBoundingClientRect();gem.style.animation='none';gem.animate([{transform:'translate(0,0) scale(1)'},{transform:`translate(${b.x+b.width/2-a.x-a.width/2}px,${b.y+b.height/2-a.y-a.height/2}px) scale(.2)`,opacity:.2}],{duration:1000,delay:500,fill:'forwards',easing:'ease-in-out'});},3000);
- setTimeout(()=>{const target=$('pieces').children[i];target?.animate([{filter:'brightness(1)'},{filter:'brightness(2.5)'},{filter:'brightness(1)'}],{duration:500});shFx('success');if(!last){el.remove();if(state.done.filter(Boolean).length>=6&&!state.lightningDone)shLightning();}else{el.style.background='radial-gradient(ellipse,#493519,#080b15)';el.innerHTML='<h2>ALL GEMS COLLECTED</h2><div id="shRewardGem">✨💎✨</div><p>모든 보석 획득!</p>'; }},4500);
- if(last){setTimeout(()=>{el.querySelector('#shRewardGem').textContent='🎁'},6000);setTimeout(()=>{el.querySelector('#shRewardGem').textContent='✨🏆✨';el.querySelector('h2').textContent='TREASURE COMPLETE';el.querySelector('p').textContent='총 '+(state.score??1000)+'점'},8500);setTimeout(()=>{el.remove();render()},10000);}
+ setTimeout(()=>{const target=$('pieces').children[i];target?.animate([{filter:'brightness(1)'},{filter:'brightness(2.5)'},{filter:'brightness(1)'}],{duration:500});shFx('success');el.remove();render();if(state.done.filter(Boolean).length>=6&&!state.lightningDone)shLightning();},4500);
 }
 </script>
 <style>#game #missions article.mission.done[data-id][data-kind],#game #missions article.mission.done[data-id][data-kind].focused{filter:grayscale(1)!important;animation:none!important;box-shadow:none!important;opacity:.85!important}#game #missions article.mission.done .mission-status{display:block;text-align:center;font-weight:900;letter-spacing:2px}</style>
-<style>#officialBadge{position:fixed;z-index:25000;top:4px;left:6px;border:1px solid #9f8048;border-radius:6px;background:#0b1929;color:#f3d798;font-size:10px;padding:3px 6px;pointer-events:none}#officialAdmin{position:fixed;z-index:25000;top:4px;right:6px;background:#1a3447;color:#fff2c2;font-size:11px;padding:6px 9px;border:1px solid #cba75e;border-radius:8px;text-decoration:none}#officialArrival{position:fixed;inset:0;z-index:33000;background:#020916dd;display:grid;place-items:center;padding:18px}#officialArrival section{padding:25px;background:#102c42;border:2px solid #e1bf74;border-radius:20px;width:min(100%,430px);text-align:center}#officialArrival h2{color:#f9db87}#officialArrival button{display:block;width:100%;margin-top:12px}#game:has(#officialAdmin){} </style><div id="officialBadge">정식판 V2.1 · AI 자동 판정 테스트</div><a id="officialAdmin" href="admin-test.html" target="_blank" rel="noopener">지도자 테스트 · 번개 미션</a><script>
-if(Official.flowTest){$('officialBadge').textContent='V2.1 · 진행 흐름 테스트 (AI 생략)';$('officialAdmin').href='admin-test.html?flowtest=1';}
+<style>#officialBadge{position:fixed;z-index:25000;top:4px;left:6px;border:1px solid #9f8048;border-radius:6px;background:#0b1929;color:#f3d798;font-size:10px;padding:3px 6px;pointer-events:none}#officialAdmin{position:fixed;z-index:25000;top:4px;right:6px;background:#1a3447;color:#fff2c2;font-size:11px;padding:6px 9px;border:1px solid #cba75e;border-radius:8px;text-decoration:none}#officialArrival{position:fixed;inset:0;z-index:33000;background:#020916dd;display:grid;place-items:center;padding:18px}#officialArrival section{padding:25px;background:#102c42;border:2px solid #e1bf74;border-radius:20px;width:min(100%,430px);text-align:center}#officialArrival h2{color:#f9db87}#officialArrival button{display:block;width:100%;margin-top:12px}#game:has(#officialAdmin){} </style><div id="officialBadge">정식판 V2.2 · AI 자동 판정 테스트</div><a id="officialAdmin" href="admin-test.html" target="_blank" rel="noopener">지도자 테스트 · 번개 미션</a><script>
+if(Official.flowTest){$('officialBadge').textContent='V2.2 · 진행 흐름 테스트 (AI 생략)';$('officialAdmin').href='admin-test.html?flowtest=1';}
 Promise.resolve(officialInitReady).catch(()=>{}).finally(()=>{
  document.getElementById('shStart').disabled=false;
  document.documentElement.classList.remove('shBoot','shBootReturning');
