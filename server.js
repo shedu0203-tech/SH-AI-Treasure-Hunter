@@ -1040,10 +1040,15 @@ async function officialV1Static(req,res,u){
   // Never map arbitrary URL components to disk: exact filenames only.
   const name=u.pathname===officialV1Prefix?'index.html':u.pathname.slice(officialV1Prefix.length);
   if(!Object.prototype.hasOwnProperty.call(officialV1Files,name))return send(res,404,{error:'테스트 파일 없음'});
-  const file=path.join(root,'treasure-official-v1',name);
-  let stat;
-  try{stat=await fs.promises.stat(file);if(!stat.isFile())return send(res,404,{error:'테스트 파일 없음'});}
-  catch{return send(res,404,{error:'테스트 파일이 업로드되지 않았습니다'});}
+  // The mobile GitHub uploader may strip folders. Prefer uniquely named flat
+  // files if present, and otherwise accept the original exact folder layout.
+  const flatFile=path.join(root,'treasure-official-v1-'+name);
+  const folderFile=path.join(root,'treasure-official-v1',name);
+  let file,stat;
+  for(const candidate of [flatFile,folderFile]){
+    try{const st=await fs.promises.stat(candidate);if(st.isFile()){file=candidate;stat=st;break;}}catch{}
+  }
+  if(!file)return send(res,404,{error:'정식판 테스트 파일 없음: '+name});
   const type=officialV1Files[name],size=stat.size;
   const headers={'Content-Type':type,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'};
   let begin=0,end=size-1,status=200;
