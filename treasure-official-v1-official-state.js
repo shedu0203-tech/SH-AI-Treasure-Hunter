@@ -1,7 +1,9 @@
 /* 정식판 1차 연결 테스트 — 모든 상태는 현재 브라우저에만 저장됩니다. */
 (() => {
 'use strict';
-const KEY='shOfficialV1:team', PHOTO='shOfficialV1:photo';
+const flowTest=new URLSearchParams(location.search).get('flowtest')==='1';
+const KEY=flowTest?'shOfficialV21:flowTeam':'shOfficialV1:team', PHOTO=flowTest?'shOfficialV21:flowPhoto':'shOfficialV1:photo';
+const flowToken=flowTest?'official-flowtest':'official-local', safetyKey=flowTest?'treasureOfficialFlowSafetyAccepted':'treasureOfficialSafetyAccepted';
 const mission1={id:1,category:'협동',title:'인간 조각상',place:'지도자 지정 장소',intro:'팀원들과 커다란 별 모양을 완성하세요!',description:'5~7명이 함께 별 모양을 만든 후, 완성된 자세를 사진으로 제출하세요.',type:'photo',hint:'팀원들이 힘을 합쳐 별 모양을 만들어요.',points:100,locked:false};
 const missions=[mission1,
 {id:2,category:'관찰',title:'컬러 헌터',hint:'주변에서 지정된 색상의 물건을 찾아보세요.',description:'지정 색상의 물건을 찾아 사진으로 기록합니다.',type:'photo',points:100,locked:false},
@@ -18,8 +20,9 @@ const set=t=>{localStorage.setItem(KEY,JSON.stringify(t));return t};
 const readPhoto=()=>localStorage.getItem(PHOTO);
 const clearPhoto=()=>localStorage.removeItem(PHOTO);
 const create=(number,name)=>{clearPhoto();return set({number,name,done:Array(10).fill(false),pending:[],score:0,lightningDone:false,finalApproved:false,finalRequested:false,message:''})};
-const applyAIResult=(result)=>{const t=get();if(!t)throw Error('먼저 메인 화면에서 팀을 등록하세요.');if(result?.passed!==true||result?.checks?.clear!==true||result?.checks?.group!==true||result?.checks?.star!==true)throw Error('AI 합격 기준을 충족하지 않았습니다.');if(!t.done[0]){t.done[0]=true;t.score=t.done.filter(Boolean).length*100;}t.pending=(t.pending||[]).filter(x=>x!==1);t.message='MISSION 01 AI 자동 승인 완료!';if(t.done.every(Boolean)&&t.lightningDone)t.finalApproved=true;clearPhoto();return set(t)};
+const applyAIResult=(result)=>{if(flowTest)throw Error('실제 AI 판정은 일반 테스트 화면에서 진행하세요.');const t=get();if(!t)throw Error('먼저 메인 화면에서 팀을 등록하세요.');if(result?.passed!==true||result?.checks?.clear!==true||result?.checks?.group!==true||result?.checks?.star!==true)throw Error('AI 합격 기준을 충족하지 않았습니다.');if(!t.done[0]){t.done[0]=true;t.score=t.done.filter(Boolean).length*100;}t.pending=(t.pending||[]).filter(x=>x!==1);t.message='MISSION 01 AI 자동 승인 완료!';if(t.done.every(Boolean)&&t.lightningDone)t.finalApproved=true;clearPhoto();return set(t)};
 const completeMission=(id,result)=>{
+ if(flowTest)throw Error('실제 AI 판정은 일반 테스트 화면에서 진행하세요.');
  const t=get();if(!t)throw Error('팀 등록이 필요합니다.');if(!Number.isInteger(id)||id<2||id>10||result?.mission!==id||result?.passed!==true)throw Error('미션 합격 결과를 확인할 수 없습니다.');
  const kind=missions[id-1].type;if(kind==='photo'||kind==='pose'){if(result.source!=='vision'||result.clear!==true||result.matched!==true)throw Error('이미지 판정 결과를 확인할 수 없습니다.')}
  else if(kind==='code'){if(result.source!=='code'||result.correct!==true)throw Error('암호를 확인해 주세요.')}
@@ -28,9 +31,24 @@ const completeMission=(id,result)=>{
  t.pending=(t.pending||[]).filter(x=>x!==id);t.message='MISSION '+String(id).padStart(2,'0')+' 자동 승인 완료!';
  if(t.done.every(Boolean)&&t.lightningDone)t.finalApproved=true;return set(t);
 };
+const completeFlowTest=id=>{
+ if(!flowTest)throw Error('진행 흐름 테스트 전용 기능입니다.');
+ const t=get();if(!t||!Number.isInteger(id)||id<1||id>10)throw Error('먼저 테스트 팀을 등록하세요.');
+ if(t.done[id-1])return t;
+ t.done[id-1]=true;t.score=t.done.filter(Boolean).length*100;t.pending=(t.pending||[]).filter(x=>x!==id);t.message='MISSION '+String(id).padStart(2,'0')+' 테스트 성공';
+ if(t.done.every(Boolean)&&t.lightningDone)t.finalApproved=true;return set(t);
+};
+const mountFlowTest=(actions,id,back)=>{
+ if(!flowTest)return false;
+ actions.innerHTML='<p style="color:#633d1b;font-size:14px;font-weight:bold">진행 확인 전용 · 실제 AI 판정 없이 테스트 보석 지급</p><button type="button">미션 시작 · 테스트 성공</button><p role="status"></p>';
+ const b=actions.querySelector('button'),msg=actions.querySelector('[role=status]');
+ if(get()?.done?.[id-1]){b.disabled=true;msg.textContent='이미 완료한 미션입니다.';return true}
+ b.onclick=()=>{if(b.disabled)return;b.disabled=true;try{completeFlowTest(id);msg.textContent='💎 MISSION CLEAR · +100점 · 메인으로 돌아갑니다.';setTimeout(()=>location.replace(back),1400)}catch(e){msg.textContent=e.message;b.disabled=false}};
+ return true;
+};
 const approveLightning=()=>{const t=get();if(!t||t.done.filter(Boolean).length<6)throw Error('일반 미션 6개 완료 후 승인 가능합니다.');t.lightningDone=true;t.message='번개 미션 완료';if(t.done.every(Boolean))t.finalApproved=true;return set(t)};
-const reset=()=>{clearPhoto();localStorage.removeItem(KEY);localStorage.removeItem('sh_official_test_token:');sessionStorage.removeItem('shOfficialDone::official-local');sessionStorage.removeItem('shOfficialOpeningSeen')};
-window.Official={get,set,create,applyAIResult,completeMission,approveLightning,reset,missions};
+const reset=()=>{clearPhoto();localStorage.removeItem(KEY);localStorage.removeItem(flowTest?'sh_official_flow_token:':'sh_official_test_token:');sessionStorage.removeItem('shOfficialDone::'+flowToken);sessionStorage.removeItem('shOfficialLightning::'+flowToken);sessionStorage.removeItem('shOfficialOpeningSeen')};
+window.Official={get,set,create,applyAIResult,completeMission,completeFlowTest,mountFlowTest,approveLightning,reset,missions,flowTest,flowToken,safetyKey};
 // Remove any photo retained by the previous teacher-review pilot.
 try{clearPhoto();const old=get();if(old?.pending?.includes(1)){old.pending=old.pending.filter(x=>x!==1);old.message='1번 미션을 AI 자동 판정으로 다시 진행해 주세요.';set(old)}}catch{}
 const original=window.fetch.bind(window);
@@ -40,7 +58,7 @@ const reply=(body,status=200)=>new Response(JSON.stringify(body),{status,headers
 try{
  const b=opt.body?JSON.parse(opt.body):{};
  if(url==='/api/config')return reply({open:true,testMode:true,missions});
- if(url==='/api/join'){const n=Number(b.team);if(!Number.isInteger(n)||n<1||n>40||!String(b.name||'').trim())throw Error('팀 번호와 이름을 확인하세요.');return reply({token:'official-local',team:create(n,String(b.name).trim().slice(0,25))});}
+ if(url==='/api/join'){const n=Number(b.team);if(!Number.isInteger(n)||n<1||n>40||!String(b.name||'').trim())throw Error('팀 번호와 이름을 확인하세요.');return reply({token:flowToken,team:create(n,String(b.name).trim().slice(0,25))});}
  const t=get();if(!t)return reply({error:'팀 인증이 만료되었습니다.'},403);
  if(url==='/api/me')return reply({team:t,open:true});
  if(url==='/api/submit')throw Error('이 미션은 AI 자동 판정 화면에서 제출하세요.');

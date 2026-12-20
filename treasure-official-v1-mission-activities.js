@@ -30,6 +30,7 @@ function mount(panel,id,back){
  const m=configs[id];if(!m)return;
  const pad=String(id).padStart(2,'0');
  panel.innerHTML='<div id="missionScroll"><small style="letter-spacing:2px">SECRET MISSION '+pad+'</small><h1>'+m.title+'</h1><div id="taskInstruction"><div class="taskVisual"><div class="large">'+m.visual+'</div></div><p>'+m.info+'</p></div><div id="taskBody"></div></div><div id="missionActions"><div id="taskOptions"></div><button id="taskPrimary" type="button">미션 시작</button><button id="taskRetry" type="button" hidden>다시 시도</button><p id="taskStatus" role="status"></p></div>';
+ if(Official.mountFlowTest($('missionActions'),id,back))return;
  const body=$('taskBody'),opts=$('taskOptions'),primary=$('taskPrimary'),retry=$('taskRetry'),status=$('taskStatus');
  let running=false,passed=false,disposed=false,media=null,ctx=null,sequence=0,storedImages=[],controller=null,returnTimer=0;
  const still=token=>!disposed&&token===sequence;
