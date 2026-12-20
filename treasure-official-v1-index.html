@@ -3,10 +3,10 @@
 <!DOCTYPE html>
 <html lang="ko" class="shBoot">
 <head>
-<meta name="referrer" content="no-referrer"><meta charset="UTF-8">
+<meta name="referrer" content="strict-origin-when-cross-origin"><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#123c69">
-<title>AI 트레저헌터 정식판 V2.6</title>
+<title>AI 트레저헌터 정식판 V2.7</title>
  
 
 
@@ -893,6 +893,7 @@ function initExploreMap() {
 }
 
 function updateMyLocation(gps) {
+  if(Official.live)return;
   if (!exploreMapInstance || !gps) return;
 
   const position = new kakao.maps.LatLng(gps.lat, gps.lng);
@@ -1104,6 +1105,7 @@ function getDistanceMeters(lat1, lng1, lat2, lng2) {
 
 
 function startExploreMap() {
+  if(Official.live)return;
   initExploreMap();
 
   if (!exploreMapInstance) return;
@@ -1357,76 +1359,94 @@ function moveMission(direction){
  cards[Math.max(0,Math.min(cards.length-1,index+direction))]?.scrollIntoView({behavior:'smooth',block:'nearest',inline:'center'});
 }
 
-function missionPage(id){const url=Number(id)===1?'mission-01.html?v=official26':'mission-all.html?mission='+Number(id)+'&v=official26';return Official.link(url)}
+function missionPage(id){const url=Number(id)===1?'mission-01.html?v=official27':'mission-all.html?mission='+Number(id)+'&v=official27';return Official.link(url)}
 function shSelectMission(id){
  id=Number(id);if(!Number.isInteger(id)||id<1||id>10||!state||state.done?.[id-1]||state.pending?.includes(id)||!sessionStorage.getItem(Official.safetyKey))return;
  if(!config?.open)return notify('행사 운영이 중지되었습니다.',true);
  if(state.done.filter(Boolean).length>=6&&!state.lightningDone){shLightning(true);return;}shFx('select');openOfficialArrival(id);
 }
 function openMissionMap(id,selected=false){shSelectMission(id)}
-// GPS exploration. Teacher simulations never request device GPS or write live attendance.
+// One selected mission at a time. GPS is watched only while this panel is visible.
 let gpsMapLoader;
 function gpsMapSDK(){
  if(window.kakao?.maps?.Map)return Promise.resolve(window.kakao.maps);
  if(!gpsMapLoader)gpsMapLoader=new Promise(resolve=>{
   const script=document.createElement('script');
-  script.src='https://dapi.kakao.com/v2/maps/sdk.js?appkey=294108b5b38e8ec36488d2fa7ebb81aa&autoload=false';
-  let done=false;const finish=x=>{if(!done){done=true;resolve(x)}};const timer=setTimeout(()=>finish(null),4500);
+  script.src='https://dapi.kakao.com/v2/maps/sdk.js?appkey=294108b5b38e8ec36488d2fa7ebb81aa&autoload=false';script.referrerPolicy='origin';
+  let done=false;const finish=x=>{if(!done){done=true;resolve(x)}};const timer=setTimeout(()=>finish(null),6500);
   script.onload=()=>{try{window.kakao.maps.load(()=>{clearTimeout(timer);finish(window.kakao.maps)})}catch{clearTimeout(timer);finish(null)}};
   script.onerror=()=>{clearTimeout(timer);finish(null)};document.head.append(script);
- });return gpsMapLoader;
+ }).then(m=>{if(!m)gpsMapLoader=null;return m});
+ return gpsMapLoader;
 }
 function gpsMeters(a,b){const r=x=>x*Math.PI/180;const h=Math.sin(r(b.lat-a.lat)/2)**2+Math.cos(r(a.lat))*Math.cos(r(b.lat))*Math.sin(r(b.lng-a.lng)/2)**2;return 6371000*2*Math.asin(Math.sqrt(Math.min(1,h)))}
+function gpsBearing(a,b){const r=x=>x*Math.PI/180,d=r(b.lng-a.lng),p=r(a.lat),q=r(b.lat);return (Math.atan2(Math.sin(d)*Math.cos(q),Math.cos(p)*Math.sin(q)-Math.sin(p)*Math.cos(q)*Math.cos(d))*180/Math.PI+360)%360}
 function gpsOffset(a,east,north){return {lat:a.lat+north/111195,lng:a.lng+east/(111195*Math.max(.1,Math.cos(a.lat*Math.PI/180)))}}
 function openOfficialArrival(id){
  if($('officialArrival'))return;
  const e=document.createElement('div');e.id='officialArrival';const m=config.missions[id-1];
- const actual=Number.isFinite(m.lat)&&Number.isFinite(m.lng)&&!m.virtual;
- const target={lat:m.lat,lng:m.lng},simulate=!Official.live;
- if(!Number.isFinite(target.lat)||!Number.isFinite(target.lng)){Object.assign(target,{lat:37.5665+id*.00035,lng:126.978+id*.00035})}
+ const actual=Number.isFinite(m.lat)&&Number.isFinite(m.lng)&&!m.virtual,simulate=!Official.live;
+ const target={lat:m.lat,lng:m.lng};if(!simulate&&!actual){notify('이 미션의 실제 GPS 장소가 등록되지 않았습니다.',true);return}if(!Number.isFinite(target.lat)||!Number.isFinite(target.lng)){if(!simulate){notify('이 미션의 GPS 장소가 등록되지 않았습니다.',true);return}Object.assign(target,{lat:37.5665+id*.00035,lng:126.978+id*.00035})}
  const initial=gpsOffset(target,-76,-105),radius=Number(m.radius)||30;
- let current=simulate?initial:null,raf=0,timer=0,closed=false,arrived=false,kmap=null,marker=null,point=null;
- e.innerHTML='<section class="gps25"><div class="gps25head"><div><small id="gpsMode"></small><h2>미션 '+String(id).padStart(2,'0')+' · GPS 탐색</h2></div><button id="closeArrival" aria-label="지도 닫기">✕</button></div><p id="stationName"></p><div id="gpsView"><canvas id="gpsCanvas" width="780" height="680" aria-label="미션 위치 지도"></canvas><div id="gpsKakao" hidden></div><div class="gpsLegend"><span>🔵 '+(simulate?'가상 이동 위치':'현재 위치')+'</span><span>🔴 미션 장소</span><span id="gpsMapType">개략 지도</span></div><span class="gpsNorth">N ↑</span></div><div class="gpsMetrics"><div><small>남은 거리</small><strong id="gpsDistance">—</strong></div><div><small>도착 반경</small><strong>'+radius+' m</strong></div></div><p id="gpsFeedback" role="status"></p><button id="arrive">'+(simulate?'지정장소 도착 (테스트)':'현재 위치 확인 · 미션 시작')+'</button><button id="gpsReplay" class="gpsSecondary" '+(simulate?'':'hidden')+'>가상 GPS 이동 다시 보기</button></section>';
+ let current=simulate?initial:null,raf=0,timer=0,closed=false,arrived=false,kmap=null,marker=null,point=null,ring=null,needle=null,watch=null,confirmTimer=0,insideAt=null,lastFix=0,committing=false,generation=0,mapLoading=false,lastFit=null;
+ e.innerHTML='<section class="gps25"><div class="gps25head"><div><small id="gpsMode"></small><h2>미션 '+String(id).padStart(2,'0')+' · GPS 탐색</h2></div><button id="closeArrival" aria-label="지도 닫기">✕</button></div><p id="stationName"></p><div id="gpsView"><canvas id="gpsCanvas" width="780" height="680" aria-label="미션 위치 개략도"></canvas><div id="gpsKakao" hidden></div><div class="gpsLegend"><span>🔵 '+(simulate?'가상 이동 위치':'내 위치')+'</span><span>📍 선택 미션</span><span id="gpsMapType">지도 연결 중</span></div><span class="gpsNorth">N ↑</span></div><div class="gpsMetrics"><div><small>남은 직선 거리</small><strong id="gpsDistance">—</strong></div><div><small>도착 반경</small><strong>'+radius+' m</strong></div></div><p id="gpsFeedback" role="status"></p><button id="arrive">'+(simulate?'지정장소 도착 (테스트)':'GPS 위치 다시 확인')+'</button><button id="gpsReplay" class="gpsSecondary" '+(simulate?'':'hidden')+'>가상 GPS 이동 다시 보기</button><p class="gpsPrivacy">'+(simulate?'':'지도는 카카오 지도와 연결되며, GPS 좌표는 이 앱의 서버에 저장하거나 전송하지 않습니다. 안전한 길을 이용하고 이동 중 화면을 보지 마세요. 방향 화살표는 직선 방향입니다.')+'</p></section>';
  document.body.append(e);shSyncMusic();
- $('gpsMode').textContent=simulate?(actual?'지도자 테스트 · 등록 장소':'지도자 테스트 · 가상 장소'):'학생 실제 운영 · GPS 확인';
+ $('gpsMode').textContent=simulate?(actual?'지도자 테스트 · 등록 장소':'지도자 테스트 · 가상 장소'):'학생 실제 운영 · 선택 미션 탐색';
  $('stationName').textContent=(m.place||'가상 미션 장소 '+id)+(simulate&&!actual?' · 가상 좌표':'')+(simulate&&Official.venue&&!actual?' (등록 장소 없음 또는 조회 실패)':'');
  const ctx=$('gpsCanvas').getContext('2d'),W=780,H=680;
+ function still(){return !closed&&e.isConnected&&!arrived}
+ function stopWatch(){generation++;if(watch!==null){navigator.geolocation?.clearWatch(watch);watch=null}clearTimeout(confirmTimer);confirmTimer=0;insideAt=null;lastFix=0}
+ function stop(){cancelAnimationFrame(raf);clearTimeout(timer);stopWatch()}
+ function close(){closed=true;stop();document.removeEventListener('visibilitychange',vis);window.removeEventListener('pagehide',close);for(const x of [marker,point,ring])try{x?.setMap(null)}catch{}e.remove();shSyncMusic()}
+ $('closeArrival').onclick=close;window.addEventListener('pagehide',close);
  function draw(now){
   if(closed||!e.isConnected)return;
-  const max=simulate?170:Math.max(120,current?gpsMeters(current,target)*1.35:120);
-  const scale=250/max,origin={x:W*.57,y:H*.43};
+  const max=simulate?170:Math.max(120,current?gpsMeters(current,target)*1.35:120),scale=250/max,origin={x:W*.57,y:H*.43};
   const at=p=>({x:origin.x+(p.lng-target.lng)*111195*Math.max(.1,Math.cos(target.lat*Math.PI/180))*scale,y:origin.y-(p.lat-target.lat)*111195*scale});
-  ctx.fillStyle='#d7e0d0';ctx.fillRect(0,0,W,H);
-  // Schematic background, deliberately not presented as a real street map.
-  ctx.fillStyle='#c4d7bf';for(const [x,y,w,h] of [[20,20,225,195],[480,480,280,175],[30,430,215,230],[520,25,240,150]]){ctx.beginPath();if(ctx.roundRect)ctx.roundRect(x,y,w,h,24);else ctx.rect(x,y,w,h);ctx.fill()}
-  ctx.strokeStyle='#c1cbb8';ctx.lineWidth=2;for(let x=0;x<W;x+=65){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke()}for(let y=0;y<H;y+=65){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke()}
-  for(const path of [[[0,350],[245,305],[480,380],[780,330]],[[300,0],[275,250],[330,530],[315,680]],[[0,575],[300,490],[780,535]]]){ctx.lineJoin='round';ctx.lineCap='round';ctx.strokeStyle='#b4c3b1';ctx.lineWidth=46;ctx.beginPath();path.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.stroke();ctx.strokeStyle='#eef1e9';ctx.lineWidth=35;ctx.stroke()}
+  ctx.fillStyle='#dce5d9';ctx.fillRect(0,0,W,H);
+  // Fallback is a coordinate diagram, not fabricated roads or navigation.
+  ctx.strokeStyle='#bdcdbb';ctx.lineWidth=2;for(let x=0;x<W;x+=65){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke()}for(let y=0;y<H;y+=65){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke()}
   const p=at(target);ctx.beginPath();ctx.arc(p.x,p.y,Math.max(10,radius*scale),0,Math.PI*2);ctx.fillStyle='#dd484327';ctx.fill();ctx.strokeStyle='#d45643';ctx.lineWidth=2;ctx.stroke();
-  if(current){const q=at(current);ctx.strokeStyle='#2070c3';ctx.lineWidth=5;ctx.setLineDash([12,10]);ctx.beginPath();ctx.moveTo(q.x,q.y);ctx.lineTo(p.x,p.y);ctx.stroke();ctx.setLineDash([]);const pulse=12+16*((now%1100)/1100);ctx.beginPath();ctx.arc(q.x,q.y,pulse,0,Math.PI*2);ctx.fillStyle='#1683ff35';ctx.fill();ctx.beginPath();ctx.arc(q.x,q.y,12,0,Math.PI*2);ctx.fillStyle='#1683ff';ctx.fill();ctx.lineWidth=4;ctx.strokeStyle='#fff';ctx.stroke()}
-  ctx.fillStyle='#d94c3e';ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(p.x-17,p.y-28);ctx.arc(p.x,p.y-33,18,Math.PI,0);ctx.lineTo(p.x,p.y);ctx.fill();ctx.fillStyle='#fff';ctx.font='bold 17px system-ui';ctx.textAlign='center';ctx.fillText(String(id),p.x,p.y-27);ctx.fillStyle='#3b4c43';ctx.font='600 19px system-ui';ctx.textAlign='left';ctx.fillText('개략 위치도',18,H-23);
-  if(kmap&&marker&&current){marker.setPosition(new window.kakao.maps.LatLng(current.lat,current.lng))}
+  if(current){const q=at(current),dist=gpsMeters(current,target);ctx.strokeStyle='#2070c3';ctx.lineWidth=5;ctx.setLineDash([12,10]);ctx.beginPath();ctx.moveTo(q.x,q.y);ctx.lineTo(p.x,p.y);ctx.stroke();ctx.setLineDash([]);ctx.beginPath();ctx.arc(q.x,q.y,23,0,Math.PI*2);ctx.fillStyle='#1683ff35';ctx.fill();ctx.beginPath();ctx.arc(q.x,q.y,12,0,Math.PI*2);ctx.fillStyle='#1683ff';ctx.fill();ctx.lineWidth=4;ctx.strokeStyle='#fff';ctx.stroke();if(dist>3){const angle=Math.atan2(p.y-q.y,p.x-q.x);ctx.save();ctx.translate(q.x,q.y);ctx.rotate(angle);ctx.beginPath();ctx.moveTo(44,0);ctx.lineTo(24,-10);ctx.lineTo(24,10);ctx.closePath();ctx.fillStyle='#1765b7';ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.stroke();ctx.restore()}}
+  ctx.fillStyle='#d94c3e';ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(p.x-17,p.y-28);ctx.arc(p.x,p.y-33,18,Math.PI,0);ctx.lineTo(p.x,p.y);ctx.fill();ctx.fillStyle='#fff';ctx.font='bold 17px system-ui';ctx.textAlign='center';ctx.fillText(String(id),p.x,p.y-27);ctx.fillStyle='#3b4c43';ctx.font='600 19px system-ui';ctx.textAlign='left';ctx.fillText('개략 위치도 · 실제 도로 아님',18,H-23);
+  if(kmap&&current)try{const maps=window.kakao.maps,pos=new maps.LatLng(current.lat,current.lng);
+   if(!marker){const dot=document.createElement('div');dot.className='gps27marker';const blue=document.createElement('div');blue.className='gps25dot';needle=document.createElement('span');needle.className='gps27arrow';needle.textContent='▲';dot.append(blue,needle);marker=new maps.CustomOverlay({map:kmap,position:pos,content:dot,xAnchor:.5,yAnchor:.5,zIndex:9})}
+   else marker.setPosition(pos);
+   if(needle){needle.style.transform='rotate('+gpsBearing(current,target)+'deg)';needle.hidden=gpsMeters(current,target)<3;}
+   // Fit both coordinates initially, then only when the current point moves significantly.
+   if(!lastFit||gpsMeters(lastFit,current)>55){const bounds=new maps.LatLngBounds();bounds.extend(pos);bounds.extend(new maps.LatLng(target.lat,target.lng));kmap.setBounds(bounds,70,55,75,55);if(kmap.getLevel()<2)kmap.setLevel(2);lastFit={...current}}
+  }catch{if(still()){for(const x of [marker,point,ring])try{x?.setMap(null)}catch{};$('gpsKakao').hidden=true;$('gpsCanvas').hidden=false;$('gpsMapType').textContent='지도 연결 실패 · 개략도';kmap=null;marker=null;lastFit=null}}
  }
  function showDistance(){ $('gpsDistance').textContent=current?Math.round(gpsMeters(current,target))+' m':'—';}
- function stop(){cancelAnimationFrame(raf);clearTimeout(timer)}
- function close(){closed=true;stop();e.remove();shSyncMusic()}
- $('closeArrival').onclick=close;
- function launch(){if(closed)return;arrived=true;stop();if(simulate){current=target;draw(performance.now());showDistance();$('gpsFeedback').textContent='지정 장소 도착! 요원을 찾아보세요.';$('arrive').disabled=true;$('gpsReplay').disabled=true;shFx('success');timer=setTimeout(()=>{if(!closed&&e.isConnected)location.href=missionPage(id)},550)}else location.href=missionPage(id)}
- function animate(){stop();arrived=false;current=initial;const start=performance.now();$('gpsFeedback').textContent='가상 GPS 이동 중 · 실제 이동 없이 체험합니다.';$('arrive').disabled=false;const frame=now=>{if(closed||arrived||!e.isConnected)return;const t=Math.min(1,(now-start)/5500);current={lat:initial.lat+(target.lat-initial.lat)*t,lng:initial.lng+(target.lng-initial.lng)*t};draw(now);showDistance();if(t<1)raf=requestAnimationFrame(frame);else{$('gpsFeedback').textContent='가상 GPS 도착 · 아래 도착 버튼을 눌러 주세요.';shFx('radar')}};raf=requestAnimationFrame(frame)}
- if(simulate){$('gpsReplay').onclick=animate;$('arrive').onclick=launch;animate();
- // Same map provider as the trial. Only configured station and synthetic coordinates are plotted.
- gpsMapSDK().then(maps=>{if(!maps||closed||!e.isConnected)return;try{const box=$('gpsKakao');box.hidden=false;kmap=new maps.Map(box,{center:new maps.LatLng((initial.lat+target.lat)/2,(initial.lng+target.lng)/2),level:3,draggable:false,scrollwheel:false});const pin=document.createElement('div');pin.className='gps25pin';pin.textContent=id;point=new maps.CustomOverlay({map:kmap,position:new maps.LatLng(target.lat,target.lng),content:pin,xAnchor:.5,yAnchor:1,zIndex:5});const dot=document.createElement('div');dot.className='gps25dot';marker=new maps.CustomOverlay({map:kmap,position:new maps.LatLng(current.lat,current.lng),content:dot,xAnchor:.5,yAnchor:.5,zIndex:9});const circle=new maps.Circle({map:kmap,center:new maps.LatLng(target.lat,target.lng),radius,strokeWeight:2,strokeColor:'#D94C3E',strokeOpacity:.8,fillColor:'#D94C3E',fillOpacity:.12});kmap.relayout();$('gpsCanvas').hidden=true;$('gpsMapType').textContent='카카오 지도';}catch{if(e.isConnected){$('gpsKakao').hidden=true;$('gpsCanvas').hidden=false;kmap=null;marker=null}}});
- }else{
-  $('gpsFeedback').textContent='안전한 장소에서 멈춘 뒤 위치 확인을 눌러 주세요. 위치는 기기에서만 비교합니다.';draw(performance.now());
-  $('arrive').onclick=async()=>{const b=$('arrive');b.disabled=true;try{
-   if(!actual)throw Error('장소 GPS가 미등록 상태입니다.');
-   $('gpsFeedback').textContent='현재 위치 확인 중…';
-   const p=await new Promise((yes,no)=>navigator.geolocation?navigator.geolocation.getCurrentPosition(yes,no,{enableHighAccuracy:true,timeout:15000,maximumAge:0}):no(Error('GPS 미지원')));
-   if(closed||!e.isConnected)return;const c=p.coords;current={lat:c.latitude,lng:c.longitude};draw(performance.now());showDistance();
-   if(c.accuracy>Math.min(40,radius))throw Error('위치 정확도가 낮습니다. 안전한 야외에서 다시 확인하세요.');
-   if(gpsMeters(current,target)>radius)throw Error('아직 지정 장소에 도착하지 않았습니다. 안전하게 이동 후 다시 확인하세요.');
-   await Official.arrive(id);if(!closed&&e.isConnected)launch();
-  }catch(err){if(!closed&&e.isConnected){$('gpsFeedback').textContent=err.message||'GPS 권한과 연결을 확인하세요.';b.disabled=false}}};
+ async function loadMap(){if(mapLoading||kmap)return;mapLoading=true;const maps=await gpsMapSDK();mapLoading=false;if(!still())return;
+  if(!maps){$('gpsMapType').textContent='지도 연결 실패 · 개략도';return}
+  try{const box=$('gpsKakao');box.hidden=false;kmap=new maps.Map(box,{center:new maps.LatLng(target.lat,target.lng),level:3,draggable:false,scrollwheel:false});
+   const pin=document.createElement('div');pin.className='gps27pin';const label=document.createElement('b');label.textContent=id;pin.append(label);point=new maps.CustomOverlay({map:kmap,position:new maps.LatLng(target.lat,target.lng),content:pin,xAnchor:.5,yAnchor:1,zIndex:5});
+   ring=new maps.Circle({map:kmap,center:new maps.LatLng(target.lat,target.lng),radius,strokeWeight:2,strokeColor:'#D94C3E',strokeOpacity:.8,fillColor:'#D94C3E',fillOpacity:.12});kmap.relayout();$('gpsCanvas').hidden=true;$('gpsMapType').textContent='카카오 지도';draw(performance.now())
+  }catch{if(still()){$('gpsKakao').hidden=true;$('gpsCanvas').hidden=false;$('gpsMapType').textContent='지도 연결 실패 · 개략도';kmap=null;marker=null;lastFit=null}}
  }
+ function launch(){if(!still())return;arrived=true;stop();if(simulate){current=target;draw(performance.now());showDistance();$('gpsFeedback').textContent='지정 장소 도착! 요원을 찾아보세요.';$('arrive').disabled=true;$('gpsReplay').disabled=true;shFx('success');timer=setTimeout(()=>{if(!closed&&e.isConnected)location.href=missionPage(id)},550)}else{Official.armAutoCamera(id);$('gpsFeedback').textContent='선택 미션 도착 · 카메라를 시작합니다.';$('arrive').disabled=true;shFx('success');location.href=missionPage(id)}}
+ function animate(){stop();arrived=false;current=initial;lastFit=null;const start=performance.now();$('gpsFeedback').textContent='가상 GPS 이동 중 · 실제 이동 없이 체험합니다.';$('arrive').disabled=false;const frame=now=>{if(!still())return;const t=Math.min(1,(now-start)/5500);current={lat:initial.lat+(target.lat-initial.lat)*t,lng:initial.lng+(target.lng-initial.lng)*t};draw(now);showDistance();if(t<1)raf=requestAnimationFrame(frame);else{$('gpsFeedback').textContent='가상 GPS 도착 · 아래 도착 버튼을 눌러 주세요.';shFx('radar')}};raf=requestAnimationFrame(frame)}
+ function getFix(g){if(!still()||document.hidden||g!==generation)return;navigator.geolocation.getCurrentPosition(p=>onFix(p,g),err=>onGPSFail(err,g),{enableHighAccuracy:true,timeout:15000,maximumAge:0})}
+ function onGPSFail(err,g){if(!still()||g!==generation||committing)return;insideAt=null;clearTimeout(confirmTimer);confirmTimer=0;$('gpsFeedback').textContent='GPS 확인 실패 · 위치 권한을 허용한 뒤 다시 확인해 주세요.';$('arrive').disabled=false}
+ async function onFix(p,g){
+  if(!still()||g!==generation||document.hidden||committing)return;
+  const c=p.coords,ts=Number(p.timestamp)||Date.now();if(!Number.isFinite(c.latitude)||!Number.isFinite(c.longitude)||!Number.isFinite(c.accuracy)||Date.now()-ts>20000||ts<=lastFix)return;lastFix=ts;
+  current={lat:c.latitude,lng:c.longitude};draw(performance.now());showDistance();const distance=gpsMeters(current,target);
+  const ok=distance<=radius&&c.accuracy<=Math.min(20,radius)&&!(Number.isFinite(c.speed)&&c.speed>1.5);
+  if(!ok){insideAt=null;clearTimeout(confirmTimer);confirmTimer=0;$('gpsFeedback').textContent=c.accuracy>Math.min(20,radius)?'GPS 정확도가 낮습니다 · 오차 약 '+Math.round(c.accuracy)+'m':distance>radius?'선택 미션을 향해 안전하게 이동하세요. 직선 방향만 표시합니다.':'도착 반경 안입니다. 멈춘 뒤 자동 확인을 기다려 주세요.';return}
+  if(insideAt===null){insideAt=ts;$('gpsFeedback').textContent='도착 반경 안 · 안전하게 멈춘 상태에서 위치를 한 번 더 확인합니다.';clearTimeout(confirmTimer);confirmTimer=setTimeout(()=>{confirmTimer=0;getFix(g)},1800);return}
+  if(ts-insideAt<1200)return;
+  committing=true;stopWatch();$('arrive').disabled=true;$('gpsFeedback').textContent='선택 미션 도착 확인 중…';
+  try{await Official.arrive(id);if(still()&&!document.hidden)launch();else if(still()){$('gpsFeedback').textContent='화면을 다시 열고 GPS를 확인하세요.';$('arrive').disabled=false;}}
+  catch(err){if(still()){$('gpsFeedback').textContent=err.message||'도착 확인 오류 · 다시 확인하세요.';$('arrive').disabled=false}}
+  finally{committing=false}
+ }
+ function startWatch(){if(!still()||document.hidden||committing)return;stopWatch();if(!navigator.geolocation){$('gpsFeedback').textContent='GPS를 지원하지 않는 기기입니다.';return}const g=generation;$('arrive').disabled=false;$('gpsFeedback').textContent='내 위치를 확인하는 중…';try{if(navigator.geolocation.watchPosition)watch=navigator.geolocation.watchPosition(p=>onFix(p,g),err=>onGPSFail(err,g),{enableHighAccuracy:true,maximumAge:0,timeout:15000});else getFix(g)}catch(err){onGPSFail(err,g)}}
+ function vis(){if(simulate)return;if(document.hidden){stopWatch();return}if(still()&&!committing)startWatch()}
+ document.addEventListener('visibilitychange',vis);
+ if(simulate){$('gpsReplay').onclick=animate;$('arrive').onclick=launch;animate()}else{draw(performance.now());$('arrive').onclick=()=>{loadMap();startWatch()};startWatch()}
+ loadMap();
 }
 async function showMissionDistance(id) {
   try {
@@ -1954,6 +1974,7 @@ function openTreasure(){
 }
 async function returnToStart(){try{state=await Official.finishExpedition();delete $('treasure').dataset.reopened;$('treasure').classList.add('hidden');render();notify('탐험 완료! 팀원 모두 출발 장소로 함께 돌아오세요.');shSyncMusic()}catch(e){notify(e.message,true)}}
 async function showMissionDistance(missionId) {
+  if(Official.live){shSelectMission(Number(missionId));return;}
   const id = Number(missionId);
 
   if (!Number.isInteger(id) || id < 1 || id > TOTAL) {
@@ -2139,7 +2160,7 @@ body:has(#game:not(.hidden)){background:radial-gradient(ellipse at top,#245e50,#
 @media(prefers-reduced-motion:reduce){.shOpeningCard,#shStart{animation:none}}
 </style>
 
-<audio id="shMusic" src="bg-original.mp3?v=official26" loop preload="auto" playsinline></audio><button id="shSound" hidden type="button" aria-label="배경음악 음소거" onclick="shToggleSound()">♫</button>
+<audio id="shMusic" src="bg-original.mp3?v=official27" loop preload="auto" playsinline></audio><button id="shSound" hidden type="button" aria-label="배경음악 음소거" onclick="shToggleSound()">♫</button>
 <script>
 const shAudio=$('shMusic');
 let shMuted=sessionStorage.getItem('shOfficialMusicMuted')==='1';
@@ -2280,9 +2301,9 @@ function shGemReward(i,last){
 }
 </script>
 <style>#game #missions article.mission.done[data-id][data-kind],#game #missions article.mission.done[data-id][data-kind].focused{filter:grayscale(1)!important;animation:none!important;box-shadow:none!important;opacity:.85!important}#game #missions article.mission.done .mission-status{display:block;text-align:center;font-weight:900;letter-spacing:2px}</style>
-<style>#officialBadge{position:fixed;z-index:25000;top:4px;left:6px;border:1px solid #9f8048;border-radius:6px;background:#0b1929;color:#f3d798;font-size:10px;padding:3px 6px;pointer-events:none}#officialAdmin{position:fixed;z-index:25000;top:4px;right:6px;background:#1a3447;color:#fff2c2;font-size:11px;padding:6px 9px;border:1px solid #cba75e;border-radius:8px;text-decoration:none}#officialArrival{position:fixed;inset:0;z-index:33000;background:#020916dd;display:grid;place-items:center;padding:18px}#officialArrival section{padding:25px;background:#102c42;border:2px solid #e1bf74;border-radius:20px;width:min(100%,430px);text-align:center}#officialArrival h2{color:#f9db87}#officialArrival button{display:block;width:100%;margin-top:12px}#game:has(#officialAdmin){} </style><div id="officialBadge">정식판 V2.6 · AI 자동 판정 테스트</div><a id="officialAdmin" href="admin-test.html" target="_blank" rel="noopener">지도자 테스트 · 번개 미션</a><script>
-if(Official.live){$('officialBadge').textContent='V2.6 · 학생 실제 운영';$('officialAdmin').style.display='none';const field=document.createElement('label');field.textContent='행사 참가 코드 (지도자 안내)';const input=document.createElement('input');input.id='eventCode';input.inputMode='numeric';input.maxLength=6;input.placeholder='6자리 코드';field.append(input);if(!Official.entry)$('teamName').after(field);$('teamName').placeholder='팀 별칭 (개인 이름 제외)';$('pilotSetup').style.display='none';}
-if(Official.flowTest){$('officialBadge').textContent='V2.6 · 진행 흐름 테스트 (AI 생략)';$('officialAdmin').href=Official.link('admin-test.html?flowtest=1');}
+<style>#officialBadge{position:fixed;z-index:25000;top:4px;left:6px;border:1px solid #9f8048;border-radius:6px;background:#0b1929;color:#f3d798;font-size:10px;padding:3px 6px;pointer-events:none}#officialAdmin{position:fixed;z-index:25000;top:4px;right:6px;background:#1a3447;color:#fff2c2;font-size:11px;padding:6px 9px;border:1px solid #cba75e;border-radius:8px;text-decoration:none}#officialArrival{position:fixed;inset:0;z-index:33000;background:#020916dd;display:grid;place-items:center;padding:18px}#officialArrival section{padding:25px;background:#102c42;border:2px solid #e1bf74;border-radius:20px;width:min(100%,430px);text-align:center}#officialArrival h2{color:#f9db87}#officialArrival button{display:block;width:100%;margin-top:12px}#game:has(#officialAdmin){} </style><div id="officialBadge">정식판 V2.7 · AI 자동 판정 테스트</div><a id="officialAdmin" href="admin-test.html" target="_blank" rel="noopener">지도자 테스트 · 번개 미션</a><script>
+if(Official.live){$('officialBadge').textContent='V2.7 · 학생 실제 운영';$('officialAdmin').style.display='none';const field=document.createElement('label');field.textContent='행사 참가 코드 (지도자 안내)';const input=document.createElement('input');input.id='eventCode';input.inputMode='numeric';input.maxLength=6;input.placeholder='6자리 코드';field.append(input);if(!Official.entry)$('teamName').after(field);$('teamName').placeholder='팀 별칭 (개인 이름 제외)';$('pilotSetup').style.display='none';}
+if(Official.flowTest){$('officialBadge').textContent='V2.7 · 진행 흐름 테스트 (AI 생략)';$('officialAdmin').href=Official.link('admin-test.html?flowtest=1');}
 Promise.resolve(officialInitReady).catch(()=>{}).finally(()=>{
  document.getElementById('shStart').disabled=false;
  document.documentElement.classList.remove('shBoot','shBootReturning');
@@ -2294,5 +2315,6 @@ Promise.resolve(officialInitReady).catch(()=>{}).finally(()=>{
 #stationName{text-align:left!important;color:#e9e1d1;margin:10px 0!important;font-size:15px;font-weight:600}
 #gpsView{position:relative;width:100%;height:clamp(215px,43dvh,410px);background:#d7e0d0;border:1px solid #b9c8be;overflow:hidden;border-radius:13px}
 #gpsCanvas,#gpsKakao{width:100%;height:100%;position:absolute;inset:0}#gpsCanvas[hidden],#gpsKakao[hidden],#gpsReplay[hidden]{display:none!important}.gpsLegend{position:absolute;z-index:10;bottom:8px;left:8px;right:8px;display:flex;gap:6px;flex-wrap:wrap;justify-content:space-between;background:#102333e8;color:#fff;padding:8px 10px;border-radius:9px;font-size:11px}.gpsNorth{position:absolute;top:10px;right:10px;background:#102333e8;color:white;padding:7px;border-radius:8px;z-index:10;font-weight:bold}.gpsMetrics{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}.gpsMetrics>div{background:#10202d;border:1px solid #3c5261;border-radius:10px;padding:8px}.gpsMetrics small{display:block;color:#aabecb;font-size:12px}.gpsMetrics strong{display:block;color:#f6d58b;font-size:24px;font-variant-numeric:tabular-nums}#gpsFeedback{min-height:32px;color:#e5d8b2;font-size:13px;line-height:1.5;margin:6px 0}#officialArrival .gpsSecondary{background:#213c4d;color:#e5eaf0;margin-top:6px;border:1px solid #4d6573;font-size:13px}.gps25pin{background:#d94c3e;color:#fff;font-weight:bold;border:2px solid white;border-radius:50% 50% 50% 0;transform:rotate(-45deg);width:34px;height:34px;display:grid;place-items:center;box-shadow:0 2px 7px #0005}.gps25dot{width:23px;height:23px;background:#1683ff;border:3px solid white;border-radius:50%;animation:shPulse 1.6s infinite}
+ .gps27pin{width:36px;height:46px;position:relative;display:flex;justify-content:center;align-items:flex-start;filter:drop-shadow(0 2px 3px #0007)}.gps27pin:before{content:"";position:absolute;width:32px;height:32px;background:#d94c3e;border:2px solid white;border-radius:50% 50% 50% 0;transform:rotate(-45deg);top:0}.gps27pin b{position:relative;color:white;font-size:15px;margin-top:7px}.gps27marker{width:28px;height:28px;position:relative;display:grid;place-items:center}.gps27arrow{position:absolute;left:50%;top:50%;width:62px;height:62px;margin:-31px 0 0 -31px;display:grid;justify-items:center;align-items:start;color:#1275da;font-size:19px;text-shadow:0 1px 3px white,0 -1px 3px white;pointer-events:none}.gps27arrow[hidden]{display:none!important}.gpsPrivacy{font-size:11px;line-height:1.5;color:#aebfcd;margin:8px 0 0}
 </style></body>
 </html>

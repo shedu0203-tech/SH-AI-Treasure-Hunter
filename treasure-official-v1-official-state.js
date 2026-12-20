@@ -65,6 +65,11 @@ const ops=async(action,body)=>{const headers={'Content-Type':'application/json',
 const arrive=async id=>ops('arrive',{id});
 const liveGet=async()=> (await ops('me')).team;
 Object.assign(window.Official,{live,venue,entry,link,arrive,cipher:async()=> (await ops('cipher',{})).nums,token:()=>localStorage.getItem(liveTokenKey)||'',canArrive:id=>!live||get()?.arrivals?.includes(id)});
+// One-use camera launch ticket, scoped to the chosen mission and current team in this tab.
+Object.assign(window.Official,{
+ armAutoCamera(id){if(!live||!get()?.arrivals?.includes(id))return;try{sessionStorage.setItem('shOfficialCamera:'+venue,JSON.stringify({id,token:localStorage.getItem(liveTokenKey),time:Date.now()}))}catch{}},
+ consumeAutoCamera(id){if(!live)return false;try{const key='shOfficialCamera:'+venue,t=JSON.parse(sessionStorage.getItem(key)||'null');sessionStorage.removeItem(key);return !!(t&&t.id===id&&t.token&&t.token===localStorage.getItem(liveTokenKey)&&Date.now()-t.time<45000&&Date.now()>=t.time&&get()?.arrivals?.includes(id)&&!get()?.done?.[id-1])}catch{return false}}
+});
 if(live)Object.assign(window.Official,{
  applyAIResult:async result=>{if(!result.team?.done?.[0])throw Error('서버 승인 확인 실패');return set(result.team)},
  completeMission:async(id,result)=>{if([5,7].includes(id)){if(result.passed!==true)throw Error('조건 확인 필요');return (await ops('local-complete',{id,answer:result.answer,matchedRounds:result.matchedRounds})).team}if(!result.team?.done?.[id-1])throw Error('서버 승인 확인 실패');return set(result.team)},
