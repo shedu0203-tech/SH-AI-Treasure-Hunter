@@ -1125,7 +1125,7 @@ async function officialReadPhotoBody(req){
 const officialPhotoSchema={name:'mission_01_review',strict:true,schema:{type:'object',properties:{clear:{type:'boolean'},group_size_ok:{type:'boolean'},star_shape_ok:{type:'boolean'}},required:['clear','group_size_ok','star_shape_ok'],additionalProperties:false}};
 async function officialPhotoReview(req,res){
  if(req.method!=='POST')return send(res,405,{error:'POST만 허용'});
- if(!process.env.OPENAI_API_KEY||!process.env.TREASURE_AI_TEST_CODE)return send(res,503,{error:'Render에서 AI 테스트 설정이 필요합니다.'});
+ if(!process.env.OPENAI_API_KEY||!process.env.TREASURE_AI_TEST_CODE)return send(res,503,{error:'Render 환경변수 설정 필요: '+['OPENAI_API_KEY','TREASURE_AI_TEST_CODE'].filter(x=>!String(process.env[x]||'').trim()).join(', ')});
  const ip=officialPilotIP(req);
  if(!officialPermitCode(req)){
   if(!officialLimit(officialAIAuthByIP,ip,12,60000))return send(res,429,{error:'잠시 후 다시 시도하세요.'});
@@ -1156,6 +1156,11 @@ async function officialPhotoReview(req,res){
 async function route(req,res){try{
 const u=new URL(req.url,'http://localhost');
 if(u.pathname=== '/treasure-official-v1'){res.writeHead(302,{'Location':officialV1Prefix,'Cache-Control':'no-store'});return res.end();}
+if(u.pathname===officialV1Prefix+'ai-status'){
+ if(req.method!=='GET')return send(res,405,{error:'GET만 허용'});
+ const missing=['OPENAI_API_KEY','TREASURE_AI_TEST_CODE'].filter(x=>!String(process.env[x]||'').trim());
+ return send(res,200,{ready:missing.length===0,missing});
+}
 if(u.pathname===officialV1Prefix+'captions')return officialCaption(req,res);
 if(u.pathname===officialV1Prefix+'ai-review')return officialPhotoReview(req,res);
 if(u.pathname.startsWith(officialV1Prefix))return await officialV1Static(req,res,u);

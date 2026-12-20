@@ -664,7 +664,12 @@ mask: none !important;
 <p>팀 번호와 팀 이름을 입력하세요.</p>
 <input id="teamNumber" type="number" min="1" max="40" placeholder="팀 번호 (1~40)">
 <input id="teamName" maxlength="25" placeholder="팀 이름">
-<button class="full" onclick="shJoinWithMusic()">팀 등록하기</button>
+<button class="full" onclick="shJoinWithMusic()">팀 등록하기</button><style>#resumeTeam[hidden]{display:none!important}</style><button id="resumeTeam" class="full" type="button" hidden>이전 탐험 이어하기</button>
+<div id="pilotSetup" style="margin-top:12px;padding:12px;border:1px solid #806943;border-radius:12px;text-align:left;background:#0c1d2c">
+<label for="pilotCode" style="display:block;font-size:13px;color:#e9c87f">AI 테스트 코드 (운영자 설정)</label>
+<input id="pilotCode" type="password" autocomplete="off" maxlength="128" placeholder="테스트 코드" style="margin:6px 0">
+<p id="pilotStatus" class="small" role="status" style="margin:4px 0">AI 연결 확인 중…</p>
+</div>
 <p class="small">팀당 휴대폰 한 대를 사용합니다.</p>
 </section>
 
@@ -762,7 +767,10 @@ const $=id=>document.getElementById(id);
 const TOTAL=10;
 let config=null;
 let state=null;
-let session=localStorage.getItem(('sh_official_test_token'+(new URLSearchParams(location.search).get('venue')||'')+':'))||'';
+const officialReturning=new URLSearchParams(location.search).has('return');
+const officialSessionKey='sh_official_test_token'+(new URLSearchParams(location.search).get('venue')||'')+':';
+let session=officialReturning?(localStorage.getItem(officialSessionKey)||''):'';
+
 let busy=false;
 
 const GPS_RADIUS = 10;
@@ -1209,6 +1217,7 @@ async function init(){
   render(); 
 setTimeout(() => {
   if(activeMissionId) startExploreMap();
+  if(officialReturning && !sessionStorage.getItem('treasureOfficialSafetyAccepted') && typeof shRules==='function')shRules(true);
 }, 500);
 
  }catch(e){
@@ -1258,7 +1267,7 @@ function render(){
  const count=done.filter(Boolean).length;
  const missions=Array.isArray(config.missions)?config.missions:[];
 
- $('teamTitle').textContent='🏴 '+state.name;
+ $('teamTitle').textContent='🏴 '+state.number+'팀 · '+state.name;
  $('score').textContent=(state.score??count*100)+'점';
  $('progressText').textContent=count+' / '+TOTAL+'개 미션 완료';
  $('bar').style.width=(count/TOTAL*100)+'%';
@@ -2082,7 +2091,24 @@ function shSyncMusic(){const main=shMainVisible();if($('shSound').hidden===main)
 function shToggleSound(){shMuted=!shMuted;sessionStorage.setItem('shOfficialMusicMuted',shMuted?'1':'0');shSyncMusic();}
 function shEnter(){shFx("click");sessionStorage.setItem('shOfficialOpeningSeen','1');const o=$('shOpening');o.classList.add('shClosing');setTimeout(()=>{o.hidden=true;document.querySelector('main').inert=false;document.querySelector('header').inert=false;shSyncMusic();},650);}
 let shRegistering=false;
-async function shJoinWithMusic(){if(shRegistering)return;shRegistering=true;shUnlockAudio();try{await join();if(state && $('login').classList.contains('hidden'))shRules(true);}finally{shRegistering=false;shSyncMusic();}}
+const pilotCode=$('pilotCode');try{pilotCode.value=sessionStorage.getItem('treasureAiPilotCode')||''}catch{}
+pilotCode.addEventListener('input',()=>{try{sessionStorage.setItem('treasureAiPilotCode',pilotCode.value.trim())}catch{}});
+fetch('ai-status',{cache:'no-store'}).then(async r=>{const x=await r.json();$('pilotStatus').textContent=x.ready?'AI 연결 준비 완료 · 운영자 테스트 코드 입력':('AI 미설정: '+(x.missing||[]).join(', ')+' · AR 테스트는 가능')}).catch(()=>{$('pilotStatus').textContent='AI 연결 확인 실패 · AR 테스트는 가능'});
+const previousTeam=Official.get();
+if(!officialReturning&&previousTeam){$('teamNumber').value=previousTeam.number;$('teamName').value=previousTeam.name;$('resumeTeam').hidden=false;}
+async function resumeOfficialTeam(){
+ if(shRegistering||!Official.get())return;shRegistering=true;shUnlockAudio();
+ try{session='official-local';localStorage.setItem(officialSessionKey,session);if(!config)config=await api('/api/config');await init();if(state){shRules(true)}}finally{shRegistering=false;shSyncMusic()}
+}
+$('resumeTeam').onclick=resumeOfficialTeam;
+async function shJoinWithMusic(){
+ if(shRegistering)return;
+ const old=Official.get();
+ if(old&&Number($('teamNumber').value)===old.number&&$('teamName').value.trim()===old.name){await resumeOfficialTeam();return}
+ if(old&&!confirm('새 팀을 등록하면 이 기기의 이전 테스트 진행 기록이 초기화됩니다. 계속할까요?'))return;
+ shRegistering=true;shUnlockAudio();try{if(!config)config=await api('/api/config');await join();if(state && $('login').classList.contains('hidden'))shRules(true);}finally{shRegistering=false;shSyncMusic();}
+}
+
 const shMusicObserver=new MutationObserver(shSyncMusic);shMusicObserver.observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['class','hidden']});
 document.addEventListener('visibilitychange',shSyncMusic);window.addEventListener('pagehide',()=>shAudio.pause());window.addEventListener('pageshow',shSyncMusic);document.addEventListener('pointerup',e=>{if(!e.target.closest('#shSound'))shSyncMusic();});
 if((document.referrer.includes('/mission-01.html')||new URLSearchParams(location.search).has('return'))&&sessionStorage.getItem('shOfficialOpeningSeen')){$('shOpening').hidden=true;$('shSound').hidden=false;}else{document.querySelector('main').inert=true;document.querySelector('header').inert=true;}
@@ -2137,7 +2163,7 @@ switch(kind){case 'click':air(0,.045,.65,5200,2100,.001);air(.032,.055,.48,3000,
 }catch(e){}}
 
 
-function shRules(first){if($('shRulesPanel'))return;const el=document.createElement('div');el.id='shRulesPanel';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.innerHTML=`<section class="shRuleCard"><h2>📜 탐험대 행동지침</h2><p>🤝 <b>팀원과 함께 이동하세요.</b><br>개인행동 없이 모든 팀원이 함께 탐험합니다.</p><p>📍 <b>미션 장소를 찾아가세요.</b><br>지정된 안전 구역 안에서만 이동합니다.</p><p>🔍 <b>캐릭터를 찾으세요.</b><br>현장에 도착하면 실제 미션이 공개됩니다.</p><p>💎 <b>보석 10개를 모으세요.</b><br>미션 성공 시 보석 1개와 100점을 획득합니다.</p><p>⚡ <b>돌발 미션에 대비하세요.</b><br>예고 없이 특별 미션이 발동할 수 있습니다.</p><p>🛡️ <b>안전이 최우선입니다.</b><br>뛰지 말고 이동 중에는 휴대폰을 보지 않습니다.</p><button>${first?'규칙 확인 완료 · 탐험 시작 ▶':'닫기'}</button></section>`;document.body.append(el);shSyncMusic();if(first)shFx('intro');el.querySelector('button').onclick=()=>{el.remove();if(first)shFx('success');shSyncMusic();};}
+function shRules(first){if($('shRulesPanel'))return;if(first){sessionStorage.removeItem('treasureOfficialSafetyAccepted');$('game').inert=true;}const el=document.createElement('div');el.id='shRulesPanel';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.innerHTML=`<section class="shRuleCard"><h2>📜 탐험대 행동지침</h2><p>🤝 <b>팀원과 함께 이동하세요.</b><br>개인행동 없이 모든 팀원이 함께 탐험합니다.</p><p>📍 <b>미션 장소를 찾아가세요.</b><br>지정된 안전 구역 안에서만 이동합니다.</p><p>🔍 <b>캐릭터를 찾으세요.</b><br>현장에 도착하면 실제 미션이 공개됩니다.</p><p>💎 <b>보석 10개를 모으세요.</b><br>미션 성공 시 보석 1개와 100점을 획득합니다.</p><p>⚡ <b>돌발 미션에 대비하세요.</b><br>예고 없이 특별 미션이 발동할 수 있습니다.</p><p>🛡️ <b>안전이 최우선입니다.</b><br>뛰지 말고 이동 중에는 휴대폰을 보지 않습니다.</p><button>${first?'규칙 확인 완료 · 탐험 시작 ▶':'닫기'}</button></section>`;document.body.append(el);shSyncMusic();if(first)shFx('intro');el.querySelector('button').onclick=()=>{el.remove();if(first){sessionStorage.setItem('treasureOfficialSafetyAccepted','1');$('game').inert=false;shFx('success')}shSyncMusic();};}
 function shLightning(){if($('lightningNotice')||$('shRulesPanel')||shRegistering||!$('shOpening').hidden||sessionStorage.getItem(('shOfficialLightning:'+(new URLSearchParams(location.search).get('venue')||'')+':')+session))return;const el=document.createElement('div');el.id='lightningNotice';el.setAttribute('role','alertdialog');el.innerHTML='<section class="shRuleCard shAlertCard"><div class="shBolt">⚡</div><h2>번개 미션 발동!</h2><p>모든 팀원은 함께 출발 장소로 안전하게 이동하여 지도자의 안내를 받으세요.</p><button>번개 미션 확인하기</button></section>';document.body.append(el);shSyncMusic();shFx('alert');try{navigator.vibrate?.([150,100,150]);}catch(e){}el.querySelector('button').onclick=()=>{sessionStorage.setItem(('shOfficialLightning:'+(new URLSearchParams(location.search).get('venue')||'')+':')+session,'1');el.remove();shSyncMusic();};}
 </script>
 <style id="shMissionUpgrade">#game #missions .mission[data-kind]{position:relative;isolation:isolate;overflow:hidden;border:3px solid var(--accent)!important;background:radial-gradient(ellipse at 50% 35%,var(--base),#07101e 85%)!important;box-shadow:inset 0 0 24px var(--base),0 6px 18px #000a!important}#game #missions .mission[data-kind]::before{content:"";position:absolute;inset:0;z-index:-1;background-image:var(--pattern);background-size:120px 120px;opacity:.42;pointer-events:none}#game #missions .mission[data-kind] .mission-icon{display:grid;place-items:center;width:clamp(48px,11dvh,86px);height:clamp(48px,11dvh,86px);flex-shrink:0;border:2px solid var(--accent);border-radius:var(--shape,50%);background:#071321dd;box-shadow:0 0 18px var(--base),inset 0 0 12px var(--base);font-size:clamp(24px,6dvh,48px)}#game #missions .mission[data-kind] .mission-desc{background:#06111dcc;border-left:2px solid var(--accent);border-radius:8px;padding:5px 8px;text-align:center}#game #missions .mission[data-kind] button{background:linear-gradient(135deg,var(--accent),#fff0d0)!important;color:#101c2b!important;border-color:var(--accent)!important;box-shadow:0 0 12px var(--base)!important}#game #missions .mission[data-kind].focused{box-shadow:0 0 18px var(--accent),inset 0 0 18px var(--base)!important}#game #missions .mission[data-kind="협동"]{--accent:#ffd477;--base:#322615;--shape:24%;--pattern:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20120%20120%22%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%23ffd477%22%20stroke-opacity%3D%22.32%22%20stroke-width%3D%221.4%22%3E%3Cpath%20d%3D%22M30%2012%2065%2032%2065%2072%2030%2092%20-5%2072%20-5%2032Z%20M65%2032%20100%2012%20135%2032%20135%2072%20100%2092%2065%2072%22/%3E%3C/g%3E%3C/svg%3E")}#game #missions .mission[data-kind="관찰"]{--accent:#79f3b7;--base:#103a2d;--shape:50%;--pattern:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20120%20120%22%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%2379f3b7%22%20stroke-opacity%3D%22.32%22%20stroke-width%3D%221.4%22%3E%3Ccircle%20cx%3D%2260%22%20cy%3D%2260%22%20r%3D%2220%22/%3E%3Ccircle%20cx%3D%2260%22%20cy%3D%2260%22%20r%3D%2240%22/%3E%3Ccircle%20cx%3D%2260%22%20cy%3D%2260%22%20r%3D%2258%22/%3E%3Cpath%20d%3D%22M0%2060H120%20M60%200V120%20M60%2060L110%2020%22/%3E%3C/g%3E%3C/svg%3E")}#game #missions .mission[data-kind="퀴즈"]{--accent:#78d5ff;--base:#12365c;--shape:12%;--pattern:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20120%20120%22%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%2378d5ff%22%20stroke-opacity%3D%22.32%22%20stroke-width%3D%221.4%22%3E%3Cpath%20d%3D%22M10%2010H45V45H10Z%20M75%2075H110V110H75Z%20M45%2027H90V75%20M27%2045V90H75%22/%3E%3Ccircle%20cx%3D%2290%22%20cy%3D%2227%22%20r%3D%225%22/%3E%3C/g%3E%3C/svg%3E")}#game #missions .mission[data-kind="추리"]{--accent:#d8a5ff;--base:#34204d;--shape:35% 10%;--pattern:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20120%20120%22%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%23d8a5ff%22%20stroke-opacity%3D%22.32%22%20stroke-width%3D%221.4%22%3E%3Cpath%20d%3D%22M10%20110V10H110V110H30V30H90V90H50V50H70V70%22/%3E%3Ccircle%20cx%3D%2260%22%20cy%3D%2260%22%20r%3D%2248%22/%3E%3C/g%3E%3C/svg%3E")}#game #missions .mission[data-kind="도전"]{--accent:#ffae75;--base:#51281b;--shape:8% 35%;--pattern:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20120%20120%22%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%23ffae75%22%20stroke-opacity%3D%22.32%22%20stroke-width%3D%221.4%22%3E%3Cpath%20d%3D%22M-20%20100L80%200%20M0%20120L120%200%20M40%20120L140%2020%20M80%20120L140%2060%22%20stroke-width%3D%225%22/%3E%3C/g%3E%3C/svg%3E")}</style>
@@ -2188,5 +2214,5 @@ function shGemReward(i,last){
 }
 </script>
 <style>#game #missions article.mission.done[data-id][data-kind],#game #missions article.mission.done[data-id][data-kind].focused{filter:grayscale(1)!important;animation:none!important;box-shadow:none!important;opacity:.85!important}#game #missions article.mission.done .mission-status{display:block;text-align:center;font-weight:900;letter-spacing:2px}</style>
-<style>#officialBadge{position:fixed;z-index:25000;top:4px;left:6px;border:1px solid #9f8048;border-radius:6px;background:#0b1929;color:#f3d798;font-size:10px;padding:3px 6px;pointer-events:none}#officialAdmin{position:fixed;z-index:25000;top:4px;right:6px;background:#1a3447;color:#fff2c2;font-size:11px;padding:6px 9px;border:1px solid #cba75e;border-radius:8px;text-decoration:none}#officialArrival{position:fixed;inset:0;z-index:33000;background:#020916dd;display:grid;place-items:center;padding:18px}#officialArrival section{padding:25px;background:#102c42;border:2px solid #e1bf74;border-radius:20px;width:min(100%,430px);text-align:center}#officialArrival h2{color:#f9db87}#officialArrival button{display:block;width:100%;margin-top:12px}#game:has(#officialAdmin){} </style><div id="officialBadge">정식판 V1.2 · AI 자동 판정 테스트</div><a id="officialAdmin" href="admin-test.html" target="_blank" rel="noopener">지도자 테스트 · 번개 미션</a></body>
+<style>#officialBadge{position:fixed;z-index:25000;top:4px;left:6px;border:1px solid #9f8048;border-radius:6px;background:#0b1929;color:#f3d798;font-size:10px;padding:3px 6px;pointer-events:none}#officialAdmin{position:fixed;z-index:25000;top:4px;right:6px;background:#1a3447;color:#fff2c2;font-size:11px;padding:6px 9px;border:1px solid #cba75e;border-radius:8px;text-decoration:none}#officialArrival{position:fixed;inset:0;z-index:33000;background:#020916dd;display:grid;place-items:center;padding:18px}#officialArrival section{padding:25px;background:#102c42;border:2px solid #e1bf74;border-radius:20px;width:min(100%,430px);text-align:center}#officialArrival h2{color:#f9db87}#officialArrival button{display:block;width:100%;margin-top:12px}#game:has(#officialAdmin){} </style><div id="officialBadge">정식판 V1.3 · AI 자동 판정 테스트</div><a id="officialAdmin" href="admin-test.html" target="_blank" rel="noopener">지도자 테스트 · 번개 미션</a></body>
 </html>
