@@ -6,14 +6,14 @@ const KEY=flowTest?'shOfficialV21:flowTeam':'shOfficialV1:team', PHOTO=flowTest?
 const flowToken=flowTest?'official-flowtest':'official-local', safetyKey=flowTest?'treasureOfficialFlowSafetyAccepted':'treasureOfficialSafetyAccepted';
 const mission1={id:1,category:'협동',title:'인간 조각상',place:'지도자 지정 장소',intro:'팀원들과 커다란 별 모양을 완성하세요!',description:'5~7명이 함께 별 모양을 만든 후, 완성된 자세를 사진으로 제출하세요.',type:'photo',hint:'팀원들이 힘을 합쳐 별 모양을 만들어요.',points:100,locked:false};
 const missions=[mission1,
-{id:2,category:'관찰',title:'컬러 헌터',hint:'주변에서 지정된 색상의 물건을 찾아보세요.',description:'지정 색상의 물건을 찾아 사진으로 기록합니다.',type:'photo',points:100,locked:false},
+{id:2,category:'관찰',title:'컬러 헌터',hint:'주변에서 지정된 색상의 물건을 찾아보세요.',description:'파란색 물건 세 종류를 한 장에 담습니다.',type:'photo',points:100,locked:false},
 {id:3,category:'도전',title:'댄스 외우기',hint:'16박자, 8개의 동작을 기억하세요.',description:'동작 순서를 익히고 팀원들과 함께 재현합니다.',type:'pose',points:100,locked:false},
 {id:4,category:'탐험',title:'자연 탐험대',hint:'자연물의 특징을 관찰하세요.',description:'안전하게 관찰한 자연물의 사진과 특징을 제출합니다.',type:'photo',points:100,locked:false},
-{id:5,category:'추리',title:'비밀암호',hint:'팀원들이 단서를 나누어 기억하세요.',description:'공개되는 단서를 기억해 네 자리 암호를 해독합니다.',type:'code',points:100,locked:false},
+{id:5,category:'추리',title:'비밀암호',hint:'팀원들이 단서를 나누어 기억하세요.',description:'공개되는 단서를 기억해 네 단서로 계산한 네 자리 암호를 해독합니다.',type:'code',points:100,locked:false},
 {id:6,category:'협동',title:'인간 알파벳',hint:'팀원들과 하나의 글자를 표현하세요.',description:'지정된 알파벳을 팀원들과 함께 만들고 촬영합니다.',type:'photo',points:100,locked:false},
 {id:7,category:'협동',title:'하나의 목소리',hint:'편안한 목소리로 리듬과 선율을 맞추세요.',description:'동요 선율을 듣고 팀원들과 함께 따라 부릅니다.',type:'audio',points:100,locked:false},
 {id:8,category:'관찰',title:'관찰의 달인',hint:'작은 특징을 놓치지 마세요.',description:'주변 물건을 관찰해 색과 모양에 관한 설명을 제출합니다.',type:'photo',points:100,locked:false},
-{id:9,category:'협동',title:'팀워크 싱크로',hint:'같은 순간에 같은 동작!',description:'세 번의 동작 신호에 팀원들이 동시에 움직입니다.',type:'pose',points:100,locked:false},
+{id:9,category:'협동',title:'팀워크 싱크로',hint:'같은 순간에 같은 동작!',description:'네 번의 동작 신호에 팀원들이 동시에 움직입니다.',type:'pose',points:100,locked:false},
 {id:10,category:'창의',title:'원근법의 비밀',hint:'카메라 위치를 활용해 재미있는 착시 사진을 만드세요.',description:'안전한 평지에서 원근법을 활용한 협동 사진을 촬영합니다.',type:'photo',points:100,locked:false}];
 const get=()=>{try{return JSON.parse(localStorage.getItem(KEY)||'null')}catch{return null}};
 const set=t=>{localStorage.setItem(KEY,JSON.stringify(t));return t};
@@ -26,7 +26,7 @@ const completeMission=(id,result)=>{
  const t=get();if(!t)throw Error('팀 등록이 필요합니다.');if(!Number.isInteger(id)||id<2||id>10||result?.mission!==id||result?.passed!==true)throw Error('미션 합격 결과를 확인할 수 없습니다.');
  const kind=missions[id-1].type;if(kind==='photo'||kind==='pose'){if(result.source!=='vision'||result.clear!==true||result.matched!==true)throw Error('이미지 판정 결과를 확인할 수 없습니다.')}
  else if(kind==='code'){if(result.source!=='code'||result.correct!==true)throw Error('암호를 확인해 주세요.')}
- else if(kind==='audio'){if(result.source!=='voice-local'||!Number.isInteger(result.matchedRounds)||result.matchedRounds<3||result.matchedRounds>4)throw Error('참여 구간을 확인해 주세요.')}
+ else if(kind==='audio'){if(result.source!=='voice-local'||!Number.isInteger(result.matchedRounds)||result.matchedRounds<4||result.matchedRounds>4)throw Error('참여 구간을 확인해 주세요.')}
  if(!t.done[id-1]){t.done[id-1]=true;t.score=t.done.filter(Boolean).length*100;}
  t.pending=(t.pending||[]).filter(x=>x!==id);t.message='MISSION '+String(id).padStart(2,'0')+' 자동 승인 완료!';
  if(t.done.every(Boolean)&&t.lightningDone)t.finalApproved=true;return set(t);

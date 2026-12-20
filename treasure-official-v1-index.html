@@ -6,7 +6,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#123c69">
-<title>AI 트레저헌터 정식판 V2.2</title>
+<title>AI 트레저헌터 정식판 V2.3</title>
  
 
 
@@ -1359,7 +1359,7 @@ function moveMission(direction){
  cards[Math.max(0,Math.min(cards.length-1,index+direction))]?.scrollIntoView({behavior:'smooth',block:'nearest',inline:'center'});
 }
 
-function missionPage(id){const url=Number(id)===1?'mission-01.html?v=official22':'mission-all.html?mission='+Number(id)+'&v=official22';return url+(Official.flowTest?'&flowtest=1':'')}
+function missionPage(id){const url=Number(id)===1?'mission-01.html?v=official23':'mission-all.html?mission='+Number(id)+'&v=official23';return url+(Official.flowTest?'&flowtest=1':'')}
 function shSelectMission(id){
  id=Number(id);if(!Number.isInteger(id)||id<1||id>10||!state||state.done?.[id-1]||state.pending?.includes(id)||!sessionStorage.getItem(Official.safetyKey))return;
  if(state.done.filter(Boolean).length>=6&&!state.lightningDone){shLightning(true);return;}shFx('select');openOfficialArrival(id);
@@ -2082,13 +2082,16 @@ body:has(#game:not(.hidden)){background:radial-gradient(ellipse at top,#245e50,#
 @media(prefers-reduced-motion:reduce){.shOpeningCard,#shStart{animation:none}}
 </style>
 
-<audio id="shMusic"  loop preload="none"></audio><button id="shSound" hidden type="button" aria-label="배경음악 음소거" onclick="shToggleSound()">♫</button>
+<audio id="shMusic" src="bg.mp3?v=official23" loop preload="auto" playsinline></audio><button id="shSound" hidden type="button" aria-label="배경음악 음소거" onclick="shToggleSound()">♫</button>
 <script>
 const shAudio=$('shMusic');
 let shMuted=sessionStorage.getItem('shOfficialMusicMuted')==='1';
-function shMainVisible(){return !document.hidden && $('shOpening').hidden && !$('game').classList.contains('hidden') && $('exploreMapCard').classList.contains('hidden') && $('missionPopup').hidden && $('treasure').classList.contains('hidden') && !$('shCameraScreen') && !$('lightningNotice') && !$('shRulesPanel') && !shRegistering;}
-function shSyncMusic(){const main=shMainVisible();if($('shSound').hidden===main)$('shSound').hidden=!main;shAudio.volume=.35;const symbol=shMuted?'🔇':'♫';if($('shSound').textContent!==symbol)$('shSound').textContent=symbol;$('shSound').setAttribute('aria-label',shMuted?'배경음악 켜기':'배경음악 음소거');if(main&&!shMuted){if(shAudio.paused)shAudio.play().catch(()=>{});}else if(!shAudio.paused)shAudio.pause();}
-function shToggleSound(){shMuted=!shMuted;sessionStorage.setItem('shOfficialMusicMuted',shMuted?'1':'0');shSyncMusic();}
+function shMainVisible(){return !document.hidden && $('shOpening').hidden && !$('game').classList.contains('hidden') && $('exploreMapCard').classList.contains('hidden') && $('missionPopup').hidden && $('treasure').classList.contains('hidden') && !$('shCameraScreen') && !$('lightningNotice') && !$('shRulesPanel') && !$('shReward') && !shRegistering;}
+let musicPending=false,musicBlocked=false;
+function shSyncMusic(){const main=shMainVisible();const btn=$('shSound');if(btn.hidden===main)btn.hidden=!main;shAudio.volume=.32;const symbol=shMuted?'🔇':musicBlocked?'♫ ▶':'♫';if(btn.textContent!==symbol)btn.textContent=symbol;btn.setAttribute('aria-label',shMuted?'배경음악 켜기':musicBlocked?'배경음악 재생':'배경음악 음소거');
+ if(main&&!shMuted){if(shAudio.paused&&!musicPending&&!musicBlocked){musicPending=true;shAudio.play().then(()=>{musicBlocked=false}).catch(()=>{musicBlocked=true;btn.textContent='♫ ▶';btn.setAttribute('aria-label','배경음악 재생')}).finally(()=>{musicPending=false;if(!shMainVisible()||shMuted)shAudio.pause()})}}else if(!shAudio.paused)shAudio.pause();
+}
+function shToggleSound(){if(musicBlocked&&!shMuted){musicBlocked=false;shSyncMusic();return}shMuted=!shMuted;musicBlocked=false;sessionStorage.setItem('shOfficialMusicMuted',shMuted?'1':'0');shSyncMusic();}
 function shEnter(){shFx("click");sessionStorage.setItem('shOfficialOpeningSeen','1');const o=$('shOpening');o.classList.add('shClosing');setTimeout(()=>{o.hidden=true;document.querySelector('main').inert=false;document.querySelector('header').inert=false;shSyncMusic();},650);}
 let shRegistering=false;
 const pilotCode=$('pilotCode'),pilotRemember=$('pilotRemember'),pilotForget=$('pilotForget');
@@ -2114,7 +2117,7 @@ async function shJoinWithMusic(){
 }
 
 const shMusicObserver=new MutationObserver(shSyncMusic);shMusicObserver.observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['class','hidden']});
-document.addEventListener('visibilitychange',shSyncMusic);window.addEventListener('pagehide',()=>shAudio.pause());window.addEventListener('pageshow',shSyncMusic);document.addEventListener('pointerup',e=>{if(!e.target.closest('#shSound'))shSyncMusic();});
+document.addEventListener('visibilitychange',shSyncMusic);window.addEventListener('pagehide',()=>shAudio.pause());window.addEventListener('pageshow',shSyncMusic);document.addEventListener('pointerup',e=>{if(!e.target.closest('#shSound')){musicBlocked=false;shSyncMusic();}});
 if((/\/mission-(?:01|all)\.html/.test(document.referrer)||new URLSearchParams(location.search).has('return'))&&sessionStorage.getItem('shOfficialOpeningSeen')){$('shOpening').hidden=true;$('shSound').hidden=false;}else{document.querySelector('main').inert=true;document.querySelector('header').inert=true;}
 const dots=document.createElement('div');dots.id='shDots';$('missionPosition').after(dots);function shUpdateDots(){const cards=Array.from($('missions').children);dots.replaceChildren(...cards.map(c=>{const d=document.createElement('span');d.className=c.classList.contains('focused')?'active':'';return d;}));}new MutationObserver(shUpdateDots).observe($('missions'),{childList:true,subtree:true,attributes:true,attributeFilter:['class']});shUpdateDots();
 </script>
@@ -2227,8 +2230,8 @@ function shGemReward(i,last){
 }
 </script>
 <style>#game #missions article.mission.done[data-id][data-kind],#game #missions article.mission.done[data-id][data-kind].focused{filter:grayscale(1)!important;animation:none!important;box-shadow:none!important;opacity:.85!important}#game #missions article.mission.done .mission-status{display:block;text-align:center;font-weight:900;letter-spacing:2px}</style>
-<style>#officialBadge{position:fixed;z-index:25000;top:4px;left:6px;border:1px solid #9f8048;border-radius:6px;background:#0b1929;color:#f3d798;font-size:10px;padding:3px 6px;pointer-events:none}#officialAdmin{position:fixed;z-index:25000;top:4px;right:6px;background:#1a3447;color:#fff2c2;font-size:11px;padding:6px 9px;border:1px solid #cba75e;border-radius:8px;text-decoration:none}#officialArrival{position:fixed;inset:0;z-index:33000;background:#020916dd;display:grid;place-items:center;padding:18px}#officialArrival section{padding:25px;background:#102c42;border:2px solid #e1bf74;border-radius:20px;width:min(100%,430px);text-align:center}#officialArrival h2{color:#f9db87}#officialArrival button{display:block;width:100%;margin-top:12px}#game:has(#officialAdmin){} </style><div id="officialBadge">정식판 V2.2 · AI 자동 판정 테스트</div><a id="officialAdmin" href="admin-test.html" target="_blank" rel="noopener">지도자 테스트 · 번개 미션</a><script>
-if(Official.flowTest){$('officialBadge').textContent='V2.2 · 진행 흐름 테스트 (AI 생략)';$('officialAdmin').href='admin-test.html?flowtest=1';}
+<style>#officialBadge{position:fixed;z-index:25000;top:4px;left:6px;border:1px solid #9f8048;border-radius:6px;background:#0b1929;color:#f3d798;font-size:10px;padding:3px 6px;pointer-events:none}#officialAdmin{position:fixed;z-index:25000;top:4px;right:6px;background:#1a3447;color:#fff2c2;font-size:11px;padding:6px 9px;border:1px solid #cba75e;border-radius:8px;text-decoration:none}#officialArrival{position:fixed;inset:0;z-index:33000;background:#020916dd;display:grid;place-items:center;padding:18px}#officialArrival section{padding:25px;background:#102c42;border:2px solid #e1bf74;border-radius:20px;width:min(100%,430px);text-align:center}#officialArrival h2{color:#f9db87}#officialArrival button{display:block;width:100%;margin-top:12px}#game:has(#officialAdmin){} </style><div id="officialBadge">정식판 V2.3 · AI 자동 판정 테스트</div><a id="officialAdmin" href="admin-test.html" target="_blank" rel="noopener">지도자 테스트 · 번개 미션</a><script>
+if(Official.flowTest){$('officialBadge').textContent='V2.3 · 진행 흐름 테스트 (AI 생략)';$('officialAdmin').href='admin-test.html?flowtest=1';}
 Promise.resolve(officialInitReady).catch(()=>{}).finally(()=>{
  document.getElementById('shStart').disabled=false;
  document.documentElement.classList.remove('shBoot','shBootReturning');
