@@ -1,9 +1,11 @@
 /* 정식판 1차 연결 테스트 — 모든 상태는 현재 브라우저에만 저장됩니다. */
 (() => {
 'use strict';
-const flowTest=new URLSearchParams(location.search).get('flowtest')==='1';
-const KEY=flowTest?'shOfficialV21:flowTeam':'shOfficialV1:team', PHOTO=flowTest?'shOfficialV21:flowPhoto':'shOfficialV1:photo';
-const flowToken=flowTest?'official-flowtest':'official-local', safetyKey=flowTest?'treasureOfficialFlowSafetyAccepted':'treasureOfficialSafetyAccepted';
+const params=new URLSearchParams(location.search),flowTest=params.get('flowtest')==='1',venue=params.get('venue')||'',live=!flowTest&&params.get('mode')==='live'&&!!venue;
+const liveTokenKey='sh_official_live_token'+venue+':';
+const link=url=>{const u=new URL(url,location.href);if(live){u.searchParams.set('mode','live');u.searchParams.set('venue',venue)}else if(flowTest)u.searchParams.set('flowtest','1');return u.href};
+const KEY=live?'shOfficialLive:'+venue:flowTest?'shOfficialV21:flowTeam':'shOfficialV1:team', PHOTO=flowTest?'shOfficialV21:flowPhoto':'shOfficialV1:photo';
+const flowToken=flowTest?'official-flowtest':'official-local', safetyKey=live?'shOfficialLiveSafety:'+venue:flowTest?'treasureOfficialFlowSafetyAccepted':'treasureOfficialSafetyAccepted';
 const mission1={id:1,category:'협동',title:'인간 조각상',place:'지도자 지정 장소',intro:'팀원들과 커다란 별 모양을 완성하세요!',description:'5~7명이 함께 별 모양을 만든 후, 완성된 자세를 사진으로 제출하세요.',type:'photo',hint:'팀원들이 힘을 합쳐 별 모양을 만들어요.',points:100,locked:false};
 const missions=[mission1,
 {id:2,category:'관찰',title:'컬러 헌터',hint:'주변에서 지정된 색상의 물건을 찾아보세요.',description:'파란색 물건 세 종류를 한 장에 담습니다.',type:'photo',points:100,locked:false},
@@ -54,11 +56,28 @@ window.Official={get,set,create,applyAIResult,completeMission,completeFlowTest,m
 // Remove any photo retained by the previous teacher-review pilot.
 try{clearPhoto();const old=get();if(old?.pending?.includes(1)){old.pending=old.pending.filter(x=>x!==1);old.message='1번 미션을 AI 자동 판정으로 다시 진행해 주세요.';set(old)}}catch{}
 const original=window.fetch.bind(window);
+const ops=async(action,body)=>{const headers={'Content-Type':'application/json','x-venue':venue,'x-team-token':localStorage.getItem(liveTokenKey)||''};const r=await original('/api/official-field/'+action,{method:body===undefined?'GET':'POST',headers,...(body===undefined?{}:{body:JSON.stringify(body)})});const j=await r.json();if(!r.ok)throw Error(j.error||'운영 서버 오류');if(j.team)set(j.team);return j};
+const arrive=async id=>ops('arrive',{id});
+const liveGet=async()=> (await ops('me')).team;
+Object.assign(window.Official,{live,venue,link,arrive,cipher:async()=> (await ops('cipher',{})).nums,token:()=>localStorage.getItem(liveTokenKey)||'',canArrive:id=>!live||get()?.arrivals?.includes(id)});
+if(live)Object.assign(window.Official,{
+ applyAIResult:async result=>{if(!result.team?.done?.[0])throw Error('서버 승인 확인 실패');return set(result.team)},
+ completeMission:async(id,result)=>{if([5,7].includes(id)){if(result.passed!==true)throw Error('조건 확인 필요');return (await ops('local-complete',{id,answer:result.answer,matchedRounds:result.matchedRounds})).team}if(!result.team?.done?.[id-1])throw Error('서버 승인 확인 실패');return set(result.team)},
+ acknowledgeLightning:async()=> (await ops('lightning',{})).team,
+ finishExpedition:async()=> (await ops('finish',{})).team
+});
 window.fetch=async(url,opt={})=>{
+if(live&&typeof url==='string'&&['ai-status','ai-review','mission-review'].includes(url)){const h=new Headers(opt.headers||{});h.delete('X-Treasure-Test-Code');h.set('x-official-live','1');h.set('x-venue',venue);h.set('x-team-token',localStorage.getItem(liveTokenKey)||'');return original(url==='ai-status'?'ai-status?live=1':url,{...opt,headers:h})}
 if(typeof url!=='string'||!url.startsWith('/api/'))return original(url,opt);
 const reply=(body,status=200)=>new Response(JSON.stringify(body),{status,headers:{'Content-Type':'application/json'}});
 try{
  const b=opt.body?JSON.parse(opt.body):{};
+ if(live){
+ if(url==='/api/config'){const j=await ops('config');return reply({...j,testMode:false,missions:missions.map((m,i)=>({...m,...j.stations[i]}))})}
+ if(url==='/api/join'){const j=await ops('join',b);localStorage.setItem(liveTokenKey,j.token);return reply(j)}
+ if(url==='/api/me'){return reply(await ops('me'))}
+ return reply({error:'실제 운영은 지정된 미션 화면에서 진행하세요.'},403);
+ }
  if(url==='/api/config')return reply({open:true,testMode:true,missions});
  if(url==='/api/join'){const n=Number(b.team);if(!Number.isInteger(n)||n<1||n>40||!String(b.name||'').trim())throw Error('팀 번호와 이름을 확인하세요.');return reply({token:flowToken,team:create(n,String(b.name).trim().slice(0,25))});}
  const t=get();if(!t)return reply({error:'팀 인증이 만료되었습니다.'},403);

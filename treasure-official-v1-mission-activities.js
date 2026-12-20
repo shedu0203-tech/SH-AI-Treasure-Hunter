@@ -39,15 +39,15 @@ function mount(panel,id,back){
  window.addEventListener('pagehide',dispose,{once:true});
  Official.mountFlowTest($('missionActions'),id,back,()=>{dispose();passed=true;primary.disabled=true;retry.hidden=true;opts.hidden=true;body.querySelectorAll('button,input,textarea').forEach(e=>e.disabled=true)});
  document.addEventListener('visibilitychange',()=>{if(document.hidden&&running&&!passed){sequence++;controller?.abort();stopMedia();storedImages=[];running=false;body.querySelectorAll('img').forEach(x=>x.removeAttribute('src'));set('화면이 전환되어 미션을 중단했습니다. 다시 시작하세요.');opts.querySelectorAll('input').forEach(e=>e.disabled=false);body.querySelectorAll('video').forEach(e=>{e.srcObject=null;e.hidden=true});primary.disabled=true;primary.hidden=false;retry.hidden=true;if($('listenMelody'))$('listenMelody').disabled=false;const c=opts.querySelector('input[type=checkbox]');if(c)c.dispatchEvent(new Event('change'))}},{passive:true});
- function complete(result){
+ async function complete(result){
   if(disposed||passed)return;
-  try{Official.completeMission(id,result);passed=true;running=false;stopMedia();storedImages=[];body.innerHTML='<div class="taskVisual"><div class="large">💎</div><h2>MISSION CLEAR</h2><p>보석 1개 · +100점</p></div>';opts.hidden=true;primary.hidden=true;retry.hidden=true;if($('flowPass'))$('flowPass').disabled=true;set('자동 판정 완료 · 메인으로 돌아갑니다.');returnTimer=setTimeout(()=>location.replace(back),1700)}catch(e){running=false;primary.disabled=false;set(e.message)}
+  try{await Official.completeMission(id,result);passed=true;running=false;stopMedia();storedImages=[];body.innerHTML='<div class="taskVisual"><div class="large">💎</div><h2>MISSION CLEAR</h2><p>보석 1개 · +100점</p></div>';opts.hidden=true;primary.hidden=true;retry.hidden=true;if($('flowPass'))$('flowPass').disabled=true;set('자동 판정 완료 · 메인으로 돌아갑니다.');returnTimer=setTimeout(()=>location.replace(back),1700)}catch(e){running=false;primary.disabled=false;set(e.message)}
  }
  if(Official.get()?.done?.[id-1]){primary.hidden=true;set('이미 완료한 미션입니다.');return}
  function visionControls(previewAvailable=()=>false){
   opts.innerHTML='<label class="consentRow"><input id="taskConsent" type="checkbox"><span>촬영 및 AI 분석에 동의한 팀원만 촬영합니다. 사진은 AI 서비스에 전송되며 이 앱에 저장하지 않습니다. 얼굴은 보이지 않아도 됩니다.</span></label><label id="taskCodeLabel">AI 테스트 코드<input id="taskCode" type="password" maxlength="128" autocomplete="off" placeholder="운영자 설정 코드"></label>';
   const code=$('taskCode'),consent=$('taskConsent');let ready=false;
-  code.value=readCode();$('taskCodeLabel').hidden=!!code.value;
+  code.value=Official.live?'LIVE':readCode();$('taskCodeLabel').hidden=!!code.value;
   function refresh(){primary.disabled=running||passed||(!previewAvailable()&&(!ready||!consent.checked||!code.value.trim()));retry.disabled=running||!ready||!consent.checked||!code.value.trim()}
   refresh();retry.disabled=true;consent.onchange=()=>{if(!consent.checked){sequence++;controller?.abort();stopMedia();storedImages=[];body.querySelectorAll('img').forEach(x=>x.removeAttribute('src'));retry.hidden=true;running=false;set('동의가 취소되었습니다.')}refresh()};code.oninput=refresh;
   fetch('ai-status',{cache:'no-store'}).then(r=>r.json()).then(j=>{ready=j.ready===true;set(ready?'동의 후 미션을 시작하세요.':'AI 미설정: '+(j.missing||[]).join(', '));refresh()}).catch(()=>set('AI 연결 상태를 확인할 수 없습니다.'));
@@ -61,8 +61,8 @@ function mount(panel,id,back){
     const j=await r.json();if(!still(token))return;
     if(!r.ok){if(r.status===401){forgetCode();code.value='';$('taskCodeLabel').hidden=false}throw Error(j.error||'AI 연결 실패')}
     if(j.mission!==id||typeof j.passed!=='boolean')throw Error('AI 응답을 확인할 수 없습니다.');
-    safeStore('treasureAiPilotCode',code.value.trim());$('taskCodeLabel').hidden=true;
-    if(j.passed){complete(j);return}
+    if(!Official.live)safeStore('treasureAiPilotCode',code.value.trim());$('taskCodeLabel').hidden=true;
+    if(j.passed){await complete(j);return}
     storedImages=[];body.querySelectorAll('img').forEach(x=>x.removeAttribute('src'));set(j.reason||'미션 조건을 더 잘 보여 주세요.');primary.hidden=false;primary.textContent='다시 도전';
    }catch(e){if(!still(token))return;set(e.message||'AI 판정 오류');retry.hidden=false}
    finally{if(still(token)&&!passed){running=false;consent.disabled=false;code.disabled=false;refresh()}}
@@ -86,15 +86,15 @@ function mount(panel,id,back){
   let code='',round=0,timer=0;primary.textContent='단서 공개 시작';
   body.innerHTML='<div class="taskVisual"><div id="cipherClues" class="large">? ? ? ?</div><p id="cipherHint">A·B·C·D를 한 명씩 맡아 기억하세요. 4초마다 다음 단서가 공개됩니다.</p></div><input id="cipherAnswer" inputmode="numeric" maxlength="4" placeholder="네 자리 비밀암호" hidden>';
   const clues=$('cipherClues'),answer=$('cipherAnswer'),hint=$('cipherHint');
-  primary.onclick=()=>{
+  primary.onclick=async()=>{
    if(passed||disposed)return;
    if(round===2){
     if(!/^\d{4}$/.test(answer.value.trim())){set('네 자리 숫자를 입력하세요.');return}
-    if(answer.value.trim()===code){complete({mission:id,source:'code',passed:true,correct:true});return}
+    if(answer.value.trim()===code){complete({mission:id,source:'code',passed:true,correct:true,answer:answer.value.trim()});return}
     set('암호가 다릅니다. 새 단서에 도전하세요.');round=0;primary.textContent='새 단서 공개';answer.hidden=true;return;
    }
    if(running)return;running=true;round=1;primary.disabled=true;answer.hidden=true;answer.value='';
-   const nums=Array.from(crypto.getRandomValues(new Uint32Array(4)),x=>2+x%7),[a,b,c,d]=nums;
+   let nums;try{nums=Official.live?await Official.cipher():Array.from(crypto.getRandomValues(new Uint32Array(4)),x=>2+x%7)}catch(e){running=false;round=0;primary.disabled=false;set(e.message);return}const [a,b,c,d]=nums;
    code=[(a+b)%10,Math.abs(b-c),(c*d)%10,(d+a)%10].join('');
    const token=++sequence;let i=0;
    function next(){if(!still(token))return;if(i<4){clues.textContent='ABCD'[i]+' = '+nums[i];hint.textContent=(i+1)+' / 4 · 맡은 숫자를 기억하세요.';i++;timer=setTimeout(next,4000)}else{clues.textContent='? ? ? ?';hint.textContent='위의 네 가지 규칙으로 암호를 계산하세요.';answer.hidden=false;primary.disabled=false;primary.textContent='암호 확인';running=false;round=2;set('')}}
