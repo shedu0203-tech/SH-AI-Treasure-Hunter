@@ -1,0 +1,129 @@
+/* V27 — readable split-screen and a clearer, responsive AR capture flow. */
+#game.on{--screenSlot:clamp(208px,32dvh,350px);--studentLabel:39px}
+#game .broadcastPane{padding-top:3px;padding-bottom:4px;background:linear-gradient(135deg,#102b53,#281d56 68%,#251b4c);border-bottom:3px solid #b7f1ff}
+#game .boardViewLabel{height:36px;flex:none;padding:0 6px 5px}
+#game .viewTitle{gap:9px}
+#game .viewTitle strong{font-size:clamp(17px,4.5vw,23px);font-weight:1000;letter-spacing:-.035em;line-height:1.15;color:#fff;text-shadow:0 2px 3px #0b102d}
+#game .boardViewLabel .viewTitle{color:#fff}
+#game .boardViewLabel .screenGlyph{width:21px;height:14px;border:2px solid #bdf4ff;box-shadow:0 0 7px #75deff}
+#game .screenGlyph:after{bottom:-5px;border-color:#bdf4ff}
+#game .liveIndicator{font-size:12px;color:#daffd2}
+#game #miniBoard{font-size:12px;min-height:28px;padding:3px 9px;background:linear-gradient(#4072a0,#18416b);border-color:#badfff}
+#game .studentViewLabel{height:var(--studentLabel);padding:0 10px;background:linear-gradient(90deg,#512677,#472465 55%,#2d1d55);border-top:2px solid #fde6a8;border-bottom:2px solid #bb8eff;box-shadow:inset 0 1px 0 #f9d8ff70}
+#game .studentViewLabel .phoneGlyph{width:13px;height:20px;border:2px solid #ffe9ac;border-radius:3px}
+#game .studentViewLabel .phoneGlyph:after{border-color:#ffe9ac}
+#game .studentViewLabel .viewTitle strong{color:#fff3c6;text-shadow:0 2px 2px #28143c}
+#game .studentViewLabel>span{font-size:clamp(12px,3.4vw,15px);font-weight:900;color:#fff9e2;background:#271943;border:1px solid #e0bdff99;border-radius:12px;white-space:nowrap;padding:3px 9px}
+#game .broadcastEvent{font-size:12px;color:white;font-weight:900}
+#game .broadcastEvent small{font-size:11px}
+#game .broadcastScore .teamScore small{font-size:clamp(12px,3vw,16px)}
+#game .broadcastScore .clock small{font-size:10px}
+#game .liveZone b{font-size:clamp(13px,4vw,23px)}
+#game .liveZone small{font-size:clamp(9px,2.5vw,13px)}
+#game .hudInfo .playerTag{font-size:13px;font-weight:900;color:white;padding-right:10px}
+#game .hudInfo>div button{font-size:11px;min-height:27px}
+#game #statusStrip{font-size:12px;line-height:1.2;padding:2px 8px;color:#e8fff4}
+#game .arenaPhoneHeader strong{color:#fff;font-size:clamp(15px,4.5vw,22px)}
+#game .arenaPhoneHeader span{font-size:12px;color:#f8ffcc}
+#game .phoneZone .zonePlaceText,#game .phoneZone .zoneMini{font-size:clamp(9px,2.6vw,13px);color:#fff;font-weight:900}
+#game .phoneZone b{font-size:clamp(17px,5vw,26px)}
+#game .arenaPhoneFoot{font-size:11px;min-height:20px;color:#fff}
+#game .arenaPhoneFoot b{font-size:11px;color:#efffb9}
+#game .travelDestination strong{font-size:clamp(18px,5vw,25px)}
+#game .travelDestination p{font-size:clamp(14px,4vw,18px);font-weight:900;color:#fff}
+#game .travelDestination small{font-size:12px;font-weight:700;color:#fff}
+#game[data-phase=walk2] .zoneInput label{font-size:13px;color:#fff;line-height:1.15}
+#game .trialCode{font-size:11px}
+#game .trialCode b{font-size:17px}
+#game .energyHud .personal{font-size:13px}
+#game .energyHud #myScore{font-size:clamp(21px,5.8vw,29px)}
+#game .controlDeck button b,#game .controlDeck #powerLabel{font-size:clamp(12px,3.5vw,16px)}
+#game .feedline{font-size:11px;color:#f6eaff}
+#setup #characterGrid .character b{font-size:clamp(12px,3.5vw,16px)}
+#board .boardNav .brand small{display:inline-block;font-size:clamp(15px,2.2vw,24px);padding:4px 8px;background:#192c57;color:white;border-radius:10px;border:1px solid #a8dfff}
+#board .boardTeamScore small{font-size:clamp(13px,2.1vw,20px)}
+/* Keep both screen labels visible but prioritize the live camera while hunting. */
+#game[data-phase=hunt]{--screenSlot:clamp(185px,27dvh,285px)}
+#game[data-phase=hunt] #stage{padding:3px 6px 4px;gap:3px;overflow:hidden;justify-content:space-between}
+#game .arHuntHeader{padding:3px 8px;min-height:24px;background:#191639e8}
+#game .arHuntHeader b,#game .arHuntHeader span{font-size:clamp(13px,3.7vw,16px);line-height:1.15}
+#game .discoveryNotice{position:relative;flex:none;display:flex;align-items:center;justify-content:center;gap:8px;max-width:100%;padding:3px 13px;background:linear-gradient(90deg,#44376aee,#251944e8);color:#fff;border:1px solid #ffe597;border-radius:16px;box-shadow:0 0 15px #fcba6b60;line-height:1.2}
+#game .discoveryNotice strong{font-size:clamp(16px,4.5vw,20px);letter-spacing:-.04em;font-weight:1000;color:#ffed9e;text-shadow:0 2px 2px #4c2866}
+#game .discoveryNotice span{font-size:13px;font-weight:900}
+#game .discoveryNotice.gripped{visibility:hidden}
+#game .arField{min-height:65px;max-height:none;padding:0;flex:1}
+#game .arField .singlePickup{width:clamp(84px,26vw,142px);height:clamp(72px,15dvh,124px)}
+#game .arField .singlePickup .arItemLabel{font-size:14px;color:#fff;padding:4px 8px;border-radius:17px}
+#game .arField .singlePickup .arItemLabel b{font-size:clamp(14px,4vw,17px)}
+#game .arField .singlePickup .arItemLabel small{font-size:13px}
+#game .arField .singlePickup.activePickup canvas{filter:drop-shadow(0 0 10px #fcffa5) drop-shadow(0 0 18px var(--itemColor))}
+#game .arChestDock{min-height:0;flex:none}
+#game .dropBox.arChest{width:clamp(164px,52vw,236px);height:clamp(72px,12.8dvh,123px)}
+#game .arChest img{transition:filter .18s ease;transform:none!important}
+#game .arChest .dropTitle{font-size:clamp(13px,3.9vw,16px);padding:3px 10px;bottom:0;clip-path:none;border-radius:15px;background:#152344eb;color:white;box-shadow:0 2px 4px #100f29}
+#game .arChest .chestMouth{display:none;position:absolute;z-index:3;left:51%;top:53.5%;width:43%;height:23%;transform:translate(-50%,-50%);border:2px dashed #e9ffb0;border-radius:50%;background:radial-gradient(ellipse,#dcffad42,transparent 75%);box-shadow:0 0 13px #e2ff9f,inset 0 0 8px #f8ffb5;pointer-events:none}
+#game .arChest.armed .chestMouth{display:block;animation:mouthPulse 1.15s ease-in-out infinite}
+#game .arChest.over .chestMouth,#game .arChest.depositing .chestMouth{border-style:solid;border-color:#fff7c3;background:radial-gradient(ellipse,#fffab5a6,#c7ff6e44 58%,transparent 80%);box-shadow:0 0 12px #fff7a3,inset 0 0 9px #fff;animation:none}
+@keyframes mouthPulse{50%{opacity:.64}}
+#game .arChest.depositing .chestGlow{border-color:#fff7b7;box-shadow:0 0 32px #fff7b7,inset 0 0 15px #fff7b7;animation:none}
+#game .arChest.deposited img{animation:chestSettle .48s ease-out}
+@keyframes chestSettle{0%{filter:brightness(1.9) drop-shadow(0 0 25px #c7ff99)}100%{filter:brightness(1) drop-shadow(0 0 10px #7feaff)}}
+#game[data-phase=hunt] #grabHint{width:min(100%,490px);padding:5px 8px;font-size:clamp(14px,3.7vw,16px);line-height:1.2;color:#fff;font-weight:900;text-align:center;border:1px solid #d4c5ff;background:#18152fe8;box-shadow:0 2px 4px #110d28}
+#game[data-phase=hunt] #grabHint.ready{color:#f4ffda;border-color:#edffba;background:#163d35ed;box-shadow:0 0 10px #8defa54a}
+#game #handCursor{width:31px;height:31px;z-index:6;border:2px solid #fff;box-shadow:0 0 12px #61ebff;will-change:left,top}
+#game #handCursor:after{inset:10px;background:#efffffbb}
+#game #handCursor.holding{width:38px;height:38px;border:2px solid #ffedaa;box-shadow:0 0 14px #ffdf95}
+#game #carryGhost{width:clamp(74px,21vw,106px);height:clamp(74px,21vw,106px);will-change:left,top;filter:drop-shadow(0 0 10px var(--heldColor))}
+#game #carryGhost b{font-size:13px;color:#fff;text-shadow:0 2px 2px #201244,0 0 8px var(--heldColor)}
+#game #depositGem{width:clamp(74px,21vw,106px);height:clamp(74px,21vw,106px);z-index:9;will-change:transform,opacity}
+#game #depositGem.fall{animation:gemLand27 .46s cubic-bezier(.18,.7,.3,1) forwards}
+@keyframes gemLand27{
+ 0%{transform:translate(-50%,-50%) scale(1);opacity:1}
+ 66%{transform:translate(calc(-50% + var(--dropDX)),calc(-50% + var(--dropDY))) scale(.68);opacity:1}
+ 88%{opacity:.95}
+ 100%{transform:translate(calc(-50% + var(--dropDX)),calc(-50% + var(--dropDY) + var(--dropDepth))) scale(.16);opacity:0}
+}
+#game .collectionToast{position:absolute;z-index:9;left:50%;bottom:24%;width:max-content;max-width:94%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:2px;border:2px solid #f5ffcf;border-radius:20px;background:linear-gradient(180deg,#365f62f4,#172e46f4);box-shadow:0 0 30px var(--collectColor),0 3px 4px #07191e;padding:9px 20px;pointer-events:none;text-align:center}
+#game .collectionToast[hidden]{display:none}
+#game .collectionToast strong{font-size:clamp(19px,6vw,29px);font-weight:1000;color:#e6ffd0;text-shadow:0 0 10px var(--collectColor),0 2px 3px #0a3032}
+#game .collectionToast small{font-size:14px;font-weight:900;color:white}
+#game .collectionToast.pop{animation:collected27 1.05s ease both}
+@keyframes collected27{0%{scale:.7;opacity:0}17%{scale:1.08;opacity:1}32%,84%{scale:1;opacity:1}100%{scale:.96;opacity:0}}
+@media(min-width:750px) and (min-height:620px){
+ #game.on{--screenSlot:clamp(220px,33dvh,355px);--studentLabel:40px}
+ #game[data-phase=hunt]{--screenSlot:clamp(195px,27dvh,285px)}
+ #game .boardViewLabel{height:37px}
+ #game .broadcastEvent{font-size:13px}
+ #game .controlDeck button b{font-size:15px}
+}
+@media(max-width:749px) and (max-height:690px){
+ #game.on{--screenSlot:clamp(158px,27dvh,190px);--studentLabel:31px}
+ #game[data-phase=hunt]{--screenSlot:clamp(155px,24dvh,178px)}
+ #game .boardViewLabel{height:30px}
+ #game .viewTitle strong{font-size:16px}
+ #game .boardViewLabel .screenGlyph{width:16px;height:11px}
+ #game .studentViewLabel>span{font-size:11px;padding:2px 6px}
+ #game .liveIndicator{font-size:10px}
+ #game #miniBoard{min-height:24px;font-size:11px}
+ #game .broadcastEvent{height:17px;font-size:10px}
+ #game .broadcastEvent small{font-size:9px}
+ #game .hudInfo .playerTag,#game #statusStrip{font-size:11px}
+ #game .dropBox.arChest{height:70px}
+ #game .arField .singlePickup{height:66px}
+ #game[data-phase=hunt] #grabHint{font-size:13px;padding:4px 5px}
+ #game .discoveryNotice{padding:2px 9px}
+ #game .discoveryNotice strong{font-size:15px}
+ #game .discoveryNotice span{font-size:12px}
+ #game .arHuntHeader b,#game .arHuntHeader span{font-size:12px}
+}
+@media(max-height:500px) and (orientation:landscape){
+ #game.on{--screenSlot:158px;--studentLabel:32px;min-height:600px}
+ #game[data-phase=hunt]{--screenSlot:158px}
+}
+@media(prefers-reduced-motion:reduce){#game .arChest.armed .chestMouth{animation:none}#game .collectionToast.pop{animation:none}}
+/* Prevent the item from overlapping the chest on short phone viewports. */
+#game[data-phase=hunt] .pickupGrid.arField{min-height:85px;flex:1 1 85px}
+#game .arField .singlePickup{translate:0 -30%;max-height:92%}
+@media(max-width:749px) and (max-height:690px){
+ #game[data-phase=hunt] .pickupGrid.arField{min-height:70px;flex-basis:70px}
+}

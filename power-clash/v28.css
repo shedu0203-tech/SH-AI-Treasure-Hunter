@@ -1,0 +1,52 @@
+/* V28: spectator = electric blue; player = warm violet. */
+#game .broadcastPane{background:linear-gradient(145deg,#08283f,#095079 56%,#061b36);border-bottom:4px solid #92faff;box-shadow:0 2px 8px #17c8ff70}
+#game .broadcastArena{background:radial-gradient(ellipse at center,#247f9d,#102c50 70%);border:1px solid #7aeaff7a}
+#game .boardViewLabel{background:linear-gradient(90deg,#07547c,#0b385d);border-bottom:1px solid #9ef7ff60;border-radius:8px 8px 0 0}
+#game .boardViewLabel strong{color:#e0fcff;text-shadow:0 2px 3px #002d48}
+#game .broadcastEvent{background:#063857;color:#f4ffff}
+#game .studentViewLabel{background:linear-gradient(90deg,#74296d,#522544 65%,#442335);border-top:2px solid #ffdf91;border-bottom:2px solid #ffb9e2}
+#game .studentViewLabel strong{color:#fff3cf}
+#game .cameraViewport .hud{background:linear-gradient(90deg,#60285d,#3f244e)}
+#game[data-phase=select] #cameraViewport,#game[data-phase=walk2] #cameraViewport{background:radial-gradient(ellipse at 50% 45%,#69426f,#3b265b 63%,#2b193e)}
+#game .foot{background:linear-gradient(#4f285a,#302141);border-top:2px solid #e9aff0}
+#game .cameraViewport #statusStrip{background:#352144;color:#f6e6ff}
+#game .chestMouth{border:2px dashed #d7ffba!important;background:radial-gradient(ellipse,#b8ff8740,#9bffc222 66%,transparent 75%);box-shadow:0 0 22px #b2ff91!important}
+#game .arChest.over .chestMouth,#game .arChest.depositing .chestMouth{border-style:solid!important;background:radial-gradient(ellipse,#e2ff9cd9,#a4ffb44a 65%,transparent 78%);box-shadow:0 0 34px #ddffa2,inset 0 0 13px #fff!important}
+#game .arChest.armed img{filter:brightness(1.15) drop-shadow(0 0 12px #bdff89)}
+#game .arChest.armed .dropTitle{background:#285849;color:#f4ffd4;box-shadow:0 0 8px #baffad}
+#game .arChest.depositing img{filter:brightness(1.45) drop-shadow(0 0 18px #d6ff99)}
+#game .clashresult .itemIcon,#board .clashresult .itemIcon{width:45px;height:45px;object-fit:contain;filter:drop-shadow(0 0 7px var(--weaponColor))}
+.clashresult small{color:#fff5ba;font-size:12px;font-weight:900}
+#game .weaponChoice .utilityIcon{width:56px;height:56px;display:grid;place-items:center}
+#game .weaponChoice .utilityIcon img{width:55px;height:55px;object-fit:contain;filter:drop-shadow(0 0 8px var(--utility))}
+#game .weaponChoice b{font-size:17px;color:white}
+#game .weaponChoice small{font-size:13px;color:#f8e7ff}
+#game #rivalList [data-rival] .itemIcon{width:32px;height:32px;object-fit:contain}
+#liveFx,#boardFx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:8}
+.combatFeed{position:absolute;z-index:14;top:5px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;gap:3px;align-items:center;width:max-content;max-width:94%;pointer-events:none}
+.combatFeed[hidden]{display:none}
+.combatLine{display:flex;align-items:center;gap:5px;min-height:27px;max-width:100%;padding:2px 10px 2px 4px;border:1px solid var(--eventColor);border-radius:17px;background:linear-gradient(115deg,#0d1b32f5,#1c2140ee);box-shadow:0 0 13px color-mix(in srgb,var(--eventColor),transparent 40%);font-size:clamp(11px,2.7vw,15px);font-weight:850;color:#fff;white-space:nowrap;text-shadow:0 1px 3px #090c20}
+.combatLine span{overflow:hidden;text-overflow:ellipsis;max-width:40vw}
+.combatLine strong{color:var(--eventColor);font-size:inherit}
+.combatLine img{height:25px;width:25px;object-fit:contain;filter:drop-shadow(0 0 5px var(--eventColor))}
+.attackLine{border-width:2px;}
+#board .combatFeed{top:10px}
+#board .combatLine{font-size:clamp(15px,2.1vw,24px);padding:4px 14px 4px 6px;border-radius:28px}
+#board .combatLine img{width:43px;height:43px}
+.avatarEffect,.avatarPickup{position:absolute;left:50%;transform:translateX(-50%);pointer-events:none;z-index:15}
+.avatarEffect{bottom:-16px;padding:1px 4px;background:#083c54;color:#e5ffff;border:1px solid #9ff8ff;border-radius:6px;white-space:nowrap;font-size:9px;font-weight:950;box-shadow:0 0 6px #72e6ff}
+.avatarPickup{top:-14px;width:27px;height:27px;background:#1c2543dd;border-radius:50%;border:1px solid var(--pickupColor);box-shadow:0 0 8px var(--pickupColor);animation:pickupBadge .4s ease-out}
+.avatarPickup img{width:100%;height:100%;object-fit:contain}
+.avatarEffect[hidden],.avatarPickup[hidden]{display:none}
+.stunned .avatarEffect{background:#843319;border-color:#ffb46a;color:#fff0c2;box-shadow:0 0 6px #ff8d39}
+.stunned .liveAvatar,.stunned .boardAvatar{filter:grayscale(.45) drop-shadow(0 0 7px #ff9c46)!important;animation:stunGlow 1s ease-in-out infinite}
+.iceLocked .liveAvatar,.iceLocked .boardAvatar{filter:saturate(.25) drop-shadow(0 0 7px #70ecff)!important}
+#board .avatarEffect{bottom:-15px;font-size:12px}
+#board .avatarPickup{width:34px;height:34px;top:-20px}
+@keyframes stunGlow{50%{filter:brightness(1.5) grayscale(.3) drop-shadow(0 0 12px #ffb15c)}}
+@keyframes pickupBadge{from{opacity:0;scale:.3}to{opacity:1;scale:1}}
+@media(max-width:749px){#game .combatFeed{top:2px}.combatLine{min-height:22px;font-size:11px;gap:3px;padding:1px 5px}.combatLine img{width:20px;height:20px}.avatarPickup{width:22px;height:22px;top:-10px}}
+@media(prefers-reduced-motion:reduce){.stunned .liveAvatar,.stunned .boardAvatar,.avatarPickup{animation:none}}
+/* Keep the commentator banner away from the central match clock. */
+#game #liveCombatFeed{top:auto;bottom:5px}
+#game .broadcastArena:before{background:radial-gradient(ellipse,#3988ad60,#0d386c75 75%);}

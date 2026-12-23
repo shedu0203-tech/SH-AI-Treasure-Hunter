@@ -1,0 +1,19 @@
+/* Original CORE RUSH wordmark, matched to the existing crystal arena. */
+#home .v22hero .v22title{position:relative;isolation:isolate;width:100%;padding-bottom:4px}
+#home .v22hero .v22title:before{content:"";position:absolute;z-index:-1;left:50%;bottom:1%;width:min(94%,640px);height:76%;transform:translateX(-50%);background:radial-gradient(ellipse at center,#d6c0ff36 0%,#2817528c 40%,transparent 75%);pointer-events:none}
+#home .v22hero h1{position:relative;width:max-content;max-width:100%;margin:0 auto;transform:rotate(-4deg) skewX(-7deg);font-family:Impact,"Arial Black","Noto Sans",sans-serif;font-size:clamp(50px,15vw,128px);font-weight:1000;letter-spacing:-.055em;line-height:.75;text-align:left;filter:drop-shadow(0 8px 0 #1a1348) drop-shadow(0 14px 13px #0c092b99)}
+#home .v22hero h1 .coreWord,#home .v22hero h1 .rushWord{display:block;line-height:.82;letter-spacing:-.055em;font-size:1em;text-shadow:none;background-clip:text;-webkit-background-clip:text;-webkit-text-fill-color:transparent;paint-order:stroke fill;-webkit-text-stroke:1px #e8fcff;filter:drop-shadow(0 3px 0 #145f92) drop-shadow(0 5px 0 #472f85) drop-shadow(0 0 11px #63e7ff99)}
+#home .v22hero h1 .coreWord{background-image:linear-gradient(180deg,#fff 0%,#d3faff 30%,#6adaff 47%,#1d91ec 51%,#7ce9ff 76%,#45a1f4 100%);margin-left:6%}
+#home .v22hero h1 .rushWord{font-size:1.12em;background-image:linear-gradient(180deg,#fff9db 0%,#ffe8a0 26%,#ffc54e 46%,#f39431 50%,#ffe084 74%,#ffba38 100%);-webkit-text-stroke:1px #fff4c6;filter:drop-shadow(0 4px 0 #ad5a25) drop-shadow(0 6px 0 #543168) drop-shadow(0 0 12px #ffdc69aa)}
+#home .titleKorean{font-size:clamp(17px,5vw,26px);letter-spacing:.3em;padding-left:.3em;font-weight:1000;color:#fff4cd;text-shadow:0 2px 7px #1b1044,0 0 10px #e8c17b;margin-top:15px}
+#home .v22hero .v22title p{margin-top:4px;color:#fff;font-weight:800;text-shadow:0 2px 4px #1e123d}
+#home .homeMusic{min-height:32px;align-self:center;width:max-content;padding:5px 17px;border:1px solid #bad8ff88;border-radius:18px;background:#2a2142c9;color:#f4ecff;font-size:12px;font-weight:800}
+#home .homeMusic[aria-pressed=true]{background:#45557d;border-color:#98eaff;box-shadow:0 0 10px #79d2ff80}
+#matchIntro .introBrand{letter-spacing:.11em;font-size:clamp(29px,7vw,57px);font-style:italic;font-weight:1000;color:#ffebaa;text-shadow:0 3px 0 #a26b35,0 0 27px #fac66b80}
+#game .clock small{color:#fff3c3;letter-spacing:.045em}
+#game.criticalTime .clock{border-color:#ffbc72;box-shadow:0 0 17px #ff9d52a9}
+#board .boardNav .brand{color:#8ce9ff}
+#board .boardNav .brand>b,#setup .lobbyHead>span>b{color:#ffcf6d}
+#home .v22landing .landingControls{gap:7px}
+@media(min-width:840px){#home .v22hero .v22title{margin-bottom:17px}#home .v22hero h1{font-size:clamp(70px,10vw,145px)}#home .v22landing .landingControls{gap:13px}}
+@media(max-height:690px) and (max-width:839px){#home .v22hero h1{font-size:clamp(44px,12vw,74px)}#home .titleKorean{margin-top:10px;font-size:17px}#home .homeMusic{min-height:27px;padding:3px 12px}}

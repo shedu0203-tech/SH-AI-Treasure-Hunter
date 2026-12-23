@@ -1,0 +1,17 @@
+/* POWER CLASH — energy stadium finish. Preserves established five-zone topology. */
+#game .liveCourt,#game .phoneArena,#game .travelMap,#board .court{background-image:url(art/arena-power-v32.webp);background-size:100% 100%;background-position:center;background-color:#152837}
+#game .broadcastArena:before{background:linear-gradient(90deg,#071320b0,#10233355,#071320b0),url(art/arena-power-v32.webp) center/cover}
+#game .liveCourt,#game .phoneArena,#game .travelMap,#board .court{border-color:#81d9e6!important;box-shadow:0 3px 0 #0a263b,0 0 18px #50d9ed35,inset 0 0 12px #15223580}
+#game .liveCourt:before{background:linear-gradient(0deg,#07152260,transparent 22%,transparent 80%,#0b203137)}
+#game .broadcastEvent{background:linear-gradient(90deg,#112235,#203c54,#112235);box-shadow:inset 0 1px 0 #79b2cf60}
+#game[data-phase=select] #cameraViewport,#game[data-phase=walk2] #cameraViewport{background:radial-gradient(ellipse at 50% 60%,#315264,#152c47 58%,#10182e)}
+#game[data-phase=select] #stage,#game[data-phase=walk2] #stage{background:radial-gradient(ellipse at 50% 45%,#4f9bc82b,transparent 68%)}
+#game .arenaPhoneHeader{border-color:#77cde3;border-bottom-color:#244661;background:linear-gradient(180deg,#42647d,#25445e 49%,#172e45 50%,#263e57);box-shadow:0 2px 9px #05152570}
+#game .arenaPhoneFoot{background:#152c45dc;color:#e0f7ff;box-shadow:inset 0 1px 0 #8fc8dc50}
+#game .phoneZone:not(.open),#game .liveZone:not(.open),#game .travelPin:not(.target),#board .map-zone:not(.open){background:linear-gradient(165deg,#192b43e8,#0e1b30db);border-color:#90b5c590!important;color:#e3f1ff;opacity:.83!important}
+#game .phoneZone.open,#game .liveZone.open,#game .travelPin.target,#board .map-zone.open{background:radial-gradient(ellipse at 50% 10%,color-mix(in srgb,var(--zc),#f6ffdc 48%),color-mix(in srgb,var(--zc),#19384b 65%) 40%,#132938e6 90%);box-shadow:0 3px 0 #082033,0 0 16px color-mix(in srgb,var(--zc),transparent 20%),inset 0 2px 1px #fff8}
+#game .phoneZone b,#game .liveZone b,#board .map-zone b{color:#fff;text-shadow:0 2px 2px #071b2b,0 0 6px #182c40}
+#game .result{background:radial-gradient(ellipse at center,#285770ca,#142239ed 70%),url(art/arena-power-v32.webp) center/cover}
+/* Make the map a separate game field while keeping student-vs-screen colors distinct. */
+#game .mapDirection{background:#123247e6;color:#e5f5ff;box-shadow:0 1px 3px #0a1429}
+#matchMusic{display:none}

@@ -1304,8 +1304,70 @@ async function fieldOps(req,res,u){
 }
 
 // End of isolated official V1 static route.
+
+// POWER CLASH V108: exact public demo resource allowlist; no live event APIs changed.
+const powerClashFiles = Object.freeze({
+  "v23.css": "text/css; charset=utf-8",
+  "energy-crew-zone-signs.pdf": "application/pdf",
+  "v25.css": "text/css; charset=utf-8",
+  "v29.css": "text/css; charset=utf-8",
+  "v26.css": "text/css; charset=utf-8",
+  "v22.css": "text/css; charset=utf-8",
+  "v32.css": "text/css; charset=utf-8",
+  "audio-v24.js": "application/javascript; charset=utf-8",
+  "game.js": "application/javascript; charset=utf-8",
+  "v27.css": "text/css; charset=utf-8",
+  "visuals.js": "application/javascript; charset=utf-8",
+  "v33.css": "text/css; charset=utf-8",
+  "v31.css": "text/css; charset=utf-8",
+  "index.html": "text/html; charset=utf-8",
+  "v24.css": "text/css; charset=utf-8",
+  "v28.css": "text/css; charset=utf-8",
+  "vendor/hand_landmarker.task": "application/octet-stream",
+  "vendor/vision_bundle.js": "application/javascript; charset=utf-8",
+  "vendor/mediapipe-package.json": "application/json; charset=utf-8",
+  "vendor/LICENSE.txt": "text/plain; charset=utf-8",
+  "art/crew-v18-six.png": "image/png",
+  "art/guardians-v16.png": "image/png",
+  "art/phantom.png": "image/png",
+  "art/crew-v18-four.png": "image/png",
+  "art/gym-map-v23.webp": "image/webp",
+  "art/gym-v21.webp": "image/webp",
+  "art/crew-icons-v26.webp": "image/webp",
+  "art/crew-sprites-v22.webp": "image/webp",
+  "art/team.webp": "image/webp",
+  "art/arena-power-v32.webp": "image/webp",
+  "art/guardian.png": "image/png",
+  "art/nova.png": "image/png",
+  "art/arena-crystal-v26.webp": "image/webp",
+  "art/guardians-v14.png": "image/png",
+  "art/guardians-v17.png": "image/png",
+  "art/pulse.png": "image/png",
+  "art/solar.png": "image/png",
+  "art/energy-chest-v21.webp": "image/webp",
+  "art/arena-v14.png": "image/png",
+  "art/crew-splash-v22.webp": "image/webp",
+  "art/arena-game-v25.webp": "image/webp",
+  "vendor/wasm/vision_wasm_nosimd_internal.js": "application/javascript; charset=utf-8",
+  "vendor/wasm/vision_wasm_nosimd_internal.wasm": "application/wasm",
+  "vendor/wasm/vision_wasm_internal.js": "application/javascript; charset=utf-8",
+  "vendor/wasm/vision_wasm_internal.wasm": "application/wasm"
+});
+async function powerClashStatic(req,res,u){
+  if(req.method!=='GET'&&req.method!=='HEAD'){res.writeHead(405,{'Allow':'GET, HEAD'});return res.end();}
+  if(u.pathname==='/power-clash'){res.writeHead(302,{'Location':'/power-clash/','Cache-Control':'no-store'});return res.end();}
+  const name=u.pathname.slice('/power-clash/'.length)||'index.html';
+  if(!Object.prototype.hasOwnProperty.call(powerClashFiles,name))return send(res,404,{error:'무료체험 파일 없음'});
+  const file=path.join(root,'power-clash',name);
+  try{const stat=await fs.promises.stat(file);if(!stat.isFile())return send(res,404,{error:'무료체험 파일 없음'});
+  res.writeHead(200,{'Content-Type':powerClashFiles[name],'Content-Length':stat.size,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});
+  if(req.method==='HEAD')return res.end();
+  const stream=fs.createReadStream(file);stream.on('error',()=>res.destroy());stream.pipe(res);
+  }catch(e){if(!res.headersSent)return send(res,404,{error:'무료체험 파일 없음'});res.destroy();}
+}
 async function route(req,res){try{
 const u=new URL(req.url,'http://localhost');
+if(u.pathname==='/power-clash'||u.pathname.startsWith('/power-clash/'))return await powerClashStatic(req,res,u);
 if(u.pathname.startsWith(fieldOpsPrefix))return await fieldOps(req,res,u);
 if(u.pathname=== '/treasure-official-v1'){res.writeHead(302,{'Location':officialV1Prefix,'Cache-Control':'no-store'});return res.end();}
 if(u.pathname===officialV1Prefix+'ai-status'){
@@ -1360,7 +1422,7 @@ if(admin&&req.method==='GET')return send(res,200,{items});
 if(req.method!=='POST')return send(res,405,{error:'POST만 허용'});
 const b=await read(req);
 if(admin){const item=items.find(x=>x.id===b.id);if(!item)return send(res,404,{error:'상담 없음'});if(b.action==='delete')items=items.filter(x=>x.id!==b.id);else if(b.action==='memo'&&typeof b.memo==='string'){item.memo=b.memo.slice(0,2000);}else if(['신규','상담 진행 중','계약 완료','종료'].includes(b.status))item.status=b.status;else return send(res,400,{error:'상태 확인'});}
-else{const clean=(v,n)=>typeof v==='string'?v.trim().slice(0,n):'';const institution=clean(b.institution,100),contact=clean(b.contact,60),phone=clean(b.phone,40);const category=b.category==='DREAM UP CAMP'?'DREAM UP CAMP':'AI ADVENTURE';const allowed=category==='DREAM UP CAMP'?['하나되기 프로젝트','미래과학 탐험대','에코 챌린지','드림온 클래스','액티브 페스티벌','캠프 패키지 상담']:['트레저헌터','프로젝트 X','이스케이프 제로','배틀아레나'];const programs=Array.isArray(b.programs)?[...new Set(b.programs.filter(x=>allowed.includes(x)))]:[];const product=clean(b.product,50);if(!institution||!contact||!phone||!programs.length||!(category==='DREAM UP CAMP'?['상담 후 결정','찾아가는 체험형','당일 캠프','1박 2일','2박 3일']:['전문 지도자 방문형','당일 대여형','월간 이용권','연간 이용권','상담 후 결정']).includes(product)||b.consent!==true)return send(res,400,{error:'필수 항목과 동의를 확인하세요'});if(items.length>=2000)return send(res,503,{error:'접수 한도 초과'});items.unshift({id:crypto.randomUUID(),created:new Date().toISOString(),institution,contact,phone,category,programs,product,people:clean(b.people,20),date:clean(b.date,30),note:clean(b.note,1000),status:'신규',consent:true});}
+else{const clean=(v,n)=>typeof v==='string'?v.trim().slice(0,n):'';const institution=clean(b.institution,100),contact=clean(b.contact,60),phone=clean(b.phone,40);const category=b.category==='DREAM UP CAMP'?'DREAM UP CAMP':'AI ADVENTURE';const allowed=category==='DREAM UP CAMP'?['하나되기 프로젝트','미래과학 탐험대','에코 챌린지','드림온 클래스','액티브 페스티벌','캠프 패키지 상담']:['트레저헌터','프로젝트 X','이스케이프 제로','배틀아레나','파워 클래시'];const programs=Array.isArray(b.programs)?[...new Set(b.programs.filter(x=>allowed.includes(x)))]:[];const product=clean(b.product,50);if(!institution||!contact||!phone||!programs.length||!(category==='DREAM UP CAMP'?['상담 후 결정','찾아가는 체험형','당일 캠프','1박 2일','2박 3일']:['전문 지도자 방문형','당일 대여형','월간 이용권','연간 이용권','상담 후 결정']).includes(product)||b.consent!==true)return send(res,400,{error:'필수 항목과 동의를 확인하세요'});if(items.length>=2000)return send(res,503,{error:'접수 한도 초과'});items.unshift({id:crypto.randomUUID(),created:new Date().toISOString(),institution,contact,phone,category,programs,product,people:clean(b.people,20),date:clean(b.date,30),note:clean(b.note,1000),status:'신규',consent:true});}
 await durableWrite(file,items);return send(res,200,{ok:true});}
 if(u.pathname==='/api/master/venues'){
 let savedVenueId=null;
@@ -1596,3 +1658,4 @@ async function pxConnect(req,res,u,v){
 let queue=Promise.resolve();
 async function start(){venues=await restoreStorage();http.createServer((req,res)=>{const pathname=new URL(req.url,'http://localhost').pathname;if(pathname.startsWith('/api/class-maker/')||pathname.startsWith('/api/rowing-test/')||!pathname.startsWith('/api/')||pathname==='/api/px-connect/mc-speech')return route(req,res);const task=queue.then(()=>route(req,res));queue=task.catch(()=>{});}).listen(PORT,()=>console.log('Supabase storage ready; listening on '+PORT));}
 start().catch(e=>{console.error('Storage startup failed:',e.message);process.exit(1)});
+

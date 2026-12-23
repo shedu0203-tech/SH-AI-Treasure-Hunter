@@ -1,0 +1,75 @@
+/* V24 | unified playable game art direction */
+#setup{--teamAccent:#69dfff;background:radial-gradient(ellipse at 8% 12%,#13466b55,transparent 57%),linear-gradient(128deg,#040814,#11152b 54%,#070c18)}
+#setup[data-team=red]{--teamAccent:#ff7098}
+#setup .v24lobby{max-width:650px;width:100%;padding:14px 14px 28px;background:transparent;border:0;box-shadow:none}
+#setup .lobbyHead{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-bottom:10px;border-bottom:1px solid #a8e9ff44}
+.lobbyHead>span:nth-child(2){font-size:14px;letter-spacing:.09em;font-weight:950}.lobbyHead>span:nth-child(2) b{color:#74e8ff}.lobbyHead button{padding:7px 17px;min-height:36px;font-size:13px;clip-path:polygon(0 0,90% 0,100% 25%,100% 100%,10% 100%,0 75%);border-radius:0}.lobbyLive{font-size:12px;font-weight:850;color:#c7ff83}
+#setup .lobbyTitle{margin:12px 0 13px}#setup .lobbyTitle h2{font-size:clamp(31px,8vw,48px);margin:0;line-height:1.05;font-style:italic;font-weight:1000;color:#e9faff;text-shadow:0 2px 0 #407fa5,0 0 18px #51c4ff80;letter-spacing:-.045em}#setup .lobbyTitle p{color:#b6cbe2;margin:6px 0 0;font-size:14px}
+#setup .v24lobby section{border-radius:0;border:0;background:none;padding:0;margin:0 0 13px;box-shadow:none}
+#setup .loadout{position:relative;display:grid;grid-template-columns:1.05fr .95fr;gap:0;isolation:isolate;border:1px solid #70dff755!important;clip-path:polygon(0 0,96% 0,100% 6%,100% 100%,4% 100%,0 94%);background:linear-gradient(116deg,#173651b8,#0d1729f7 66%,#22223b)!important;padding:10px!important}
+.selectedHero{height:clamp(160px,36vw,230px);position:relative;isolation:isolate;overflow:hidden;--hc:#66e5ff}
+.selectedHero:before{content:"";position:absolute;inset:3% 2%;background:radial-gradient(ellipse at 50% 48%,color-mix(in srgb,var(--hc),transparent 62%),transparent 68%);filter:blur(4px)}
+.heroHalo{position:absolute;inset:10% 13%;border:1px solid var(--hc);border-radius:50%;box-shadow:0 0 15px var(--hc),inset 0 0 14px color-mix(in srgb,var(--hc),transparent 70%);transform:rotate(-23deg) scale(.92);opacity:.7}
+.heroHalo:after{content:"";position:absolute;inset:7px;border:1px dashed var(--hc);border-radius:50%;animation:spin 14s linear infinite}
+.lobbyAvatar,.phoneAvatar{background-image:url(art/crew-sprites-v22.webp);background-position:var(--ax,0%) var(--ay,0%);background-size:500% 200%;background-repeat:no-repeat;display:block}
+.lobbyAvatar{width:100%;height:100%;position:absolute;inset:0;filter:drop-shadow(0 8px 6px #000) drop-shadow(0 0 7px var(--hc));animation:lobbyHeroIn .4s ease-out both}
+@keyframes lobbyHeroIn{from{opacity:0;transform:translateX(-12px) scale(.96)}to{opacity:1;transform:translateX(0) scale(1)}}
+.heroDetails{position:relative;display:flex;justify-content:center;align-items:flex-start;flex-direction:column;padding:12px 0 8px 10px;gap:5px;border-left:1px solid #bbe7ff35}
+.heroDetails>span:first-child{font-size:13px;color:#8ac5db;font-weight:800}.heroDetails strong{font-size:clamp(28px,8vw,43px);line-height:1.01;font-weight:1000;letter-spacing:-.04em;color:#fff;text-shadow:0 2px 5px #000}
+#setup .heroDetails p{font-size:13px;color:#d3e8f2;margin:2px 0 6px}.heroBonus{background:linear-gradient(115deg,#304728,#183c47);color:#d5ffa1;padding:7px 10px;font-size:12px;font-weight:850;clip-path:polygon(0 0,91% 0,100% 25%,100% 100%,9% 100%,0 75%)}
+#setup #characterGrid{grid-column:1/-1;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;margin:7px 0 0;min-height:0}
+#setup #characterGrid .character{display:flex;flex-direction:column;min-width:0;min-height:0;background:#081321;border:1px solid #71abc650;border-radius:0;overflow:hidden;padding:0;transform:none}
+#setup #characterGrid .character.chosen{outline:1px solid var(--hc);border-color:var(--hc);box-shadow:0 0 11px var(--hc)}
+#setup #characterGrid .character .heroSprite{width:100%;height:auto;aspect-ratio:1;min-height:0;flex:0 0 auto;border:0;margin:0;transform:none;box-shadow:none;border-radius:0}
+#setup #characterGrid .character>span:last-child{padding:3px 1px;display:flex;align-items:center;justify-content:center;min-height:20px;width:100%;background:#090f1f}
+#setup #characterGrid .character b{font-size:clamp(11px,3vw,14px);line-height:1.2;color:#d3e5f2;white-space:nowrap;margin:0}
+#setup #characterGrid .character small{display:none}#setup #characterGrid .character.chosen>span:last-child{background:color-mix(in srgb,var(--hc),#081321 73%)}#setup #characterGrid .character.chosen b{color:#fff}
+#setup .teamIdentity{border-top:1px solid #8ce3ff50!important;border-bottom:1px solid #8ce3ff50!important;padding:11px 0!important;background:linear-gradient(90deg,#162b3e88,transparent)!important}
+#setup .sectionlabel{font-size:14px;font-weight:900;color:#dbeaff;letter-spacing:.015em;margin:0 0 6px}
+#setup #teams{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+#setup #teams button{position:relative;display:flex;align-items:center;justify-content:center;gap:9px;padding:9px;min-height:48px;border:1px solid #4c7a9d;border-radius:0;clip-path:polygon(0 0,94% 0,100% 18%,100% 100%,6% 100%,0 82%);background:linear-gradient(135deg,#163e66,#0e182c);color:#bbe9ff}
+#setup #teams button[data-team=red]{background:linear-gradient(135deg,#621e48,#241329);border-color:#ab466a;color:#ffd2e0}
+#setup #teams button.chosen{box-shadow:inset 0 0 18px #62dfff50;border-color:#8de6ff;color:#fff}#setup #teams button[data-team=red].chosen{box-shadow:inset 0 0 18px #ff598966;border-color:#ff9ab5}
+.teamEmblem{font-size:19px;text-shadow:0 0 12px currentColor}#setup #teams b{font-size:17px}
+#setup .nicknameLabel{display:block;margin-top:12px}#setup .nickname{width:100%;margin:0;border-radius:0;border:1px solid #86b7d0a0;background:#081324;padding:11px 13px;font-size:16px;min-height:44px;box-shadow:inset 4px 0 0 var(--teamAccent)}
+.nickError{font-size:12px;color:#ff929c;min-height:6px;margin:2px 0 7px}.nickError:empty{height:2px;min-height:2px}
+#setup #players{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;margin:0}#setup #players button{min-height:35px;border-radius:0;padding:5px;background:#0a1424;border:1px solid #7597aa55}#setup #players button.chosen{color:#fff;border-color:var(--teamAccent);background:color-mix(in srgb,var(--teamAccent),#071628 75%);box-shadow:inset 0 0 10px #b5f6ff26}
+.gameOptions{border:1px solid #5b9fb277;background:#101e31;clip-path:polygon(0 0,98% 0,100% 12%,100% 100%,2% 100%,0 88%);margin-bottom:14px;padding:9px 11px}
+.gameOptions summary{display:flex;justify-content:space-between;gap:7px;cursor:pointer;list-style:none;align-items:center;color:#e8f7ff;font-size:14px;min-height:31px}
+.gameOptions summary:after{content:"＋";color:#90e5ff;font-weight:900}.gameOptions[open] summary:after{content:"−"}.gameOptions summary span{font-size:12px;color:#b8dbeb;margin-left:auto}
+#setup .gameOptions section{padding:8px 0 0;margin:6px 0 0;border-top:1px solid #b3e8ff24;border-radius:0}#setup .gameOptions button,#setup .gameOptions select{min-height:36px;padding:5px;border-radius:0;font-size:14px}#setup .gameOptions button.chosen{background:#25475d;border-color:#74e3ff}
+#setup .lobbyLaunch .primary{position:relative;clip-path:polygon(3% 0,97% 0,100% 20%,100% 80%,97% 100%,3% 100%,0 80%,0 20%);border:1px solid #e0ffb2;background:linear-gradient(105deg,#e3ffa6,#8bffac,#53e4ef);color:#0b2937;font-size:21px;font-weight:1000;min-height:53px;box-shadow:0 0 20px #94ff7d70}
+#setup .lobbyLaunch .note{font-size:11px;color:#b5c5d4;margin:9px 0 0;text-align:center;line-height:1.5}
+#game .trialCode{display:inline-flex;align-items:center;gap:6px;float:right;font-size:11px;color:#d1ffd1;background:#163a35;border:1px solid #6bd7b0a0;border-radius:3px;padding:2px 5px;font-weight:750}#game .trialCode b{font-size:16px;letter-spacing:.1em;font-family:ui-monospace,monospace;color:#d8ff9b}
+#game .zoneInput label{display:flow-root}
+#game .travelMap{height:clamp(105px,21dvh,220px);border-color:#a3e9ff}
+#game .travelPin.target{background:#143858;box-shadow:0 0 16px var(--zc),0 0 0 5px #e1ffff28}
+#game .phoneToken{width:clamp(18px,5vw,34px);height:clamp(22px,6.1vw,40px);background:none;border:0;box-shadow:none;z-index:4;overflow:visible}
+#game .phoneToken .phoneAvatar{height:100%;width:100%;filter:drop-shadow(0 1px 4px #000) drop-shadow(0 0 2px #8be8ff);transform:scaleX(var(--facing,1))}
+#game .phoneToken.red .phoneAvatar{filter:drop-shadow(0 1px 4px #000) drop-shadow(0 0 2px #ff7b9d)}
+#game .phoneToken b{position:absolute;bottom:-1px;left:50%;transform:translateX(-50%);min-width:12px;padding:1px 3px;border-radius:3px;background:#0d2947;color:#fff;font-size:8px}
+#game .phoneToken.red b{background:#7a2948}#game .phoneToken.me{width:clamp(23px,6vw,40px);height:clamp(28px,7vw,48px);z-index:5;outline:1px solid #d2ff91;border-radius:5px;background:#81ff3c1f}
+#game .phoneToken.moving .phoneAvatar{animation:miniRun .3s ease-in-out infinite alternate}
+@keyframes miniRun{from{transform:translateY(0) scaleX(var(--facing,1)) rotate(-4deg)}to{transform:translateY(-3px) scaleX(var(--facing,1)) rotate(4deg)}}
+#game .arField.searching{background:radial-gradient(ellipse at 50% 50%,#12aaba0d,transparent 60%)}
+.scanHUD{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;pointer-events:none;color:#d1ffff;text-shadow:0 2px 8px #000}
+.scanRadar{width:clamp(105px,31vw,178px);aspect-ratio:1;border:1px solid #91ffe3a0;border-radius:50%;display:grid;place-items:center;position:relative;overflow:hidden;background:repeating-radial-gradient(circle,#5af9ce00 0 16%,#7befd34b 16.5% 17%,#5af9ce00 17.5% 31%),radial-gradient(circle,#006e7050,transparent 75%);box-shadow:0 0 25px #5ffbca29}
+.scanRadar i{position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 0deg,transparent 0 71%,#83ffe700 72%,#8bffc18a 99%,#b6ffe7 100%);animation:spin 2.2s linear infinite}
+.scanRadar b{position:absolute;inset:0;background:linear-gradient(90deg,transparent 49.6%,#8afefc60 49.6% 50.4%,transparent 50.4%),linear-gradient(transparent 49.6%,#8afefc60 49.6% 50.4%,transparent 50.4%)}
+.scanRadar span{font-size:24px;color:#c4fff2;text-shadow:0 0 12px #9affee}
+.scanHUD>strong{font-size:clamp(14px,4.3vw,21px);font-weight:950;letter-spacing:.02em;background:#061930b3;padding:4px 12px;border-radius:4px}
+.scanGauge{height:6px;width:clamp(100px,36vw,210px);background:#041d2edb;border:1px solid #b3fff1a0;border-radius:3px;overflow:hidden;box-shadow:0 0 12px #6ffffa32}.scanGauge i{height:100%;display:block;width:var(--scanProgress,0%);background:linear-gradient(90deg,#31d2ef,#c7ff83);transition:width .15s linear;box-shadow:0 0 8px #afffc2}
+#game .arField .singlePickup{width:clamp(100px,33vw,180px);height:clamp(98px,23dvh,170px);animation:revealItem .38s cubic-bezier(.15,.85,.31,1.2) both}
+@keyframes revealItem{from{opacity:.1;filter:brightness(2.6);scale:.3}to{opacity:1;filter:brightness(1);scale:1}}
+#game .arField .singlePickup canvas{width:100%;height:76%;filter:drop-shadow(0 0 20px var(--itemColor)) drop-shadow(0 0 5px var(--itemColor))}
+#game .arField .singlePickup .arItemLabel{background:#061422c4;border:1px solid var(--itemColor);border-radius:5px;padding:3px 8px;box-shadow:0 0 10px var(--itemColor)}
+#game .arHuntHeader b,#game .arenaPhoneHeader strong{font-weight:1000;text-shadow:0 2px 5px #071824}
+#board .map-token{transition:left .5s linear,top .5s linear;filter:drop-shadow(0 3px 2px #0009)}
+#board .map-token .boardAvatar{transform:translateX(-50%) scaleX(var(--facing,1))}
+#board .map-token.moving .boardAvatar{animation:runAction .34s ease-in-out infinite alternate}
+@keyframes runAction{from{transform:translate(-50%,0) scaleX(var(--facing,1)) rotate(-4deg)}to{transform:translate(-50%,-5px) scaleX(var(--facing,1)) rotate(4deg)}}
+#board .map-token.me .token-label{background:#d2ff8b;color:#123b2c;border:1px solid #ecffc9;text-shadow:none}
+#board .map-zone.open{background:#0c2639c4;border-style:solid;box-shadow:0 0 18px var(--zc),inset 0 0 22px #0b334a}
+#board .court{border:1px solid #72dafa80;box-shadow:inset 0 0 25px #001024,0 0 25px #3bcbfc25}
+@media(max-height:690px){#game .travelMap{height:clamp(75px,15dvh,130px)}#game .arField .singlePickup{height:95px;width:100px}.scanRadar{width:85px}.scanHUD{gap:4px}}
+@media(prefers-reduced-motion:reduce){.scanRadar i,.heroHalo:after,#board .map-token.moving .boardAvatar,#game .phoneToken.moving .phoneAvatar{animation:none}}

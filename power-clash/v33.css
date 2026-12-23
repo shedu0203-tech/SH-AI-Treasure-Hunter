@@ -1,0 +1,102 @@
+/* V33: maintain the source map ratio on every viewport. The map itself is the coordinate space. */
+#game.on{--screenSlot:clamp(218px,34dvh,355px)}
+#game[data-phase=hunt]{--screenSlot:clamp(193px,29dvh,300px)}
+#game .broadcastArena{display:flex;flex-direction:column;min-height:0}
+#game .liveMapFrame{position:relative;display:grid;place-items:center;flex:1 1 0;width:100%;min-width:0;min-height:0;container-type:size;z-index:1;padding:1px}
+#game .liveCourt{flex:none;justify-self:center;align-self:center;min-width:0;min-height:0;max-width:none;width:min(100cqw,177.7778cqh);height:min(100cqh,56.25cqw);aspect-ratio:16/9;container-type:inline-size;background-size:100% 100%;border:0;overflow:hidden;box-shadow:0 0 14px #34c9f34a}
+#game .liveZone{width:19%;height:25%;gap:0}
+#game .liveZone b{font-size:clamp(10px,4.2cqw,23px);line-height:1}
+#game .liveZone small{font-size:clamp(8px,2.55cqw,13px);line-height:1.05}
+#game .livePlayer{width:clamp(13px,5.5cqw,38px);height:clamp(15px,6.35cqw,44px)}
+#game .livePlayer.me{width:clamp(17px,6.6cqw,46px);height:clamp(19px,7.4cqw,52px)}
+#game .livePlayer b{font-size:clamp(7px,2.2cqw,11px);line-height:1.05;padding:1px 3px;max-width:18cqw;bottom:-3px}
+#game .livePlayer.me b{max-width:24cqw}
+#game .liveCourt .avatarEffect{font-size:clamp(7px,2.1cqw,10px);bottom:-11px;padding:0 2px}
+#game .liveCourt .avatarPickup{width:clamp(12px,5.4cqw,28px);height:clamp(12px,5.4cqw,28px);top:-8px}
+#game .liveBurst{font-size:clamp(10px,3.5cqw,19px);max-width:36cqw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* Keep acquisition and game-effect messages in the ticker, not across the map. */
+#game .broadcastEvent{height:25px;min-height:25px;position:relative;overflow:hidden;z-index:3;gap:5px;justify-content:flex-start;padding:1px 7px}
+#game .broadcastEvent #liveOpen{margin-left:auto;flex:none}
+#game .broadcastEvent:has(#liveCombatFeed:not([hidden])) #liveEvent{display:none}
+#game #liveCombatFeed{position:static;transform:none;display:flex;flex-direction:row;justify-content:flex-start;align-items:center;flex:1 1 auto;width:auto;max-width:none;min-width:0;overflow:hidden;gap:5px}
+#game #liveCombatFeed[hidden]{display:none}
+#game #liveCombatFeed .combatLine{min-height:20px;max-width:100%;padding:1px 5px;gap:3px;box-shadow:none;border-width:1px;font-size:clamp(9px,2.5vw,12px);overflow:hidden}
+#game #liveCombatFeed .combatLine img{width:16px;height:16px;flex:none}
+#game #liveCombatFeed .combatLine span{max-width:none;min-width:0;flex:0 1 auto;text-overflow:ellipsis;overflow:hidden}
+#game #liveCombatFeed .combatLine strong{white-space:nowrap;flex:none}
+@media(max-width:559px){#game #liveCombatFeed .combatLine:nth-child(n+2){display:none}#game .broadcastScore{position:relative;inset:auto}#game .broadcastScore .hudTop{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)}#game .broadcastScore .scorebar{position:static}}
+/* Foldable/tablet: place score panels at the sides rather than taking up the map's height. */
+@media(min-width:560px){
+ #game.on{--screenSlot:clamp(193px,34dvh,355px)}
+ #game[data-phase=hunt]{--screenSlot:clamp(175px,29dvh,300px)}
+ #game .broadcastArena{display:grid;grid-template-columns:minmax(96px,1fr) minmax(0,3.8fr) minmax(96px,1fr);grid-template-rows:minmax(0,1fr) 25px}
+ #game .broadcastScore,#game .broadcastScore .hudTop{display:contents}
+ #game .broadcastScore .teamScore{grid-row:1;z-index:4;align-self:center;width:100%;max-width:205px;min-width:0;gap:0;padding:0 4px;justify-content:center}
+ #game .broadcastScore .teamScore.blue{grid-column:1;justify-self:center;flex-direction:row}
+ #game .broadcastScore .teamScore.red{grid-column:3;justify-self:center;flex-direction:row-reverse}
+ #game .broadcastScore .teamScore .crest{width:clamp(34px,7vw,68px);height:clamp(34px,7vw,68px)}
+ #game .broadcastScore .teamScore .scoreCoin{min-width:0;flex:1 1 auto;padding:3px 8px;gap:0;margin-left:-6px}
+ #game .broadcastScore .teamScore.red .scoreCoin{margin:0 -6px 0 0}
+ #game .broadcastScore .teamScore span{font-size:clamp(17px,4vw,45px);line-height:1}
+ #game .broadcastScore .teamScore small{font-size:clamp(10px,2.1vw,15px)}
+ #game .broadcastScore .clock{position:absolute;left:50%;top:3px;transform:translateX(-50%);z-index:6;min-height:0;min-width:0;width:auto;padding:3px 8px;font-size:clamp(16px,2.6vw,25px);background:#182743ed;border-color:#d3df8b;border-radius:11px;box-shadow:0 2px 5px #0008}
+ #game .broadcastScore .clock small{font-size:7px;line-height:1.2}
+ #game .broadcastScore .scorebar{position:absolute;top:auto;bottom:26px;left:3%;right:3%;height:3px;margin:0;z-index:5}
+ #game .liveMapFrame{grid-column:2;grid-row:1;align-self:stretch}
+ #game .broadcastEvent{grid-column:1/-1;grid-row:2}
+}
+/* The student map also preserves the exact 16:9 shape, including in short windows. */
+#game[data-phase=select] #stage{container-type:size;justify-content:center}
+#game .phoneArena{container-type:inline-size;flex:none;min-height:0;max-height:none;height:auto;width:min(100%,590px,max(104px,calc((100cqh - 58px)*1.77778)));aspect-ratio:16/9;align-self:center}
+#game .phoneZone{width:23%;height:28%;aspect-ratio:auto;padding:1px;gap:0}
+#game .phoneZone b{font-size:clamp(12px,4.5cqw,24px);line-height:1.05}
+#game .phoneZone .zonePlaceText,#game .phoneZone .zoneMini{font-size:clamp(8px,2.5cqw,13px);line-height:1.1;white-space:nowrap}
+#game .phoneToken{width:clamp(13px,5.5cqw,30px);height:clamp(15px,6.4cqw,36px)}
+#game .phoneToken.me{width:clamp(16px,6.5cqw,38px);height:clamp(18px,7.3cqw,43px)}
+#game .phoneToken b{font-size:clamp(7px,2.1cqw,11px);line-height:1.05}
+#game .travelMap{width:min(100%,360px,calc(clamp(68px,18dvh,180px) * 1.77778));height:auto;aspect-ratio:16/9;flex:none}
+@media(min-width:560px) and (max-height:690px){
+ #game[data-phase=select] #stage{display:grid;grid-template-columns:minmax(100px,1fr) minmax(0,3fr) minmax(100px,1fr);grid-template-rows:minmax(0,1fr);align-items:center;gap:6px}
+ #game[data-phase=select] .arenaPhoneHeader{grid-column:1; flex-direction:column;align-items:flex-start;gap:5px;justify-content:center;padding:8px;min-height:62px}
+ #game[data-phase=select] .arenaPhoneHeader strong{font-size:14px;white-space:normal;line-height:1.25}
+ #game[data-phase=select] .phoneArena{grid-column:2;grid-row:1;justify-self:center;width:min(100%,177.7778cqh,590px)}
+ #game[data-phase=select] .arenaPhoneFoot{grid-column:3;grid-row:1;display:flex;flex-direction:column;justify-content:center;text-align:center;align-items:center;line-height:1.3;padding:7px 4px}
+ #game[data-phase=select] .arenaPhoneFoot b{white-space:normal;line-height:1.3}
+}
+@media(max-width:559px) and (max-height:690px){#game.on{--screenSlot:clamp(186px,32dvh,218px)}#game[data-phase=hunt]{--screenSlot:clamp(167px,28dvh,205px)}#game .boardViewLabel{height:28px}#game .broadcastScore .teamScore .crest{width:36px;height:36px}#game .broadcastScore .teamScore span{font-size:21px}#game .broadcastScore .clock{min-height:30px;font-size:16px;padding:2px 6px}#game .broadcastScore .clock small{font-size:7px}#game .broadcastEvent{height:22px;min-height:22px}}
+/* A full-size spectator view uses the same coordinate space, without stretching. */
+#board .boardMapFrame{display:grid;place-items:center;width:100%;min-width:0;min-height:0;aspect-ratio:16/9}
+#board .court{width:100%;height:auto;min-height:0;max-height:none;flex:none;aspect-ratio:16/9;container-type:inline-size}
+#board .map-token{width:clamp(20px,5.5cqw,70px);height:clamp(23px,6.35cqw,80px)}
+#board .map-token .token-label{font-size:clamp(8px,2cqw,14px)}
+#board .map-token .num{font-size:clamp(8px,1.9cqw,13px)}
+#board .map-zone b{font-size:clamp(12px,4cqw,30px);line-height:1}
+#board .map-zone small{font-size:clamp(9px,2.3cqw,16px);line-height:1.1}
+@media(min-width:900px) and (min-height:600px){#board .boardMapFrame{container-type:size;flex:1 1 0;aspect-ratio:auto}#board .court{width:min(100cqw,177.7778cqh);height:min(100cqh,56.25cqw);max-height:none;flex:none;aspect-ratio:16/9}}
+/* Reserve more actual map area on short, wide displays by shrinking only surrounding chrome. */
+@media(min-width:560px) and (max-height:690px){
+ #game.on{--screenSlot:clamp(200px,38dvh,270px);--studentLabel:27px}
+ #game[data-phase=hunt]{--screenSlot:clamp(168px,29dvh,205px)}
+ #game .broadcastPane{padding:2px 5px 3px}
+ #game .boardViewLabel{height:26px;padding:0 4px 2px}
+ #game .boardViewLabel .viewTitle strong,#game .studentViewLabel .viewTitle strong{font-size:15px}
+ #game .broadcastArena{grid-template-rows:minmax(0,1fr) 23px}
+ #game .broadcastEvent{height:23px;min-height:23px}
+ #game .broadcastScore .scorebar{bottom:23px}
+ #game .broadcastScore .clock{font-size:17px;padding:2px 7px}
+ #game .cameraViewport .hud{padding:1px 7px}
+ #game .hudInfo .playerTag .heroSprite{width:20px;height:20px}
+ #game .hudInfo>div button{min-height:24px;padding:1px 6px}
+ #game .foot{padding:3px 8px max(3px,env(safe-area-inset-bottom));gap:3px}
+ #game .energyHud{padding:1px 9px;min-height:29px}
+ #game .energyHud .personal{font-size:11px;line-height:1.1}
+ #game .energyHud #myScore{font-size:20px;line-height:1}
+ #game .energyTrack{height:4px;margin:1px 0}
+ #game .controlDeck{gap:8px;max-width:620px}
+ #game .controlDeck button{min-height:48px;max-height:54px}
+ #game .controlDeck button .actionIcon{width:33px;height:33px;margin-bottom:-5px}
+ #game .controlDeck button b{min-height:22px;padding:3px 4px 2px;font-size:12px}
+ #game .feedline{display:none}
+ #game[data-phase=select] #stage{padding:2px 5px;gap:5px;}
+}
+@media(max-width:559px){#game .phoneArena{width:min(100%,590px,max(104px,calc((100cqh - 69px)*1.77778)))}}
