@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0c1421"><title>SH AI ADVENTURE · 정식 운영</title><link rel="stylesheet" href="/official-programs.css?v=1"></head>
+<body><header><a id="back" href="/master/">‹</a><div><strong>AI ADVENTURE</strong><small>정식판 운영 · SH EDU COMPANY</small></div><button id="logout" hidden>로그아웃</button></header>
+<main>
+<section id="login" class="panel"><h1>정식판 운영</h1><p>기관 코드와 관리자 PIN을 입력하세요.</p><form id="authForm"><label>기관 코드<input id="venueInput" required maxlength="12" autocomplete="off"></label><label>관리자 PIN<input id="pinInput" type="password" required autocomplete="current-password"></label><button class="gold">운영 메뉴 열기</button></form></section>
+<section id="hub" hidden><div class="venue"><div><small>운영 기관</small><h1 id="venueName"></h1></div><button id="refresh">새로고침</button></div><nav id="tabs" aria-label="프로그램 선택"></nav>
+<section class="hero" id="hero"><div><small id="english"></small><h2 id="programName"></h2><p id="programHint"></p></div><span id="heroIcon" aria-hidden="true"></span></section>
+<div id="nativeStatus" class="panel"></div>
+<section class="panel" id="registerPanel"><h2>정식 행사 등록</h2><form id="register"><label>행사명<input id="eventName" maxlength="80" placeholder="예: 2학년 체험 활동" required></label><div class="row"><label>참가 인원<input type="number" id="people" min="2" max="200" value="20" required></label><label><span id="teamLabel">팀 수</span><input type="number" id="teams" min="1" max="40" value="4" required></label></div><label>장소 (선택)<input id="place" maxlength="100"></label><label class="check"><input type="checkbox" id="ready" required> 참가 기기 및 진행 안전 안내 준비 완료</label><button class="gold">행사 등록</button></form></section>
+<section class="panel"><h2>등록 및 운영 현황</h2><div id="events"></div></section>
+<section class="panel"><h2>종료 기록</h2><div id="history"></div></section>
+</section><p id="status" role="status" aria-live="polite"></p>
+</main><script src="/official-programs.js?v=1"></script></body></html>
