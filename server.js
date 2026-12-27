@@ -829,10 +829,11 @@ async function mcArchive(item){
 
 // Student education video is stored in the existing private media bucket.
 // Never expose the service role, persist a signed URL, or accept arbitrary paths.
-async function powerClashEducation(req,res){
+async function studentEducation(req,res,program){
   if(!master(req)&&!validRemember(req.headers['x-admin-pin'],'master',process.env.ADMIN_PIN))return send(res,401,{error:'마스터 인증 필요'});
   if(!['GET','POST'].includes(req.method))return send(res,405,{error:'GET 또는 POST 필요'});
-  const key='education/power-clash-student-guide.mp4',limit=50*1024*1024,defaultVideo='/power-clash/student-guide-v4.mp4';
+  const config=program==='field'?{key:'education/treasure-student-guide.mp4',defaultVideo:'/treasure-official-v1/student-guide-v2.mp4'}:{key:'education/power-clash-student-guide.mp4',defaultVideo:'/power-clash/student-guide-v4.mp4'};
+  const {key,defaultVideo}=config,limit=50*1024*1024;
   try{
     await mcEnsureBucket();
     const bucket=await (await mcStorage('bucket/'+mcBucket)).json();
@@ -1054,6 +1055,7 @@ async function rowingSignaling(req,res,u){
 // Separate, allowlisted static test package; does not use production APIs.
 const officialV1Prefix='/treasure-official-v1/';
 const officialV1Files=Object.freeze({
+  'student-guide-v2.mp4':'video/mp4',
   'index.html':'text/html; charset=utf-8',
   'mission-01.html':'text/html; charset=utf-8',
   'admin-test.html':'text/html; charset=utf-8',
@@ -1472,7 +1474,8 @@ if(validRemember(req.headers['x-admin-pin'],'master',process.env.ADMIN_PIN))req.
  }
  if(u.pathname==='/venue-admin-test.html'){res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'});return res.end(fs.readFileSync(path.join(root,'venue-admin-test.html')));}
  if(u.pathname==='/api/master/usage')return await usageReport(req,res,u);
- if(u.pathname==='/api/master/power-clash-education')return await powerClashEducation(req,res);
+ if(u.pathname==='/api/master/power-clash-education')return await studentEducation(req,res,'power-clash');
+ if(u.pathname==='/api/master/treasure-education')return await studentEducation(req,res,'field');
  if(['/api/master/heygen-video','/api/master/heygen-video-status','/api/master/heygen-library','/api/master/heygen-storage-check','/api/master/heygen-assignments'].includes(u.pathname))return await heygenVideo(req,res,u);
  if(u.pathname==='/api/master/heygen-speech')return await mcSpeech(req,res,u);
  if(u.pathname==='/api/master/heygen-check')return await heygenCheck(req,res);
