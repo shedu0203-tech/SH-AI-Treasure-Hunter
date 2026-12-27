@@ -826,6 +826,32 @@ async function mcArchive(item){
  const bytes=Buffer.concat(chunks);if(bytes.length<12||bytes.toString('ascii',4,8)!=='ftyp')throw Error('MP4 원본 확인 실패');
  const objectPath=item.id+'.mp4';await mcStorage('object/'+mcBucket+'/'+objectPath,{method:'POST',headers:{'Content-Type':'video/mp4','x-upsert':'true'},body:bytes});item.objectPath=objectPath;item.archivedAt=new Date().toISOString();delete item.videoUrl;
 }
+
+// Student education video is stored in the existing private media bucket.
+// Never expose the service role, persist a signed URL, or accept arbitrary paths.
+async function powerClashEducation(req,res){
+  if(!master(req)&&!validRemember(req.headers['x-admin-pin'],'master',process.env.ADMIN_PIN))return send(res,401,{error:'마스터 인증 필요'});
+  if(!['GET','POST'].includes(req.method))return send(res,405,{error:'GET 또는 POST 필요'});
+  const key='education/power-clash-student-guide.mp4',limit=50*1024*1024;
+  try{
+    await mcEnsureBucket();
+    const bucket=await (await mcStorage('bucket/'+mcBucket)).json();
+    if(bucket.public!==false)return send(res,503,{error:'비공개 영상 저장소 설정을 확인하세요.'});
+    if(req.method==='POST'){
+      if(String(req.headers['content-type']||'').split(';')[0]!=='video/mp4')return send(res,415,{error:'MP4 영상만 등록할 수 있습니다.'});
+      const size=Number(req.headers['content-length']||0);
+      if(size>limit){req.resume();return send(res,413,{error:'영상 50MB 한도 초과'});}
+      const chunks=[];let bytes=0;for await(const chunk of req){bytes+=chunk.length;if(bytes>limit)return send(res,413,{error:'영상 50MB 한도 초과'});chunks.push(chunk);}
+      const data=Buffer.concat(chunks);
+      if(data.length<12||data.toString('ascii',4,8)!=='ftyp')return send(res,415,{error:'MP4 파일 형식을 확인하세요.'});
+      await mcStorage('object/'+mcBucket+'/'+key,{method:'POST',headers:{'Content-Type':'video/mp4','x-upsert':'true'},body:data});
+      return send(res,200,{ok:true});
+    }
+    try{const item=await mcSigned({objectPath:key});return send(res,200,{videoUrl:item.videoUrl});}
+    catch(e){if(/HTTP 404|HTTP 400/.test(e.message))return send(res,200,{videoUrl:null});throw e;}
+  }catch(e){console.warn('Education video storage unavailable');return send(res,503,{error:'영상 저장소 연결을 확인한 후 다시 시도하세요.'});}
+}
+
 async function heygenVideo(req,res,u){
  if(!master(req))return send(res,401,{error:'관리자 인증 필요'});
  const job=async()=>{
@@ -1429,6 +1455,7 @@ if(validRemember(req.headers['x-admin-pin'],'master',process.env.ADMIN_PIN))req.
  }
  if(u.pathname==='/venue-admin-test.html'){res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'});return res.end(fs.readFileSync(path.join(root,'venue-admin-test.html')));}
  if(u.pathname==='/api/master/usage')return await usageReport(req,res,u);
+ if(u.pathname==='/api/master/power-clash-education')return await powerClashEducation(req,res);
  if(['/api/master/heygen-video','/api/master/heygen-video-status','/api/master/heygen-library','/api/master/heygen-storage-check','/api/master/heygen-assignments'].includes(u.pathname))return await heygenVideo(req,res,u);
  if(u.pathname==='/api/master/heygen-speech')return await mcSpeech(req,res,u);
  if(u.pathname==='/api/master/heygen-check')return await heygenCheck(req,res);
