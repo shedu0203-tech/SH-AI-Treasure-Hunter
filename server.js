@@ -832,11 +832,11 @@ async function mcArchive(item){
 async function powerClashEducation(req,res){
   if(!master(req)&&!validRemember(req.headers['x-admin-pin'],'master',process.env.ADMIN_PIN))return send(res,401,{error:'마스터 인증 필요'});
   if(!['GET','POST'].includes(req.method))return send(res,405,{error:'GET 또는 POST 필요'});
-  const key='education/power-clash-student-guide.mp4',limit=50*1024*1024;
+  const key='education/power-clash-student-guide.mp4',limit=50*1024*1024,defaultVideo='/power-clash/student-guide-v4.mp4';
   try{
     await mcEnsureBucket();
     const bucket=await (await mcStorage('bucket/'+mcBucket)).json();
-    if(bucket.public!==false)return send(res,503,{error:'비공개 영상 저장소 설정을 확인하세요.'});
+    if(bucket.public!==false)return req.method==='GET'?send(res,200,{videoUrl:defaultVideo}):send(res,503,{error:'비공개 영상 저장소 설정을 확인하세요.'});
     if(req.method==='POST'){
       if(String(req.headers['content-type']||'').split(';')[0]!=='video/mp4')return send(res,415,{error:'MP4 영상만 등록할 수 있습니다.'});
       const size=Number(req.headers['content-length']||0);
@@ -848,8 +848,8 @@ async function powerClashEducation(req,res){
       return send(res,200,{ok:true});
     }
     try{const item=await mcSigned({objectPath:key});return send(res,200,{videoUrl:item.videoUrl});}
-    catch(e){if(/HTTP 404|HTTP 400/.test(e.message))return send(res,200,{videoUrl:null});throw e;}
-  }catch(e){console.warn('Education video storage unavailable');return send(res,503,{error:'영상 저장소 연결을 확인한 후 다시 시도하세요.'});}
+    catch(e){if(/HTTP 404|HTTP 400/.test(e.message))return send(res,200,{videoUrl:defaultVideo});throw e;}
+  }catch(e){console.warn('Education video storage unavailable');return req.method==='GET'?send(res,200,{videoUrl:defaultVideo}):send(res,503,{error:'영상 저장소 연결을 확인한 후 다시 시도하세요.'});}
 }
 
 async function heygenVideo(req,res,u){
@@ -1341,6 +1341,7 @@ async function fieldOps(req,res,u){
 // POWER CLASH V116: exact public demo resource allowlist; no live event APIs changed.
 const pcOfficial = require("./power-clash-official.js").createOfficial({send,read,durableWrite,registryFile,active,equal,master,usageRecord});
 const powerClashFiles = Object.freeze({
+  "student-guide-v4.mp4":"video/mp4",
   "official.html":"text/html; charset=utf-8",
   "official.css":"text/css; charset=utf-8",
   "official.js":"application/javascript; charset=utf-8",
@@ -1410,9 +1411,25 @@ async function powerClashStatic(req,res,u){
   if(!Object.prototype.hasOwnProperty.call(powerClashFiles,name))return send(res,404,{error:'무료체험 파일 없음'});
   const file=path.join(root,'power-clash',name);
   try{const stat=await fs.promises.stat(file);if(!stat.isFile())return send(res,404,{error:'무료체험 파일 없음'});
-  res.writeHead(200,{'Content-Type':powerClashFiles[name],'Content-Length':stat.size,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});
-  if(req.method==='HEAD')return res.end();
-  const stream=fs.createReadStream(file);stream.on('error',()=>res.destroy());stream.pipe(res);
+  const headers={'Content-Type':powerClashFiles[name],'Content-Length':stat.size,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'};
+  let begin=0,end=stat.size-1,status=200;
+  if(name==='student-guide-v4.mp4'){
+    headers['Accept-Ranges']='bytes';
+    if(req.headers.range){
+      const m=/^bytes=(\d*)-(\d*)$/.exec(req.headers.range);
+      let valid=!!m&&!!(m[1]||m[2])&&stat.size>0;
+      if(valid){
+        if(m[1]){begin=Number(m[1]);end=m[2]?Math.min(Number(m[2]),stat.size-1):stat.size-1;}
+        else{const suffix=Number(m[2]);valid=Number.isSafeInteger(suffix)&&suffix>0;begin=Math.max(0,stat.size-suffix);}
+        valid=valid&&Number.isSafeInteger(begin)&&Number.isSafeInteger(end)&&begin>=0&&begin<stat.size&&end>=begin;
+      }
+      if(!valid){res.writeHead(416,{...headers,'Content-Range':'bytes */'+stat.size,'Content-Length':0});return res.end();}
+      status=206;headers['Content-Range']='bytes '+begin+'-'+end+'/'+stat.size;headers['Content-Length']=end-begin+1;
+    }
+  }
+  res.writeHead(status,headers);
+  if(req.method==='HEAD'||stat.size===0)return res.end();
+  const stream=fs.createReadStream(file,{start:begin,end});stream.on('error',()=>res.destroy());res.on('close',()=>stream.destroy());stream.pipe(res);
   }catch(e){if(!res.headersSent)return send(res,404,{error:'무료체험 파일 없음'});res.destroy();}
 }
 async function route(req,res){try{
