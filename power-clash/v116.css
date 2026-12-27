@@ -85,3 +85,13 @@
 #pc109Panel .pc119IncomingIdentity{width:100%;max-width:none;margin:0 auto 7px}
 @media(max-height:590px){#game #locked.show{gap:4px;padding:6px!important}#game #locked .pc115FreezeDial{--pc115Dial:clamp(78px,20dvh,134px)}#game #locked .pc115FreezeDial b{font-size:clamp(45px,11dvh,74px)}#game #locked .pc114SafeWait{font-size:11px;padding:2px 4px}#game #locked .pc119IncomingIdentity{padding:4px 7px}#game #locked .pc119IncomingPortrait{width:39px}#game #locked .pc119IncomingText strong{font-size:16px}#game #locked .pc119IncomingText span{font-size:10px}#pc115ShieldFX .pc115ShieldArt{width:clamp(90px,23dvh,145px)}}
 @media(prefers-reduced-motion:reduce){#pc115ShieldFX.pc115Play .pc119IncomingIdentity{animation:none}}
+
+/* V120: explicit voice activation and recovery without interrupting the game layout. */
+#setup .pc120VoiceCheck{display:flex;align-items:center;justify-content:center;gap:8px;margin:5px auto;color:#b8d9ed;font-size:11px}
+#setup #voiceTest,#game #voiceRetry{min-height:30px;font-size:11px;font-weight:800;padding:5px 11px;border:1px solid #7de1ff8c;border-radius:9px;color:#c9efff;background:#102c46}
+#setup #voiceStatus{min-width:0;line-height:1.25;text-align:left}
+#setup #voiceStatus[data-state=ready]{color:#9cf4cf}
+#setup #voiceStatus[data-state=error],#setup #voiceStatus[data-state=unsupported]{color:#ffe0a0}
+#game #voiceRetry[hidden]{display:none!important}
+#game #voiceRetry{padding:3px 7px;min-height:26px;color:#ffe2a8;border-color:#ffc56b9d}
+@media(max-width:390px){#game #voiceRetry{font-size:10px;padding:2px 5px;min-height:24px}}

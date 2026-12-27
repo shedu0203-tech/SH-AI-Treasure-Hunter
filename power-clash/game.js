@@ -14,7 +14,7 @@ const channel=typeof BroadcastChannel==='function'?new BroadcastChannel('power-c
 const STORAGE='power-clash-avatar-v112-board';
 const trialMode=()=>cfg.mode==='trial',touchMode=()=>cfg.mode==='demo'||(trialMode()&&!!g?.trialTouch),cameraMode=()=>cfg.mode==='field'||(trialMode()&&!g?.trialTouch);
 function time(t){let s=Math.max(0,Math.ceil(t));return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')}
-function go(id){if(id==='home'||id==='zones'||id==='board'&&!g?.running)stopMusic();if(id!=='game'&&(camera||camRequest||carry))stopCamera();if(id!=='game')closeRivals();screen=id;all('.screen').forEach(el=>el.classList.toggle('on',el.id===id));if(id==='board'){boardKey='';renderBoard()}if(id==='game'){render();if(cameraMode()&&g?.running&&g.phase==='hunt'&&!camera)startCamera()}showCamera()}
+function go(id){if(id==='home'||id==='zones'||id==='board'&&!g?.running){stopVoice();stopMusic()}if(id!=='game'&&(camera||camRequest||carry))stopCamera();if(id!=='game')closeRivals();screen=id;all('.screen').forEach(el=>el.classList.toggle('on',el.id===id));if(id==='board'){boardKey='';renderBoard()}if(id==='game'){render();if(cameraMode()&&g?.running&&g.phase==='hunt'&&!camera)startCamera()}showCamera()}
 function setCfg(k,v,selector,attribute){cfg[k]=v;all(selector).forEach(b=>b.classList.toggle('chosen',String(v)===b.dataset[attribute]));syncOptions();if(screen==='setup')audio('click')}
 function syncOptions(){const e=$('optionsSummary');if(e)e.textContent=cfg.blueCount+' VS '+cfg.redCount+' · '+cfg.mins+'분 · '+cfg.openCount+'구역';if($('setup'))$('setup').dataset.team=cfg.team}
 $('lineup').innerHTML=[0,1,2,6,3,7,4,8,5,9].map(i=>portrait({hero:HEROES[i].id})).join('');
@@ -31,7 +31,7 @@ all('[data-classes]').forEach(b=>b.onclick=()=>setCfg('classes',Number(b.dataset
 all('[data-open]').forEach(b=>b.onclick=()=>setCfg('openCount',Number(b.dataset.open),'[data-open]','open'));
 all('[data-min]').forEach(b=>b.onclick=()=>setCfg('mins',Number(b.dataset.min),'[data-min]','min'));
 all('[data-home]').forEach(b=>b.onclick=()=>{if(g?.running){g.running=false;publish()}stopCamera();go('home')});
-function openLobby(quick){trialEntry=quick;cfg.mode=quick?'trial':'field';$('setup').classList.toggle('simpleTrial',quick);if(quick){cfg.player=1;setCfg('format','battle','[data-format]','format');setCfg('mins',2,'[data-min]','min');$('classes').hidden=true} $('gameOptions').open=!quick;$('nickname').value=cfg.nick||$('nickname').value;$('nickError').textContent='';setupPlayers();showSelectedHero();go('setup')}
+function openLobby(quick){trialEntry=quick;cfg.mode=quick?'trial':'field';$('setup').classList.toggle('simpleTrial',quick);if(quick){cfg.player=1;setCfg('format','battle','[data-format]','format');setCfg('mins',2,'[data-min]','min');$('classes').hidden=true} $('gameOptions').open=!quick;$('nickname').value=cfg.nick||$('nickname').value;$('nickError').textContent='';setupPlayers();showSelectedHero();go('setup');if(quick&&sound){unlockAudio();audio('start');announce('파워 클래시 음성 안내를 시작합니다.',false)}}
 $('enterSetup').onclick=()=>openLobby(false);$('quickTrial').onclick=()=>openLobby(true);$('nickname').oninput=()=>{$('nickError').textContent=''};
 $('openZones').onclick=()=>go('zones');$('openBoard').onclick=()=>{lastBoard='home';go('board')};
 $('miniBoard').onclick=()=>{lastBoard='game';go('board')};$('backBoard').onclick=()=>{if(g?.spectating&&lastBoard==='home'){g.running=false;stopMusic();publish();if(spectatePreviousCfg)cfg=spectatePreviousCfg;spectatePreviousCfg=null}go(lastBoard)};
@@ -61,7 +61,7 @@ function simpleTone(f, len, volume, type='sine', end=f){
  if(!sound||!ctxAudio||ctxAudio.state!=='running')return;
  try{let t=ctxAudio.currentTime,o=ctxAudio.createOscillator(),a=ctxAudio.createGain();o.type=type;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(Math.max(15,end),t+len);a.gain.setValueAtTime(.0001,t);a.gain.exponentialRampToValueAtTime(volume,t+.014);a.gain.exponentialRampToValueAtTime(.0001,t+len);o.connect(a);a.connect(ctxAudio.destination);o.start(t);o.stop(t+len+.01)}catch{}
 }
-function unlockAudio(){if(!sound)return;try{ctxAudio=ctxAudio||new (window.AudioContext||window.webkitAudioContext)();if(ctxAudio.state==='suspended')ctxAudio.resume().catch(()=>{})}catch{}}
+function unlockAudio(){if(!sound)return;try{if(!ctxAudio||ctxAudio.state==='closed')ctxAudio=new (window.AudioContext||window.webkitAudioContext)();if(ctxAudio.state!=='running'&&ctxAudio.state!=='closed')Promise.resolve(ctxAudio.resume()).catch(()=>{})}catch{}}
 // Licensed soundtrack is streamed directly from the composer's original MP3.
 let musicMode='off',musicActive=false,musicEpoch=0,musicLoading=false,musicFailed=false,trackDuckTimer=0,trackDucked=false,musicAutoRetry=false;
 const musicLevels={match:.52,final:.68};
@@ -83,7 +83,7 @@ function duckTrack(ms){trackDucked=true;applyTrackLevel();clearTimeout(trackDuck
 // Mobile browsers that interrupt playback can retry on the next normal game tap.
 document.addEventListener('click',e=>{if(screen==='game'&&g?.running&&sound&&!musicLoading&&musicTrack.paused&&!musicAutoRetry&&e.target.closest('button')&&e.target.id!=='soundBtn'){musicAutoRetry=true;startMusic(rem()<=20?'final':'match')}});
 function startIntro(next=false,quick=false){
- if(introActive)return;quickTraining=quick;cfg.mode=quick?'trial':'field';prepareHand().catch(e=>console.warn('Hand engine preload:',e));unlockAudio();introActive=true;primeMusic();
+ if(introActive)return;quickTraining=quick;cfg.mode=quick?'trial':'field';prepareHand().catch(e=>console.warn('Hand engine preload:',e));unlockAudio();introActive=true;primeMusic();if(sound)announce('경기를 시작합니다.',false);
  const intro=$('matchIntro');intro.hidden=false;intro.classList.remove('play');void intro.offsetWidth;intro.classList.add('play');
  const others=makePlayers();let my=others.find(x=>x.team===cfg.team&&x.num===cfg.player);if(my)my.hero=cfg.hero;
  for(const team of ['blue','red']){let list=others.filter(x=>x.team===team);if(list.length>5)list=list.slice(0,5);$('intro'+(team==='blue'?'Blue':'Red')+'Faces').innerHTML=list.map(p=>portrait(p)).join('');}
@@ -95,8 +95,45 @@ function startIntro(next=false,quick=false){
  $('skipIntro').onclick=()=>{$('introNumber').classList.remove('goBeat');done()}
 }
 
-function announce(text,cue=true){if(!sound)return;duckTrack(Math.min(4000,900+text.length*80));if(cue)audio('start');try{window.speechSynthesis?.cancel();let u=new SpeechSynthesisUtterance(text);u.lang='ko-KR';u.rate=1.02;window.speechSynthesis?.speak(u)}catch{}}
-$('soundBtn').textContent='소리 끄기';$('soundBtn').onclick=()=>{sound=!sound;$('soundBtn').textContent=sound?'소리 끄기':'소리 켜기';window.CrewAudio?.setMuted(!sound);if(!sound){window.speechSynthesis?.cancel();stopMusic()}else if(g?.running)startMusic(rem()<=20?'final':'match');audio('start')};
+// V120: prime speech on a real button tap, select a Korean voice when available,
+// hold the utterance until completion, and make unavailable/blocked speech visible.
+let voiceEpoch=0,voiceCurrent=null,voiceWait=0,voiceReady=false,voiceList=[],voiceProblem=false;
+function pc120Synth(){try{return window.speechSynthesis||null}catch{return null}}
+function pc120RefreshVoices(){try{voiceList=pc120Synth()?.getVoices?.()||[]}catch{voiceList=[]}return voiceList}
+function pc120VoiceOption(){const ko=pc120RefreshVoices().filter(v=>/^ko(?:[-_]|$)/i.test(v.lang||'')||/Korean|한국어/i.test(v.name||''));return ko.find(v=>v.localService&&v.default)||ko.find(v=>v.localService)||ko.find(v=>v.default)||ko[0]||null}
+function pc120VoiceStatus(kind){
+ const status=$('voiceStatus'),retry=$('voiceRetry');voiceProblem=kind==='error'||kind==='unsupported';
+ if(status){status.textContent=kind==='ready'?'음성 안내 사용 가능':kind==='muted'?'소리 꺼짐':kind==='unsupported'?'이 브라우저에서 음성 안내를 지원하지 않습니다.':kind==='error'?'음성이 들리지 않으면 다시 확인해 주세요.':kind==='testing'?'음성 연결 확인 중…':'음성 안내 확인';status.dataset.state=kind}
+ if(retry)retry.hidden=!sound||!voiceProblem;
+}
+function stopVoice(){voiceEpoch++;clearTimeout(voiceWait);voiceCurrent=null;try{pc120Synth()?.cancel?.()}catch{}}
+function pc120Speak(text){
+ if(!sound||!text)return false;
+ const synth=pc120Synth(),Utterance=window.SpeechSynthesisUtterance;
+ if(!synth||typeof Utterance!=='function'){pc120VoiceStatus('unsupported');return false}
+ clearTimeout(voiceWait);const epoch=++voiceEpoch;
+ try{
+  if(synth.speaking||synth.pending)synth.cancel();
+  if(synth.paused)synth.resume();
+  const u=new Utterance(text);voiceCurrent=u;
+  const selected=pc120VoiceOption();if(selected)u.voice=selected;
+  u.lang='ko-KR';u.rate=1.02;u.volume=1;u.pitch=1;
+  let began=false;
+  const ready=()=>{if(epoch!==voiceEpoch)return;began=true;clearTimeout(voiceWait);voiceReady=true;pc120VoiceStatus('ready')};
+  u.onstart=ready;
+  u.onend=()=>{if(epoch!==voiceEpoch)return;ready();voiceCurrent=null};
+  u.onerror=()=>{if(epoch!==voiceEpoch)return;clearTimeout(voiceWait);voiceCurrent=null;voiceReady=false;pc120VoiceStatus('error')};
+  if(!voiceReady)pc120VoiceStatus('testing');
+  voiceWait=setTimeout(()=>{if(epoch===voiceEpoch&&!began){voiceReady=false;pc120VoiceStatus('error')}},3500);
+  synth.speak(u);return true
+ }catch{if(epoch===voiceEpoch){clearTimeout(voiceWait);voiceCurrent=null;voiceReady=false;pc120VoiceStatus('error')}return false}
+}
+function announce(text,cue=true){if(!sound)return;duckTrack(Math.min(4000,900+text.length*80));if(cue)audio('start');pc120Speak(text)}
+function pc120CheckVoice(){sound=true;$('soundBtn').textContent='소리 끄기';window.CrewAudio?.setMuted(false);unlockAudio();audio('start');voiceReady=false;announce('파워 클래시 음성 안내 테스트입니다.',false)}
+pc120RefreshVoices();try{pc120Synth()?.addEventListener?.('voiceschanged',pc120RefreshVoices)}catch{}
+$('voiceTest').onclick=pc120CheckVoice;$('voiceRetry').onclick=pc120CheckVoice;
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&sound){try{const synth=pc120Synth();if(synth?.paused)synth.resume()}catch{}}});
+$('soundBtn').textContent='소리 끄기';$('soundBtn').onclick=()=>{sound=!sound;$('soundBtn').textContent=sound?'소리 끄기':'소리 켜기';window.CrewAudio?.setMuted(!sound);if(!sound){stopVoice();pc120VoiceStatus('muted');stopMusic()}else{unlockAudio();if(g?.running)startMusic(rem()<=20?'final':'match');pc120CheckVoice()}};
 function showCamera(){let game=$('game');game.classList.toggle('demoHunt',touchMode()&&g?.phase==='hunt');game.classList.toggle('pc112Trial',!!g?.training);game.classList.toggle('camera',!!(camera&&screen==='game'));game.classList.toggle('travel',!!(g?.running&&g.phase==='walk2'));game.dataset.phase=g?.phase||'select';$('cameraState').textContent=touchMode()?'모의 체험 · 터치 수집':trialMode()&&g?.phase!=='hunt'?'가상 구역 이동 · 카메라 대기':camStatus}
 // The printed code identifies a zone; it does not measure physical distance.
 function cameraReady(){return !!camera&&$('cam').readyState>=2}
@@ -568,5 +605,5 @@ setInterval(tick,500);
 const canvas=$('scene'),c=canvas.getContext('2d');let stars=Array.from({length:54},()=>({x:Math.random(),y:Math.random(),v:Math.random()*.5+.1,r:Math.random()*1.7+.4}));
 function draw(t){if(c&&screen==='game'&&(!camera||walking())){let w=canvas.clientWidth,h=canvas.clientHeight;if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}c.clearRect(0,0,w,h);let vanX=w*.5,vanY=h*.45;c.strokeStyle='#6cd9ff20';c.lineWidth=1;for(let i=-12;i<=12;i++){c.beginPath();c.moveTo(vanX+i*8,vanY);c.lineTo(vanX+i*w*.19,h);c.stroke()}for(let j=0;j<12;j++){let v=((j+(t/1800)%1)/12)**2;let y=vanY+(h-vanY)*v;c.beginPath();c.moveTo(0,y);c.lineTo(w,y);c.stroke()}for(let s of stars){let y=(s.y+(t/40000)*s.v)%1*h;c.fillStyle='rgba(125,216,255,'+(.15+.4*s.r/2)+')';c.beginPath();c.arc(s.x*w,y,s.r,0,Math.PI*2);c.fill()}}requestAnimationFrame(draw)}requestAnimationFrame(draw);
 document.addEventListener?.('visibilitychange',()=>{if(document.hidden&&camera&&g?.running&&g.phase==='hunt'){stopCamera();stageKey='';render()}else if(!document.hidden&&cameraMode()&&g?.running&&g.phase==='hunt'&&screen==='game'&&!camera)startCamera()});
-window.addEventListener('pagehide',()=>{stopMusic();stopCamera();if(g?.running){g.running=false;publish()}});
+window.addEventListener('pagehide',()=>{stopVoice();stopMusic();stopCamera();if(g?.running){g.running=false;publish()}});
 if(new URLSearchParams(location.search).get('board')==='1'){lastBoard='home';go('board')}
