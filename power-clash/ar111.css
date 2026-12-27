@@ -1,0 +1,38 @@
+/* V111 — cinematic, virtual energy stage, with the room and device kept visible. */
+#pc109{--pc111Ambient:0;--pc111RoomTint:var(--pcTeamRgb)}
+#pc109 .pc109Backdrop{filter:brightness(.82) saturate(.88) contrast(1.08)}
+#pc109 .pc109Vignette{background:linear-gradient(0deg,#060e1cec,transparent 35%,transparent 62%,#0b1626ae),radial-gradient(ellipse at 50% 48%,transparent 54%,#06112068 100%)}
+#pc109.pc111Active .pc109Vignette:after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 76% 68%,rgba(var(--pc111RoomTint),.38),transparent 48%),radial-gradient(ellipse at 36% 53%,rgba(var(--pc111RoomTint),.16),transparent 39%);mix-blend-mode:screen;opacity:var(--pc111Ambient);pointer-events:none}
+#pc109Scene{min-height:160px;overflow:hidden}
+#pc109Avatar{left:37%;top:34%;height:min(43%,210px);transform:translate(-50%,-40%);max-width:46%;animation:pc111AvatarIn .32s ease-out both;filter:none}
+#pc109AvatarImage{top:14%;filter:contrast(1.06) brightness(.99) drop-shadow(0 3px 3px #071d3780);animation:pc109Float 4s ease-in-out infinite}
+#pc109Name{top:-8%;border:1px solid #a9e6ff91;background:#0b1d2ebf;border-radius:5px;padding:5px 9px;box-shadow:0 3px 12px #07142566;min-width:100px}
+#pc109Name strong{font-size:clamp(15px,4vw,19px)}#pc109Name small{font-size:10px}
+.pc109AvatarPad{bottom:-3%;height:13%;width:112%;border:1px solid #b1ecff;box-shadow:0 0 6px var(--avatarColor),0 0 16px #4ad7ff9c,inset 0 0 9px #78dbff63;background:radial-gradient(ellipse,#c7eaff30,#37a4ff04 76%);transform:perspective(200px) rotateX(15deg)}
+.pc109AvatarPad:after{content:"";position:absolute;inset:7% -12% -56%;background:radial-gradient(ellipse,#3aafff63,transparent 68%);filter:blur(5px);z-index:-2}
+.pc109Halo{border:0;box-shadow:none;opacity:.35;background:radial-gradient(ellipse,#72c7ff27,transparent 69%)}
+.pc109Scanlines{opacity:.25}
+.pc109Ring{display:none!important}
+#pc109Device{right:-12%;bottom:-14%;width:min(73%,405px);filter:drop-shadow(0 9px 12px #040a13aa);animation:pc111Idle 5s ease-in-out infinite;transform-origin:90% 85%}
+#pc109Device img{filter:drop-shadow(0 0 5px var(--pcTeam)) contrast(1.03)}
+#pc109.pc109RedView #pc109Device img{filter:hue-rotate(177deg) saturate(1.3) drop-shadow(0 0 5px #ff506c) contrast(1.04)}
+.pc109Charge{display:none}
+#pc109Fx111,#pc109Reflection111{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#pc109Fx111{z-index:6}#pc109Reflection111{z-index:1;mix-blend-mode:screen}
+#pc109.pc111Charging #pc109Device{animation:pc111Charge .65s cubic-bezier(.18,.67,.35,1) both}
+#pc109.pc111Sending #pc109Device{animation:pc111Send 1.25s cubic-bezier(.17,.8,.3,1) both}
+#pc109[data-mode=pending] #pc109Panel{padding:8px 12px}
+#pc109[data-mode=pending] .pc109Confirm p{margin-top:3px;font-size:12px}
+#pc109[data-mode=pending] .pc109Confirm h2{font-size:clamp(16px,4.3vw,21px)}
+#pc109[data-mode=pending] .pc109Countdown{font-size:27px}
+#pc109[data-mode=pending] #pc109Banner{font-size:14px;padding:6px 12px;bottom:9px}
+#pc109[data-view=defender] #pc109Avatar{left:50%;top:37%;height:min(48%,239px)}
+#pc109[data-mode=result] #pc109Avatar.paused .pc109Halo{background:radial-gradient(ellipse,#29baff4d,transparent 68%);border:1px solid #79d8ff8f;box-shadow:inset 0 0 15px #64c9ff44;opacity:.85}
+#pc109[data-mode=result] #pc109Avatar.paused #pc109AvatarImage{filter:saturate(.65) brightness(1.08) drop-shadow(0 0 5px #8adbff)}
+@keyframes pc111AvatarIn{from{transform:translate(-50%,-40%) scale(.84);opacity:0}to{transform:translate(-50%,-40%) scale(1);opacity:1}}
+@keyframes pc111Idle{0%,100%{transform:translate(0,0)}50%{transform:translate(-1%,-1%) rotate(-.5deg)}}
+@keyframes pc111Charge{0%{transform:translate(0,0)}100%{transform:translate(-3%,-3%) rotate(-2deg)}}
+@keyframes pc111Send{0%{transform:translate(-3%,-3%) rotate(-2deg)}12%{transform:translate(1%,2%) rotate(1deg)}40%{transform:translate(-1%,0) rotate(-.6deg)}100%{transform:translate(0,0)}}
+@media(max-height:680px){#pc109Scene{min-height:118px}#pc109Avatar{top:31%;height:min(43%,140px)}#pc109Name{top:-12%;min-width:88px;padding:3px 6px}#pc109Name small{font-size:9px}#pc109Name strong{font-size:14px}#pc109Device{width:min(66%,300px);bottom:-22%}#pc109[data-mode=pending] #pc109Panel{padding:6px 9px}#pc109[data-mode=pending] .pc109Countdown{font-size:23px}}
+@media(min-width:720px){#pc109Avatar{height:min(45%,230px)}#pc109Device{width:min(70%,410px)}}
+@media(prefers-reduced-motion:reduce){#pc109Device,#pc109AvatarImage{animation:none!important}}

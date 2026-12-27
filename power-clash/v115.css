@@ -1,0 +1,94 @@
+/* Student map: reclaim the height from status and controls; preserve the actual map's coordinates. */
+#game.on{--pipW:clamp(106px,30vw,170px);--headH:clamp(78px,11.8dvh,107px);box-sizing:border-box}
+#game .studentViewLabel{gap:3px;padding-block:3px!important}
+#game .studentViewLabel .viewTitle strong{font-size:clamp(12px,3.4vw,17px)!important;line-height:1}
+#game .studentViewLabel .phoneGlyph{height:12px;width:8px}
+#game .pc114CompactScore>div{padding:2px 4px;border-radius:5px}
+#game .pc114CompactScore>div>b{font-size:clamp(15px,3.6vw,22px)}
+#game .pc114CompactScore small{font-size:clamp(9px,2.2vw,12px)}
+#game .pc114ModeRow{line-height:1}
+#game #zoneMove{padding:3px 7px;min-height:20px}
+#game .broadcastPane{height:calc(var(--headH) - 10px);top:5px}
+#game .cameraViewport .hud{padding:2px 7px!important}
+#game .hudInfo .playerTag .heroSprite{width:clamp(19px,3.5dvh,25px);height:clamp(19px,3.5dvh,25px)}
+#game .hudInfo>div button{min-height:24px!important;padding:2px 7px!important;font-size:clamp(10px,2.5vw,13px)}
+#game .cameraViewport #statusStrip{font-size:clamp(9px,2.5vw,12px);padding:1px 7px;min-height:0}
+#game .foot{gap:2px;padding:3px 7px max(3px,env(safe-area-inset-bottom))}
+#game .energyHud{padding:2px 8px!important;gap:2px;min-height:0}
+#game .energyHud .personal{font-size:12px;line-height:1}
+#game .energyHud #myScore{font-size:clamp(18px,4.3vw,25px);line-height:1}
+#game .energyTrack{height:4px;margin:1px 0}
+#game .controlDeck button .actionIcon,#game #pc114EnergyTile .actionIcon{width:clamp(30px,5.8dvh,43px)!important;height:clamp(30px,5.8dvh,43px)!important}
+#game .controlDeck button b,#game #pc114EnergyTile b{min-height:20px;height:20px;font-size:clamp(10px,2.9vw,13px)!important;padding:2px;line-height:1}
+#game #pc114EnergyPoint,#game #pc114ShieldStatus{font-size:10px;line-height:1;margin-top:2px}
+#game .foot .feedline{display:none}
+#game[data-phase=select] #stage{container-type:size;display:flex!important;flex-direction:column!important;align-items:center;justify-content:center;padding:3px 5px!important;gap:3px!important;min-height:0;overflow:hidden!important}
+#game[data-phase=select] .arenaPhoneHeader{width:100%;max-width:none;flex:none;display:flex;flex-direction:row;align-items:center;justify-content:space-between;min-height:0;height:clamp(24px,4.3dvh,34px);padding:3px 8px;line-height:1.15;box-sizing:border-box}
+#game[data-phase=select] .arenaPhoneHeader strong{font-size:clamp(14px,4.1vw,22px);line-height:1.05}
+#game[data-phase=select] .arenaPhoneHeader span{white-space:nowrap;flex:none;font-size:clamp(10px,2.8vw,13px)}
+#game[data-phase=select] .phoneArena{width:min(100%,max(104px,calc((100cqh - clamp(48px,8dvh,64px))*1.777778)))!important;max-width:none!important;min-height:0;height:auto;max-height:none;aspect-ratio:16/9;flex:none;align-self:center;box-sizing:border-box}
+#game[data-phase=select] .arenaPhoneFoot{width:100%;max-width:none;display:flex;flex-direction:row;align-items:center;justify-content:flex-start;flex:none;height:clamp(18px,3.2dvh,26px);padding:2px 5px;line-height:1;box-sizing:border-box;gap:6px}
+#game[data-phase=select] .arenaPhoneFoot span,#game[data-phase=select] .arenaPhoneFoot b{font-size:clamp(9px,2.6vw,12px);white-space:nowrap;line-height:1}
+#game[data-phase=select] .arenaPhoneFoot b{margin-left:auto;max-width:58%;overflow:hidden;text-overflow:ellipsis}
+@media(min-width:560px) and (max-height:510px){
+ #game.on{--headH:68px}
+ #game[data-phase=select] #stage{gap:2px!important}
+ #game[data-phase=select] .arenaPhoneHeader{height:22px}
+ #game[data-phase=select] .arenaPhoneFoot{height:16px}
+ #game[data-phase=select] .phoneArena{width:min(100%,max(104px,calc((100cqh - 44px)*1.777778)))!important}
+}
+@media(max-width:420px){#game.on{--headH:89px;--pipW:clamp(105px,33vw,138px)}#game .studentViewLabel .viewTitle strong{font-size:13px!important}#game #zoneMove{font-size:10px}}
+/* Game-only freeze: circular countdown and concise autonomous resume instructions. */
+#game #locked.show{inset:0!important;width:100%;height:100%;max-height:100%;max-width:100%;min-width:0;box-sizing:border-box;overflow:hidden!important;justify-content:center;padding:12px!important;gap:clamp(5px,1dvh,12px);background:radial-gradient(ellipse at 50% 44%,#174a6d,#0d2037 60%,#091522);border:2px solid #9eeaff}
+#game #locked h2{font-size:clamp(20px,5.6vw,38px);line-height:1.1;text-align:center;margin:0;max-width:100%}
+#game #locked .pc115FreezeDial{--pc115Dial:clamp(112px,26dvh,220px);width:var(--pc115Dial);height:var(--pc115Dial);flex:none;position:relative;display:flex;flex-flow:column;align-items:center;justify-content:center;isolation:isolate;border-radius:50%;background:conic-gradient(from -90deg,#d3ffff var(--pc115FreezeAngle,360deg),#24405c 0);box-shadow:0 0 25px #4dceff55,inset 0 0 10px #57e4ff77}
+#game #locked .pc115FreezeDial:before{content:"";position:absolute;inset:5px;border-radius:50%;background:radial-gradient(circle,#204f6d,#0d243b 76%);z-index:-1;border:1px solid #76c7e6}
+#game #locked .pc115FreezeDial b{font-size:clamp(56px,15dvh,120px);line-height:.92;margin:0;color:#e7fcff;text-shadow:0 0 13px #7fcbff}
+#game #locked .pc115FreezeDial span{font-size:clamp(12px,2.9vw,16px);font-weight:800;color:#b8e6ff}
+#game #locked .pc115FreezeStatus{font-size:clamp(12px,3.3vw,16px);font-weight:850;color:#9fedcd}
+#game #locked .pc114SafeWait{max-width:min(90%,440px);padding:9px 12px;font-size:clamp(12px,3.5vw,16px);line-height:1.5;border:0;background:none;color:#f1faff}
+#game #locked #lockExit{margin-top:2px;padding:7px 18px;min-height:32px;font-size:13px}
+@media(max-height:465px){#game #locked .pc115FreezeDial{--pc115Dial:100px}#game #locked .pc115FreezeDial b{font-size:52px}#game #locked .pc114SafeWait{padding:2px;font-size:12px}#game #locked h2{font-size:20px}}
+/* A holographic shield, ripple, and dissipating energy. No modal/card: the game stays visible. */
+#pc115ShieldFX[hidden],#pc115ARBlockTitle[hidden]{display:none!important}
+#pc115ShieldFX{position:absolute;inset:var(--headH,85px) 0 0;z-index:45;overflow:hidden;pointer-events:none;display:flex;flex-direction:column;align-items:center;justify-content:center;padding-bottom:8%;isolation:isolate;color:#fff;text-align:center}
+.pc115ShieldWash{position:absolute;inset:0;z-index:-1;background:radial-gradient(ellipse at center,#08696466,transparent 64%);opacity:.8}
+.pc115ShieldArt{position:relative;flex:none;width:clamp(125px,32dvh,250px);aspect-ratio:1;display:grid;place-items:center}
+.pc115ShieldCrest{position:relative;width:56%;height:65%;clip-path:polygon(50% 1%,93% 18%,87% 73%,50% 99%,13% 73%,7% 18%);background:linear-gradient(130deg,#ecfff9,#6effdc 28%,#257a81 49%,#bdfff0 80%,#62ffc7);display:grid;place-items:center;filter:drop-shadow(0 0 15px #75ffe0)}
+.pc115ShieldCrest:before{position:absolute;content:"";inset:5px;clip-path:inherit;background:radial-gradient(ellipse at 50% 35%,#9af7e58c,#145e71 60%,#0b2d46)}
+.pc115ShieldMesh{position:absolute;inset:9px;clip-path:polygon(50% 0%,94% 18%,87% 73%,50% 99%,13% 73%,6% 18%);background:repeating-linear-gradient(60deg,#adfff140 0 1px,transparent 1px 13px),repeating-linear-gradient(-60deg,#adfff140 0 1px,transparent 1px 13px),repeating-linear-gradient(0deg,#adfff120 0 1px,transparent 1px 13px);opacity:.75}
+.pc115ShieldMark{position:relative;z-index:2;width:28%;aspect-ratio:1;transform:rotate(45deg);background:linear-gradient(135deg,#f6fffa,#6bffd6);box-shadow:0 0 16px #d8fff6}
+.pc115ShieldRing{position:absolute;width:78%;aspect-ratio:1;border:2px solid #abffec;border-radius:50%;box-shadow:0 0 10px #72ffe1,inset 0 0 12px #72ffe1;opacity:0}
+.pc115ShieldSparks,.pc115ARSparks{position:absolute;inset:0;background:radial-gradient(circle at 15% 24%,#eaffff 0 1px,transparent 3px),radial-gradient(circle at 85% 19%,#a5ffeb 0 1px,transparent 3px),radial-gradient(circle at 91% 56%,#eaffff 0 2px,transparent 4px),radial-gradient(circle at 8% 67%,#7ce6ff 0 1px,transparent 3px),radial-gradient(circle at 64% 91%,#f8fffa 0 1px,transparent 3px),radial-gradient(circle at 31% 6%,#adffe4 0 1px,transparent 3px);filter:drop-shadow(0 0 6px #3cffcd);opacity:0}
+.pc115Play .pc115ShieldCrest{animation:pc115ShieldRaise .65s cubic-bezier(.18,.8,.25,1) both}
+.pc115Play .pc115ShieldRing{animation:pc115ShieldRipple 1.3s ease-out .15s both}
+.pc115Play .pc115SecondRing{animation-delay:.44s}
+.pc115Play .pc115ShieldSparks{animation:pc115ShieldParticles 1.4s ease-out .2s both}
+.pc115Play .pc115ShieldWash{animation:pc115ShieldWash 2.3s ease-out both}
+#pc115ShieldFX .pc115BlockTitle,#pc115ARBlockTitle span{font-size:clamp(13px,3.6vw,19px);font-weight:1000;font-style:italic;letter-spacing:.18em;color:#9cf9df;text-shadow:0 0 12px #1fe2ca}
+#pc115ShieldFX>strong,#pc115ARBlockTitle b{display:block;font-size:clamp(27px,7.5vw,48px);line-height:1.08;font-weight:1000;font-style:italic;color:#f3fffa;text-shadow:0 2px 1px #0c776e,0 0 18px #24f5ce,0 3px 6px #000}
+#pc115ShieldFX .pc115BlockDetail,#pc115ARBlockTitle small{font-size:clamp(12px,3.1vw,16px);margin-top:5px;color:#e4fffa;font-weight:800;text-shadow:0 2px 4px #000,0 0 8px #2acec1}
+#pc115ShieldFX.pc115Play>strong,#pc115ShieldFX.pc115Play>.pc115BlockTitle,#pc115ShieldFX.pc115Play>.pc115BlockDetail{animation:pc115BlockText .4s ease-out .25s both}
+@keyframes pc115ShieldRaise{0%{transform:scale(.56) rotate(-12deg);opacity:0}65%{transform:scale(1.12) rotate(2deg);opacity:1}100%{transform:scale(1) rotate(0);opacity:1}}
+@keyframes pc115ShieldRipple{0%{transform:scale(.5);opacity:.05}20%{opacity:.8}100%{transform:scale(1.65);opacity:0}}
+@keyframes pc115ShieldParticles{0%{transform:scale(.45);opacity:0}24%{opacity:1}100%{transform:scale(1.5) rotate(14deg);opacity:0}}
+@keyframes pc115ShieldWash{0%{opacity:0}22%{opacity:.95}100%{opacity:.1}}
+@keyframes pc115BlockText{from{transform:translateY(12px) scale(.94);opacity:0}to{transform:translateY(0) scale(1);opacity:1}}
+/* On the virtual AR character, the shell wraps around the avatar rather than obscuring it. */
+#pc109 #pc109Shield{inset:2% -22% -13%;border:0;background:none;box-shadow:none;overflow:visible;animation:none!important;pointer-events:none}
+.pc115ARShieldShell{position:absolute;inset:0;border:2px solid #acfff0;border-radius:48%;background:radial-gradient(ellipse at 50% 50%,transparent 38%,#2eb7bf22 60%,#84ffe15c 81%,#c0ffef84),repeating-linear-gradient(60deg,transparent 0 13px,#92ffe736 13px 14px),repeating-linear-gradient(-60deg,transparent 0 13px,#92ffe736 13px 14px);box-shadow:0 0 12px #b3fff4,0 0 32px #3cddc7,inset 0 0 18px #62f3d6;mix-blend-mode:screen}
+.pc115ARShieldRipple{position:absolute;inset:1%;border-radius:48%;border:2px solid #c6fff7;box-shadow:0 0 15px #7affeb;opacity:0}
+.pc115ARShieldPlay .pc115ARShieldShell{animation:pc115ShieldRaise .6s ease-out both}
+.pc115ARShieldPlay .pc115ARShieldRipple{animation:pc115ShieldRipple 1.15s ease-out both}
+.pc115ARShieldPlay .pc115ARShieldRipple.second{animation-delay:.32s}
+.pc115ARShieldPlay .pc115ARSparks{animation:pc115ShieldParticles 1.5s ease-out both}
+#pc115ARBlockTitle{position:absolute;left:50%;bottom:3%;transform:translateX(-50%);z-index:10;display:flex;flex-flow:column;align-items:center;justify-content:center;width:90%;pointer-events:none;text-align:center}
+#pc115ARBlockTitle b{font-size:clamp(23px,6.5vw,36px)}
+#pc115ARBlockTitle small{margin-top:2px}
+#pc109.pc115BlockResult #pc109Panel{background:linear-gradient(90deg,transparent,#073e3e9c,transparent);border:0;border-radius:0;box-shadow:none;padding:6px 10px}
+.pc115BlockResultLine{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;font-size:12px;color:#b9efe6}
+.pc115BlockResultLine strong{font-size:15px;color:#effffa;text-shadow:0 0 8px #4dffe2}
+.pc115Blocked:after,.pc115Guarded:after{content:"";position:absolute;inset:-16%;border:1px solid #9dffe3;border-radius:50%;box-shadow:0 0 9px #5eeed3,inset 0 0 8px #6fffd3;pointer-events:none}
+.pc115Blocked:after{animation:pc115MapRipple .8s ease-out 2 both}
+@keyframes pc115MapRipple{0%{transform:scale(.7);opacity:1}100%{transform:scale(1.6);opacity:.2}}
+@media(prefers-reduced-motion:reduce){.pc115Play *,.pc115ARShieldPlay *,.pc115Blocked:after{animation:none!important}.pc115ShieldRing,.pc115ARShieldRipple{opacity:.55}.pc115ShieldSparks,.pc115ARSparks{opacity:.4}}

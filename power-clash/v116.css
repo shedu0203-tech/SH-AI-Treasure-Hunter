@@ -1,0 +1,24 @@
+/* V116 — virtual zone arrival and multi-item AR collection. */
+#game .pc116Arrival{gap:8px}
+#game .pc116Arrival .zoneInput{display:flex;flex-direction:column;align-items:center;gap:7px;max-width:300px;width:100%;margin:0 auto;padding:5px 10px;background:#0c1d31b3;border:1px solid #79e9ff66;border-radius:12px}
+#game .pc116Arrival .zoneInput label{display:flex;align-items:center;gap:12px;font-size:14px;color:#d2eaff}
+#game .pc116Arrival .pc116Code{color:#ffe8a2;letter-spacing:5px;font-size:25px;line-height:1.15;text-shadow:0 0 14px #ffa64c65}
+#game .pc116Arrival .zoneInput input{width:100%;text-align:center;min-height:44px;letter-spacing:3px;font-size:22px}
+#game .pc116Arrival #codeError{font-size:12px;color:#ffb2af;min-height:14px}
+#game .pc116Arrival .action{margin:0;max-width:100%;font-size:15px}
+#game .pickupGrid.arField .multiPickup{width:clamp(62px,20vw,115px);height:clamp(45px,29%,96px);min-height:0;transform:translate(-50%,-50%);animation:revealItem .45s ease-out both}
+#game .arField .multiPickup canvas{height:100%;width:100%}
+#game .arField .multiPickup .arItemLabel{padding:3px 6px;border-radius:10px;background:#07172de8}
+#game .arField .multiPickup .arItemLabel b{font-size:clamp(12px,3vw,15px)}
+#game .arField .multiPickup .arItemLabel small{font-size:clamp(10px,2.7vw,13px)}
+#game .pc116TouchFallback{position:relative;z-index:15;align-self:center;margin:1px auto 4px;min-height:30px;padding:4px 14px;font-size:12px;color:#c6eaff;background:#0b2038de;border:1px solid #5ba7cc;border-radius:10px}
+#game .pc116TouchField{position:relative;width:100%;min-height:120px;flex:1;display:block;isolation:isolate;background:radial-gradient(ellipse at 50% 45%,#41ddff23,transparent 75%),linear-gradient(#0a193d93,#061223b3),url(art/gym-v21.webp) center/cover;border-radius:12px;overflow:hidden}
+#game .pc116TouchItem{position:absolute;left:var(--px);top:var(--py);transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:clamp(90px,35%,150px);height:clamp(50px,39%,100px);padding:3px;border:1px solid var(--itemColor);border-radius:12px;box-shadow:0 0 16px color-mix(in srgb,var(--itemColor),transparent 50%);background:#071529e0;color:#fff;animation:pc116Appear .4s ease-out both}
+#game .pc116TouchItem span{display:flex;align-items:center;justify-content:center;height:clamp(18px,45%,38px);font-size:clamp(21px,5vw,33px)}
+#game .pc116TouchItem img,#game .pc116TouchItem svg{height:100%;width:auto;max-width:40px}
+#game .pc116TouchItem b{font-size:13px;line-height:1}
+#game .pc116TouchItem small{font-size:10px;color:var(--itemColor);line-height:1.1}
+#game .pc116FallbackFoot{display:flex;align-items:center;justify-content:space-between;gap:5px;font-size:11px;font-weight:700;padding:4px;color:#e8f9ff}
+#game .pc116FallbackFoot button{font-size:11px;min-height:32px;white-space:nowrap}
+@keyframes pc116Appear{from{opacity:0;scale:.7}to{opacity:1;scale:1}}
+@media(max-height:720px){#game .pc116Arrival{gap:4px}#game .pc116Arrival .zoneInput{gap:3px}#game .pc116Arrival .zoneInput input{min-height:36px}#game .pc116Arrival .pc116Code{font-size:20px}#game .pc116Arrival .action{min-height:36px}#game .pickupGrid.arField .multiPickup{height:clamp(35px,29%,74px)}}

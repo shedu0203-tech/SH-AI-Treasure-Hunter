@@ -1305,8 +1305,20 @@ async function fieldOps(req,res,u){
 
 // End of isolated official V1 static route.
 
-// POWER CLASH V108: exact public demo resource allowlist; no live event APIs changed.
+// POWER CLASH V116: exact public demo resource allowlist; no live event APIs changed.
 const powerClashFiles = Object.freeze({
+  "v112.css": "text/css; charset=utf-8",
+  "v116.css": "text/css; charset=utf-8",
+  "v113.css": "text/css; charset=utf-8",
+  "v114.css": "text/css; charset=utf-8",
+  "ar110.css": "text/css; charset=utf-8",
+  "ar110.js": "application/javascript; charset=utf-8",
+  "ar111.js": "application/javascript; charset=utf-8",
+  "v115.css": "text/css; charset=utf-8",
+  "art/ar-energy-controller-v115.webp": "image/webp",
+  "ar111.css": "text/css; charset=utf-8",
+  "ar109.js": "application/javascript; charset=utf-8",
+  "ar109.css": "text/css; charset=utf-8",
   "v23.css": "text/css; charset=utf-8",
   "energy-crew-zone-signs.pdf": "application/pdf",
   "v25.css": "text/css; charset=utf-8",

@@ -1,0 +1,35 @@
+/* Four-item, point-only trial: keep original artwork and stadium. */
+#home .pc112RuleGrid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:10px 0 4px;text-align:left}
+.pc112RuleGrid span{display:flex;align-items:center;justify-content:space-between;gap:5px;background:#10223be6;border:1px solid #6db5e342;border-radius:8px;padding:8px 10px;color:#e4f1ff;font-size:13px;white-space:nowrap}
+.pc112RuleGrid b{font-weight:900;color:#9de7ff;font-size:13px}
+.pc112RuleGrid span:nth-child(2) b,.pc112RuleGrid span:nth-child(3) b{color:#ffc2a4}
+.pc112RuleGrid span:nth-child(4) b{color:#83f3b9}
+#setup .heroRoster button small,#setup .heroBonus{display:none}
+#setup.simpleTrial #players,#setup.simpleTrial #players+.sectionlabel,#setup.simpleTrial .teamIdentity .sectionlabel:has(+ #players){display:none}
+#setup.simpleTrial .heroRoster{max-height:125px;overflow:auto}
+#game #counterNow[hidden],#game #locked{display:none!important}
+#game .warningActions{grid-template-columns:1fr!important}
+#game .controlDeck #itemButton{--btn:#73ddff;--btnDark:#153746;--btnMid:#267c9e}
+#game .controlDeck #powerButton{--btn:#ff9c46;--btnDark:#593722;--btnMid:#b86f33}
+#game .controlDeck #itemButton .actionIcon:before{content:"✧"!important;background:none!important;mask:none!important;display:block;color:#a6f2ff;font-size:26px}
+#game .controlDeck #powerButton .actionIcon:before{content:"◉"!important;background:none!important;mask:none!important;display:block;color:#ffc494;font-size:26px}
+#game.pc112Trial .cameraViewport #stage:has(.pc112Pickup),#game.pc112Trial .cameraViewport #stage:has(.pc112Arrival){background:linear-gradient(#14263acc,#091523eb),url(art/gym-v21.webp) center/cover;display:flex;flex-direction:column;align-items:stretch;justify-content:center;min-height:200px}
+#game .pc112Arrival,#game .pc112Pickup{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;flex:1;padding:10px;color:#fff;text-align:center}
+#game .pc112Arrival span{font-weight:900;color:#7be6ff;font-size:15px;letter-spacing:2px}
+#game .pc112Arrival h2,#game .pc112Pickup h2{margin:0;font-size:clamp(22px,6vw,34px);line-height:1.1}
+#game .pc112Arrival p,#game .pc112Pickup p{font-size:16px;font-weight:800;margin:0;color:#b5dfff}
+#game .pc112Arrival .action,#game .pc112Pickup .action{font-size:17px;font-weight:900;width:min(95%,270px);min-height:46px;margin:3px auto 0}
+#game .pc112PickupIcon{position:relative;width:clamp(64px,19vw,106px);height:clamp(64px,19vw,106px);border-radius:50%;display:grid;place-items:center;font-size:42px;background:radial-gradient(ellipse,#d8faff43,#081522ab 70%);border:1px solid var(--pickupColor);box-shadow:0 0 26px color-mix(in srgb,var(--pickupColor),transparent 30%);z-index:1}
+#game .pc112PickupIcon>span,#game .pc112PickupIcon canvas,#game .pc112PickupIcon svg{width:88%;height:88%}
+#game .pc112PickupLight{position:absolute;top:9%;left:50%;transform:translateX(-50%);width:150px;height:150px;background:radial-gradient(var(--pickupColor),transparent 65%);opacity:.21}
+#game .pc112DemoNote{font-size:12px;color:#c5d8e9;text-align:center;padding:4px 4px 9px}
+#pc109 .pc112Four{grid-template-columns:1fr 1fr;gap:7px}
+#pc109 .pc112Four button{padding:8px 4px;gap:4px;border-color:var(--itemColor);background:linear-gradient(145deg,color-mix(in srgb,var(--itemColor),#0c2038 82%),#0a192d)}
+#pc109 .pc112Four .pc109Symbol{height:33px;width:33px;font-size:22px;border-color:var(--itemColor)}
+#pc109 .pc112Four button b{font-size:15px}
+#pc109 .pc112Four button small{font-size:12px}
+.pc112ScoreEffect{color:#ffb0a7;font-weight:950;font-size:clamp(32px,9vw,48px);line-height:1.12;letter-spacing:-1px;margin:4px 0;text-shadow:0 0 20px #ff445767}
+.pc112ScoreEffect small{font-size:20px!important;color:inherit!important;padding-left:3px}
+.pc112ScoreEffect.shielded{color:#8affdd;text-shadow:0 0 20px #35dadf66}
+#pc109Avatar.pc112Scored .pc109AvatarPad{border-color:#ffc197;box-shadow:0 0 12px #ffac62,0 0 22px #b6562645}
+@media(max-height:700px){#game .pc112PickupIcon{width:57px;height:57px}#game .pc112Pickup,#game .pc112Arrival{gap:5px;padding:5px}#game .pc112Pickup h2,#game .pc112Arrival h2{font-size:21px}#game .pc112Pickup .action,#game .pc112Arrival .action{min-height:40px}}

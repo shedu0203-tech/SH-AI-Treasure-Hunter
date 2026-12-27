@@ -1,0 +1,29 @@
+/* V110 — distant virtual avatar and long-range energy animation */
+#pc109Avatar{top:35%;left:47%;height:min(52%,238px);aspect-ratio:.84;max-width:52%;transform:translate(-50%,-40%);filter:drop-shadow(0 0 5px var(--avatarColor,#6edaff));animation:pc110Appear .38s ease-out both}
+#pc109AvatarImage{top:16%;bottom:0;filter:contrast(1.03) brightness(1.08) drop-shadow(0 0 5px var(--avatarColor));animation:pc109Float 3.2s ease-in-out infinite}
+#pc109Name{top:-11%;min-width:100px;max-width:165px;padding:5px 11px}
+#pc109Name small{font-size:9px}#pc109Name strong{font-size:clamp(15px,3.5vw,20px)}
+.pc109Halo{inset:11% -12% -1%;border-width:1px;opacity:.4;box-shadow:0 0 10px #70cbff42,inset 0 0 12px #8cdfff4a}
+.pc109AvatarPad{width:107%;height:13%;bottom:-3%;box-shadow:0 0 14px var(--avatarColor),inset 0 0 9px var(--avatarColor)}
+.pc109Ring{left:47%;bottom:49%;width:min(33%,196px);opacity:.3;box-shadow:0 0 10px var(--pcTeam),inset 0 0 10px var(--pcTeam)}
+#pc109Avatar.paused .pc109Halo{border-width:2px;box-shadow:0 0 18px #64c9ff}
+#pc109Device{right:-11%;bottom:-11%;width:min(62%,370px)}
+.pc109Charge{left:7%;top:15%;width:43%;opacity:.43}
+#pc109Fx110{position:absolute;inset:0;width:100%;height:100%;z-index:6;pointer-events:none}
+#pc109Light,#pc109Pulse,#pc109Flash{display:none!important}
+#pc109.pc110Charging #pc109Device{animation:pc110-charge .24s cubic-bezier(.1,.7,.2,1) both}
+#pc109.pc110Charging .pc109Charge{animation:pc110ChargeRing .28s ease-in both}
+#pc109.pc110Release #pc109Device{animation:pc110Release .8s cubic-bezier(.1,.75,.25,1) both}
+#pc109.pc110Release #pc109Device img{filter:drop-shadow(0 0 19px var(--pcTeam)) brightness(1.25)}
+#pc109.pc109RedView.pc110Release #pc109Device img{filter:hue-rotate(177deg) saturate(1.5) brightness(1.25) drop-shadow(0 0 19px var(--pcTeam))}
+#pc109[data-view=defender] #pc109Avatar{left:50%;top:42%;height:min(58%,270px)}
+#pc109[data-view=defender] .pc109Ring{left:50%;bottom:39%}
+#pc109[data-mode=result] .pc109Ring{opacity:.45}
+@keyframes pc110Appear{from{opacity:0;transform:translate(-50%,-40%) scale(.7)}to{opacity:1;transform:translate(-50%,-40%) scale(1)}}
+@keyframes pc110-charge{0%{transform:translate(0,0)}100%{transform:translate(-2%,-2%) rotate(-2deg)}}
+@keyframes pc110ChargeRing{from{opacity:.3;transform:scale(1.4)}to{opacity:1;transform:scale(.94)}}
+@keyframes pc110Release{0%{transform:translate(-2%,-2%) rotate(-2deg)}14%{transform:translate(6%,9%) rotate(5deg)}36%{transform:translate(1%,3%) rotate(-2deg)}100%{transform:translate(0,0)}}
+@media(max-height:680px){#pc109Avatar{height:min(52%,150px);top:36%}#pc109Name{top:-14%;padding:4px 8px;min-width:89px}#pc109Name strong{font-size:14px}#pc109Ring{bottom:47%}#pc109Device{width:min(63%,258px);bottom:-18%}}
+@media(min-width:720px){#pc109Avatar{height:min(55%,250px)}#pc109[data-view=defender] #pc109Avatar{height:min(58%,270px)}}
+@media(prefers-reduced-motion:reduce){#pc109.pc110Release #pc109Device,#pc109.pc110Charging #pc109Device{animation:none}}
+#pc109.pc110BeamLive .pc109Charge{opacity:.85;box-shadow:0 0 18px var(--pcTeam),inset 0 0 12px var(--pcTeam)}

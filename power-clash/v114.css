@@ -1,0 +1,74 @@
+/* Student-first play surface: compact score + spectator picture-in-picture. */
+#game.on{--pipW:clamp(116px,36vw,196px);--headH:clamp(108px,16dvh,138px);position:relative;display:grid!important;grid-template-columns:minmax(0,1fr)!important;grid-template-rows:var(--headH) minmax(0,1fr) auto!important;height:100dvh!important;min-height:0!important;max-width:100%;width:100%;overflow:hidden!important;box-sizing:border-box;background:#151c32}
+#game .broadcastPane{position:absolute!important;top:6px;right:7px;bottom:auto;left:auto;width:var(--pipW);height:calc(var(--headH) - 12px);min-height:0;z-index:8;display:flex;flex-direction:column;overflow:hidden;box-sizing:border-box;padding:3px!important;border:1px solid #77ddff;border-radius:10px;background:linear-gradient(145deg,#123c59,#13243c);box-shadow:0 4px 15px #0009}
+#game .broadcastPane .boardViewLabel{height:19px!important;min-height:19px;flex:0 0 19px;justify-content:center;padding:0!important;border:0;background:transparent;box-shadow:none}
+#game .broadcastPane .viewTitle{gap:4px;min-width:0}
+#game .broadcastPane .viewTitle strong{font-size:clamp(9px,2.7vw,12px)!important;white-space:nowrap;line-height:1.1;color:#e1f7ff;text-shadow:none}
+#game .broadcastPane .screenGlyph{width:12px;height:9px;min-width:12px;box-shadow:none;border-width:1px}
+#game .broadcastPane .liveIndicator,#game .broadcastPane .broadcastScore,#game .broadcastPane .broadcastEvent{display:none!important}
+#game .broadcastPane .broadcastArena{flex:1;display:flex!important;min-height:0;padding:0;gap:0}
+#game .broadcastPane .liveMapFrame{display:grid;flex:1;min-height:0;padding:0}
+#game .broadcastPane .liveCourt{width:min(100cqw,177.7778cqh);height:min(100cqh,56.25cqw);border-radius:5px;box-shadow:none}
+#game .broadcastPane .liveZone b{font-size:clamp(7px,7cqw,12px)}
+#game .broadcastPane .liveZone small,#game .broadcastPane .avatarEffect,#game .broadcastPane .avatarPickup,#game .broadcastPane .liveBurst{display:none!important}
+#game .broadcastPane .livePlayer,#game .broadcastPane .livePlayer.me{width:clamp(9px,7cqw,16px);height:clamp(11px,8cqw,19px)}
+#game .broadcastPane .livePlayer b{font-size:6px;padding:0 1px}
+#game #miniBoard{position:absolute;inset:0;width:100%;height:100%;opacity:0;z-index:20;cursor:pointer}
+#game .studentViewLabel{grid-column:1;grid-row:1;box-sizing:border-box;height:auto!important;min-width:0;display:flex!important;flex-direction:column;align-items:stretch;justify-content:center;gap:5px;padding:6px calc(var(--pipW) + 17px) 6px 9px!important;background:linear-gradient(115deg,#343259,#17253e 76%);border:0;border-bottom:1px solid #8ddcff66}
+#game .studentViewLabel .viewTitle strong{font-size:clamp(13px,3.7vw,19px)!important;color:#eef9ff}
+#game .studentViewLabel .phoneGlyph{height:14px;width:9px;border-color:#aeeaff}
+.pc114CompactScore{min-width:0;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:3px;align-items:center}
+.pc114CompactScore>div{display:flex;flex-direction:column;border:1px solid #61d9ff66;border-radius:7px;background:#153c61;padding:3px;min-width:0;text-align:center;color:#e9f7ff;line-height:1}
+.pc114CompactScore>div.red{background:#602b49;border-color:#ff80ac77}
+.pc114CompactScore small{font-size:clamp(9px,2.4vw,12px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pc114CompactScore>div>b{font-size:clamp(16px,4.2vw,24px);font-variant-numeric:tabular-nums}
+#pc114Timer{font-size:clamp(12px,3.5vw,20px);font-variant-numeric:tabular-nums;color:#ffe9ae;white-space:nowrap}
+.pc114ModeRow{display:flex;align-items:center;justify-content:space-between;gap:4px;min-width:0}
+#game #studentMode{font-size:clamp(9px,2.8vw,13px);color:#d4e7fa;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#game #zoneMove{padding:4px 7px;min-height:22px;font-size:clamp(9px,2.7vw,12px);white-space:nowrap;border:1px solid #67cce7;border-radius:7px;background:linear-gradient(#2c5971,#14344d);color:#e9faff;box-shadow:none;max-width:100%}
+#game .cameraViewport{grid-column:1;grid-row:2;min-width:0;min-height:0;max-width:100%;height:auto!important;overflow:hidden}
+#game .foot{grid-column:1;grid-row:3;min-width:0;max-width:100%;box-sizing:border-box;padding:5px 8px max(5px,env(safe-area-inset-bottom));gap:4px;background:linear-gradient(180deg,#282448,#171c32);border-top:1px solid #a5caff77}
+#game .energyHud{padding:3px 9px!important}
+#game .controlDeck{grid-template-columns:repeat(4,minmax(0,1fr))!important;align-items:start;justify-content:center;width:100%;max-width:100%;margin:0 auto;gap:5px}
+#game .controlDeck button,#game #pc114EnergyTile{position:relative;display:flex;flex-flow:column;align-items:center;justify-content:start;min-width:0;width:100%;min-height:0!important;max-height:none!important;gap:0;padding:0 0 2px;color:#e7f7ff}
+#game #pc114EnergyTile{--action:#46c5ff;--rim:#acebff;--dark:#285dab;--light:#b9f8ff}
+#game .controlDeck button .actionIcon,#game #pc114EnergyTile .actionIcon{width:clamp(35px,7.3dvh,52px)!important;height:clamp(35px,7.3dvh,52px)!important;margin-bottom:-5px}
+#game #pc114EnergyTile .actionIcon{background-position:0 0;border-radius:50%;filter:drop-shadow(0 0 6px #6addff);position:relative;z-index:2}
+#game #pc114EnergyTile b,#game .controlDeck button b{box-sizing:border-box;position:relative;min-height:23px;height:23px;padding:3px 2px 2px;font-size:clamp(10px,3vw,14px)!important;line-height:1;gap:3px;max-width:118px;width:100%;white-space:nowrap}
+#game #pc114EnergyTile b{display:flex;justify-content:center;align-items:center;border:1.5px solid #acebff;border-bottom:3px solid #285dab;border-radius:18px;background:linear-gradient(180deg,#b9f8ff,#46c5ff 42%,#285dab 43%,#367bac);color:#fff;text-shadow:0 1px 2px #142948;font-weight:950;box-shadow:inset 0 1px 0 #fff8,0 2px 3px #1b1234}
+#game #pc114EnergyTile small{font-size:clamp(9px,2.7vw,11px)}
+#game #pc114EnergyPoint,#game #pc114ShieldStatus{font-size:11px;font-weight:900;color:#b9faff;margin-top:3px;line-height:1.1}
+#game #pc114ShieldStatus{color:#c3ffcf}
+#game #defenseButton.shieldActive{filter:none;opacity:1}
+#game #defenseButton.shieldActive .actionIcon{filter:drop-shadow(0 0 5px #62ffaa) drop-shadow(0 0 12px #65f6bb);animation:pc114Shield 2.2s ease-in-out infinite}
+#game #defenseButton.shieldActive b{border-color:#a4ffce;box-shadow:0 0 12px #3dff9c88}
+@keyframes pc114Shield{50%{filter:drop-shadow(0 0 8px #d9ffdf) drop-shadow(0 0 18px #40ff9a)}}
+#game #locked.show{position:absolute;inset:0;z-index:70;display:flex!important;background:radial-gradient(ellipse at center,#153f66f5,#091525f7 72%);padding:18px;gap:8px;border:3px solid #9de6ff;box-shadow:inset 0 0 80px #49bfff66}
+#game #locked h2{font-size:clamp(24px,7vw,42px);color:#c5f1ff;text-shadow:0 0 18px #48b6ff88;margin:0}
+#game #locked #lockCount{font-size:clamp(65px,19vw,110px);line-height:1.1;color:#fff;text-shadow:0 0 22px #7cd8ff}
+#game #locked p{margin:0;font-size:14px}
+#game #locked .pc114SafeWait{max-width:340px;padding:12px 16px;line-height:1.5;border:1px solid #80c7ee88;border-radius:12px;background:#183755;color:#f3faff}
+.pc114ARLock{font-size:14px;color:#a8ddff;font-weight:800}
+.pc114ARLock b{font-size:30px;line-height:1.1;color:white;vertical-align:baseline;font-variant-numeric:tabular-nums}
+#pc114Moment{display:flex;align-items:center;justify-content:center;gap:clamp(8px,2vw,24px);min-height:42px;border-radius:10px;border:1px solid #5f86bc80;background:linear-gradient(100deg,#14273e,#243357,#14273e);padding:8px 12px;text-align:center;overflow:hidden}
+#pc114Moment strong{font-size:clamp(16px,2.8vw,34px);color:#f5f9ff;line-height:1.1}
+#pc114Moment span{font-size:clamp(11px,1.6vw,19px);color:#bfd0e8}
+#pc114Moment[data-tone=blue]{background:linear-gradient(100deg,#0b294d,#154c88,#0b294d);border-color:#6edaff}
+#pc114Moment[data-tone=red]{background:linear-gradient(100deg,#3d1530,#882c54,#3d1530);border-color:#ff82a7}
+#pc114Moment[data-tone=shield]{background:linear-gradient(100deg,#10382d,#207553,#10382d);border-color:#8effbc}
+#pc114Moment[data-tone=final]{background:linear-gradient(100deg,#413223,#896626,#413223);border-color:#ffe293}
+#pc114Moment.momentPulse{animation:pc114Moment .7s ease-out}
+@keyframes pc114Moment{0%{filter:brightness(1.8);transform:scale(.985)}100%{filter:brightness(1);transform:scale(1)}}
+@media(max-width:420px){#game .foot .feedline{display:none}#game .studentViewLabel .viewTitle{gap:4px}#pc114Moment{flex-flow:column;gap:3px}}
+@media(max-height:560px){#game.on{--headH:96px}#game .controlDeck button .actionIcon,#game #pc114EnergyTile .actionIcon{width:32px!important;height:32px!important}#game #pc114EnergyPoint,#game #pc114ShieldStatus{font-size:9px}#game .energyHud .energyTrack{display:none}#game .feedline{display:none}}
+@media(prefers-reduced-motion:reduce){#game #defenseButton.shieldActive .actionIcon,#pc114Moment.momentPulse{animation:none}}
+#pc114ARPip{position:absolute;top:5px;right:6px;width:clamp(84px,25vw,116px);border:1px solid #6be1ff9c;border-radius:6px;z-index:6;box-sizing:border-box;overflow:hidden;background:#142c42f0;text-align:center;pointer-events:none}
+#pc114ARPip>b{display:block;font-size:9px;color:#e5f7ff;padding:3px 1px;white-space:nowrap;line-height:1.1}
+.pc114MiniMap{position:relative;aspect-ratio:16/9;background:url(art/arena-power-v32.webp) center/100% 100%;overflow:hidden}
+.pc114MiniZone{position:absolute;transform:translate(-50%,-50%);border-radius:50%;width:19%;aspect-ratio:1.6;display:grid;place-items:center;font:900 8px sans-serif;color:#c7d8e8;background:#0b2131c9}
+.pc114MiniZone.active{box-shadow:0 0 6px #7eefff;border:1px solid #83eeff;color:white}
+.pc114MiniToken{position:absolute;transform:translate(-50%,-50%);display:block;width:5px;height:5px;border-radius:50%;background:#5be5ff;box-shadow:0 0 2px #111;z-index:2;border:1px solid #d4f7ff}
+.pc114MiniToken.red{background:#ff648c;border-color:#ffdeed}
+.pc114MiniToken.shield{box-shadow:0 0 3px 2px #77ffb8}
+.pc114MiniToken.locked{background:#f0faff;border-color:#7fcfff}
+@media(max-height:560px){#pc114ARPip{width:77px}}
