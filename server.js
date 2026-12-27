@@ -64,7 +64,7 @@ async function restoreStorage() {
   }
   const remote=new Set();
   for(const row of rows){
-    if(!/^(venues\.json|venues\/(?:[a-f0-9]{12}|public|evt-[a-f0-9-]{36})\/(?:event-plans\.json|field\.json|project-x-data\.json|escape-data\.json|arena-data\.json|official-field\.json))$/.test(row.id))continue;
+    if(!/^(venues\.json|venues\/(?:[a-f0-9]{12}|public|evt-[a-f0-9-]{36})\/(?:event-plans\.json|field\.json|project-x-data\.json|escape-data\.json|arena-data\.json|official-field\.json|power-clash-[0-9a-f-]{36}\.json))$/.test(row.id))continue;
     localWrite(path.join(path.dirname(FILE),row.id),row.data); remote.add(row.id);
   }
   const registry=path.join(path.dirname(FILE),'venues.json');
@@ -914,7 +914,7 @@ async function usageReport(req,res,u){
  const from=u.searchParams.get('from'),to=u.searchParams.get('to'),venue=u.searchParams.get('venue')||'';
  const valid=x=>/^\d{4}-\d{2}-\d{2}$/.test(x||'')&&!isNaN(Date.parse(x))&&new Date(x).toISOString().slice(0,10)===x;
  if(!valid(from)||!valid(to)||from>to||Date.parse(to)-Date.parse(from)>366*86400000||venue&&!Object.hasOwn(venues,venue))return send(res,400,{error:'조회 기간 또는 기관 확인 (최대 1년)'});
- await usageQueue;const result={};for(const v of Object.values(venues))if(!venue||v.id===venue)result[v.id]={field:0,arena:0,escape:0,project:0};
+ await usageQueue;const result={};for(const v of Object.values(venues))if(!venue||v.id===venue)result[v.id]={field:0,arena:0,escape:0,project:0,'power-clash':0};
  for(let offset=0;;offset+=100){const rows=await (await storageRequest('?id=gte.usage-'+from+'.json&id=lte.usage-'+to+'.json&select=id,data&order=id&limit=100&offset='+offset)).json();for(const row of rows){if(!/^usage-\d{4}-\d{2}-\d{2}\.json$/.test(row.id))continue;for(const [id,counts] of Object.entries(row.data||{}))if(Object.hasOwn(result,id))for(const k of Object.keys(result[id]))result[id][k]+=Number(counts[k])||0;}if(rows.length<100)break;}
  return send(res,200,{counts:result});
 }
@@ -1306,7 +1306,12 @@ async function fieldOps(req,res,u){
 // End of isolated official V1 static route.
 
 // POWER CLASH V116: exact public demo resource allowlist; no live event APIs changed.
+const pcOfficial = require("./power-clash-official.js").createOfficial({send,read,durableWrite,registryFile,active,equal,master,usageRecord});
 const powerClashFiles = Object.freeze({
+  "official.html":"text/html; charset=utf-8",
+  "official.css":"text/css; charset=utf-8",
+  "official.js":"application/javascript; charset=utf-8",
+  "official-qr.js":"application/javascript; charset=utf-8",
   "v112.css": "text/css; charset=utf-8",
   "v116.css": "text/css; charset=utf-8",
   "v113.css": "text/css; charset=utf-8",
@@ -1439,7 +1444,7 @@ await durableWrite(file,items);return send(res,200,{ok:true});}
 if(u.pathname==='/api/master/venues'){
 let savedVenueId=null;
 if(!master(req))return send(res,401,{error:'통합 관리자 인증 필요'});
-if(req.method==='POST'){const b=await read(req);const validDate=x=>typeof x==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x)&&!isNaN(Date.parse(x))&&new Date(x).toISOString().slice(0,10)===x;if(!validDate(b.start)||!validDate(b.end)||b.start>b.end||!String(b.name||'').trim())return send(res,400,{error:'기관명 및 계약 기간 확인'});const id=b.id||crypto.randomBytes(6).toString('hex');if(b.id&&!Object.hasOwn(venues,id))return send(res,404,{error:'기관 없음'});const old=venues[id];const programs=Array.isArray(b.programs)?[...new Set(b.programs.filter(x=>['field','project','escape','arena'].includes(x)))]:old?.programs||['field','project'];const v={id,name:String(b.name).slice(0,80),start:b.start,end:b.end,enabled:b.enabled!==false,programs,projectPassword:old?.projectPassword||newStudentPassword(),pin:old?.pin||crypto.randomBytes(8).toString('hex')};const previous=venues;venues={...venues,[id]:v};try{await persist();savedVenueId=id;}catch(e){venues=previous;throw e;}}
+if(req.method==='POST'){const b=await read(req);const validDate=x=>typeof x==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x)&&!isNaN(Date.parse(x))&&new Date(x).toISOString().slice(0,10)===x;if(!validDate(b.start)||!validDate(b.end)||b.start>b.end||!String(b.name||'').trim())return send(res,400,{error:'기관명 및 계약 기간 확인'});const id=b.id||crypto.randomBytes(6).toString('hex');if(b.id&&!Object.hasOwn(venues,id))return send(res,404,{error:'기관 없음'});const old=venues[id];const programs=Array.isArray(b.programs)?[...new Set([...b.programs.filter(x=>['field','project','power-clash','arena'].includes(x)),...(old?.programs||[]).filter(x=>x==='escape')])]:old?.programs||['field','project'];const v={id,name:String(b.name).slice(0,80),start:b.start,end:b.end,enabled:b.enabled!==false,programs,projectPassword:old?.projectPassword||newStudentPassword(),pin:old?.pin||crypto.randomBytes(8).toString('hex')};const previous=venues;venues={...venues,[id]:v};try{await persist();savedVenueId=id;}catch(e){venues=previous;throw e;}}
 else if(req.method!=='GET')return send(res,405,{error:'GET/POST'});
 for(const v of Object.values(venues))await get(v).initialize();
  return send(res,200,{savedVenueId,venues:Object.values(venues).map(v=>({...v,programs:v.programs||['field','project'],active:active(v),...get(v).status(),...fieldOpsSummary(v)}))});}
@@ -1460,6 +1465,7 @@ if(id.startsWith('evt-')&&u.pathname.startsWith('/api/')){
  v={...found.parent,id,parentId:found.parent.id,event:found.e,programs:['field']};
 }
 if(v&&active(v)&&validRemember(req.headers['x-admin-pin'],v.parentId||v.id,v.pin))req.headers['x-admin-pin']=v.pin;
+if(u.pathname.startsWith('/api/power-clash/'))return await pcOfficial.handle(req,res,u,v);
 if(u.pathname==='/api/master/event-history'){
  if(!master(req))return send(res,401,{error:'통합 관리자 인증 필요'});
  if(req.method!=='GET')return send(res,405,{error:'GET 필요'});
@@ -1474,10 +1480,15 @@ if(u.pathname==='/api/admin/events'){
  const items=Array.isArray(rows[0]?.data)?rows[0].data:[];
  if(req.method==='GET')return send(res,200,{items});
  if(req.method!=='POST')return send(res,405,{error:'GET/POST 필요'});
- const b=await read(req),limits={field:40,project:12,escape:40,arena:2};
+ const b=await read(req),limits={field:40,project:12,arena:2,"power-clash":2};
  if(b.action==='start'||b.action==='end'){
- const x=items.find(x=>x.id===b.id);if(!x||x.program!=='field'||(b.action==='start'?x.status!=='ready'||!active(v):x.status!=='running'))return send(res,409,{error:'행사 상태 확인'});
+ const x=items.find(x=>x.id===b.id);if(!x||!['field','power-clash'].includes(x.program)||(b.action==='start'?x.status!=='ready'||!active(v)||!(v.programs||[]).includes(x.program):x.status!=='running'))return send(res,409,{error:'행사 상태 확인'});
  const scope={...v,id:'evt-'+x.id,parentId:v.id,event:x};let item;
+ if(x.program==='power-clash'){
+ if(b.action==='start'){await pcOfficial.prepare(v,x);item={...x,status:'running',startedAt:new Date().toISOString()};}
+ else {const snapshot=await pcOfficial.finish(v,x.id);item={...x,status:'ended',endedAt:new Date().toISOString(),...snapshot};}
+ await durableWrite(file,items.map(y=>y.id===x.id?item:y));return send(res,200,{item});
+ }
  if(b.action==='start'){
  const base=path.join(path.dirname(FILE),'venues',v.id,'field.json');let config={};try{config=JSON.parse(fs.readFileSync(base,'utf8'))}catch{}
  await durableWrite(path.join(path.dirname(FILE),'venues',scope.id,'field.json'),{teams:{},places:config.places||missions.map(m=>m.place),gps:config.gps||Array(COUNT).fill(null),open:true,testMode:false,eventDevices:{}});
@@ -1495,7 +1506,7 @@ if(u.pathname==='/api/admin/events'){
  if(!active(v))return send(res,403,{error:'계약 기간 확인'});
  if(!Object.hasOwn(limits,b.program)||!(v.programs||['field','project']).includes(b.program))return send(res,403,{error:'계약 프로그램 확인'});
  const name=typeof b.name==='string'?b.name.trim().slice(0,80):'';
- if(!name||!Number.isInteger(b.people)||b.people<1||b.people>200||!Number.isInteger(b.teams)||b.teams<1||b.teams>Math.min(b.people,limits[b.program])||(b.program==='arena'&&b.teams!==2)||b.ready!==true)return send(res,400,{error:'행사 정보 및 준비 체크 확인'});
+ if(!name||!Number.isInteger(b.people)||b.people<1||b.people>200||!Number.isInteger(b.teams)||b.teams<1||b.teams>Math.min(b.people,limits[b.program])||(['arena','power-clash'].includes(b.program)&&(b.teams!==2||b.people<2))||b.ready!==true)return send(res,400,{error:'행사 정보 및 준비 체크 확인'});
  if(items.length>=300)return send(res,409,{error:'행사 계획 저장 한도'});
  const item={id:crypto.randomUUID(),name,program:b.program,people:b.people,teams:b.teams,place:typeof b.place==='string'?b.place.trim().slice(0,100):'',ready:true,status:'ready',createdAt:new Date().toISOString()};
  await durableWrite(file,[item,...items]);return send(res,200,{item});
