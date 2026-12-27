@@ -23,7 +23,7 @@
   document.body.appendChild(overlay);
   const q=id=>document.getElementById(id), part=id=>q('pc109'+id), esc109=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const state={active:false,mode:'idle',demo:false,kind:'freeze',target:null,view:'attacker',round:null,stream:null,owned:false,camEpoch:0,acquireTimer:0,renderKey:'',resultTimer:0,scopedGame:null};
-  const names={freeze:'레이저',bomb:'폭탄'};
+  const names={freeze:'레이저',bomb:'폭탄'},RESUME_MS=2700;
   const teamName=p=>p?.team==='red'?'레드팀':'블루팀';
   const heroName=p=>p?.nick||hero(p).name;
   const remaining=()=>g?.inventory?.[state.kind]||0;
@@ -64,11 +64,13 @@
     clearTimeout(state.resultTimer);rivalOpen=true;g.rivalOpenedAt=now();clearGrip();overlay.hidden=false;document.body.classList.add('pc109Open');q('game').inert=true;overlay.className='';
     setTeam();if(!state.stream)connectExisting();renderPanel();q('pc109Back').focus();return true
   }
-  function close({abandon=false}={}){
+  function close({abandon=false,resume=false}={}){
+    const completed=resume&&!state.demo&&state.round?.done&&state.scopedGame===g&&g?.running?state.round:null;
     clearTimeout(state.acquireTimer);clearTimeout(state.resultTimer);if(abandon){state.round=null}
     // Leaving a resolved or unused item doesn't spend anything; an ongoing move still resolves via timer.
     state.active=false;hideAcquireNotice();window.PC110FX?.stop();overlay.hidden=true;document.body.classList.remove('pc109Open');q('game').inert=false;stopOwnCamera();rivalOpen=false;
     if(state.demo&&abandon){if(g){g.running=false;publish()}state.demo=false;state.mode='idle';go('home')}
+    if(completed&&screen==='game'){if(!resumeZoneSearch(completed.zoneRace)){toast('경기 재개!');announce('경기를 재개합니다.',false);render();publish()}}
   }
   function selectedPlayer(){return targetById(state.target)}
   function select(id){hideAcquireNotice();const p=targetById(id);if(state.mode!=='select'||!p||p.locked>now()||!safeUse())return;state.target=id;state.mode='confirm';state.renderKey='';launch()}
@@ -87,7 +89,8 @@
     const p=selectedPlayer();
     if(state.mode!=='confirm'||!p||p.locked>now()||!remaining()||!safeUse()||state.scopedGame!==g)return;
     const from=self(),t=now();g.inventory[state.kind]--;g.stats.attacks++;
-    state.round={from:pid(from),to:pid(p),kind:state.kind,until:t+2900,done:false,botAt:0,result:null};
+    state.round={from:pid(from),to:pid(p),kind:state.kind,until:t+2900,done:false,botAt:0,result:null,zoneRace:!state.demo&&g.phase==='hunt'?g.race:null};
+    if(state.round.zoneRace){state.round.zoneRace.revealed=false;state.round.zoneRace.rescanning=true;state.round.zoneRace.scan=null;stageKey='';clearGrip()}
     state.mode='pending';state.renderKey='';audio('attack');addLog(label(from)+' → '+label(p)+' · 에너지 발동 대기');try{navigator.vibrate?.(90)}catch{}
     renderPanel();window.PC110FX?.play(state.kind,'launch',from.team,null,ctxAudio,sound);
 
@@ -100,7 +103,15 @@
       if(!consumeShield(to))return resolve(false);
       r.result='block';g.stats.blocks++;clash(from,to,'BLOCK',r.kind);addLog(heroName(to)+' · 방패 자동 보호 성공');audio('shield')
     }else{r.loss=applyScorePenalty(to,r.kind);r.lockUntil=to.locked;r.result='score';clash(from,to,attackResult(r.kind),r.kind);addLog(heroName(to)+' · −'+r.loss+'점');audio('freeze')}
-    r.done=true;state.mode='result';state.renderKey='';if(state.active){renderPanel();window.PC110FX?.play(r.kind,'result',from.team,r.result,ctxAudio,sound)}render();publish();
+    r.done=true;r.resumeAt=state.demo?0:now()+RESUME_MS;state.mode='result';state.renderKey='';
+    if(state.active){
+      renderPanel();window.PC110FX?.play(r.kind,'result',from.team,r.result,ctxAudio,sound);
+      if(!state.demo){
+        announce(block?'상대편 방어 성공.':'공격 성공.',false);
+        clearTimeout(state.resultTimer);state.resultTimer=setTimeout(()=>{if(state.active&&state.round===r&&state.scopedGame===g&&g?.running)close({resume:true})},RESUME_MS);
+      }
+    }
+    render();publish();
   }
   function defenderBlock(){
     if(!state.demo||state.mode!=='pending'||state.view!=='defender'||!state.round||now()>=state.round.until)return;
@@ -112,7 +123,7 @@
   function renderPanel(){
     if(!state.active)return;
     const p=selectedPlayer(),r=state.round,isDef=state.view==='defender',target=p?esc109(heroName(p)):'',team=p?teamName(p):'';
-    overlay.dataset.mode=state.mode;overlay.dataset.view=state.view;overlay.classList.toggle('pc115BlockResult',state.mode==='result'&&r?.result==='block');q('pc115ARBlockTitle').hidden=!(state.mode==='result'&&r?.result==='block');setTeam(isDef&&p?p:self());
+    overlay.dataset.mode=state.mode;overlay.dataset.view=state.view;overlay.classList.toggle('pc115BlockResult',state.mode==='result'&&r?.result==='block');q('pc115ARBlockTitle').hidden=state.mode!=='result';setTeam(isDef&&p?p:self());
     part('DemoLabel').textContent=state.demo?'동일 기기 모의 대결':'모의 상대 · 가상 캐릭터';
     part('ViewTabs').hidden=!(state.demo&&r);part('ViewTabs').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.side109===state.view));
     part('Device').hidden=state.mode==='acquire'||isDef;part('Ring').hidden=state.mode==='acquire'||state.mode==='select';
@@ -128,9 +139,13 @@
     }else if(state.mode==='pending'){
       setBanner(names[r.kind]+' 발동 중','pc109Pending');const source=g.players.find(x=>pid(x)===r.from);part('Panel').innerHTML='<div class="pc109Confirm"><small>'+names[r.kind]+'</small><h2>'+ (isDef?esc109(heroName(source))+' · 아이템 효과':target+' · 효과 확인')+'</h2><div class="pc109Countdown"><span id="pc109Count">3</span><small>초</small></div><p>'+(isDef?(p?.inventory?.shield?'방패 활성 · 자동 보호':'방패 없음 · 가상 효과 적용 예정'):'가상 캐릭터 효과 확인 중')+'</p></div>';part('Actions').innerHTML=isDef?'<div class="pc109Hint">방패는 자동 적용됩니다.</div>':state.demo?btn('pc109Defender','상대 화면 보기',true):'<div class="pc109Hint">효과 확인 중</div>';
     }else if(state.mode==='result'){
-      const block=r?.result==='block',loss=block?0:(r?.loss||ITEMS[r.kind].penalty);setBanner(block?'':'프리즈 효과 적용',block?'':'pc109Good');
+      const block=r?.result==='block',loss=block?0:(r?.loss||ITEMS[r.kind].penalty);setBanner('');
+      const title=q('pc115ARBlockTitle');title.classList.toggle('pc118Success',!block);title.classList.remove('pc118ResultPop');void title.offsetWidth;title.classList.add('pc118ResultPop');
+      title.querySelector('span').textContent=block?'SHIELD BLOCK':'POWER HIT';
+      title.querySelector('b').textContent=block?(isDef?'방어 성공!':'상대편 방어 성공!'):'공격 성공!';
+      title.querySelector('small').textContent=block?'0점 차감 · 방패 1개 사용':'−'+loss+'점 · '+ITEMS[r.kind].duration/1000+'초 게임 대기';
       part('Avatar').classList.add(block?'blocked':'pc112Scored');part('Shield').hidden=!block;if(block){const shield=part('Shield');shield.classList.remove('pc115ARShieldPlay');void shield.offsetWidth;shield.classList.add('pc115ARShieldPlay');}
-      part('Panel').innerHTML=block?'<div class="pc115BlockResultLine"><span>'+target+' · '+team+'</span><strong>방패 1개 사용</strong><span>점수 보호 완료</span></div>':'<div class="pc109Confirm"><small>'+target+' · '+team+'</small><h2>'+(block?'방패 자동 보호 성공':(r.kind==='bomb'?'폭탄 · 20초 대기':'프리즈 · 10초 대기'))+'</h2><div class="pc112ScoreEffect '+(block?'shielded':'')+'">'+(block?'0':'−'+loss)+'<small>점</small></div>'+(!block?'<div class="pc114ARLock"><b id="pc114ARCount">'+Math.max(0,Math.ceil((r.lockUntil-now())/1000))+'</b>초 · 가상 게임 대기</div>':'')+'<p>'+(block?'점수가 차감되지 않았습니다.':isDef?'주변을 확인하고 제자리에서 대기하세요. 통로는 비워 주세요. 프리즈가 풀리면 경기 재개!':'상대 가상 캐릭터의 게임 조작이 잠시 제한됩니다.')+'</p></div>';part('Actions').innerHTML=state.demo?btn('pc109Done','다른 아이템 체험',true)+btn('pc112DemoFinish','결과 보기'):btn('pc109Return','경기 계속',true);
+      part('Panel').innerHTML=block?'<div class="pc115BlockResultLine"><span>'+target+' · '+team+'</span><strong>방패 1개 사용</strong><span>점수 보호 완료</span></div>':'<div class="pc109Confirm"><small>'+target+' · '+team+'</small><h2>'+(block?'방패 자동 보호 성공':(r.kind==='bomb'?'폭탄 · 20초 대기':'프리즈 · 10초 대기'))+'</h2><div class="pc112ScoreEffect '+(block?'shielded':'')+'">'+(block?'0':'−'+loss)+'<small>점</small></div>'+(!block?'<div class="pc114ARLock"><b id="pc114ARCount">'+Math.max(0,Math.ceil((r.lockUntil-now())/1000))+'</b>초 · 가상 게임 대기</div>':'')+'<p>'+(block?'점수가 차감되지 않았습니다.':isDef?'주변을 확인하고 제자리에서 대기하세요. 통로는 비워 주세요. 프리즈가 풀리면 경기 재개!':'상대 가상 캐릭터의 게임 조작이 잠시 제한됩니다.')+'</p></div>';part('Actions').innerHTML=state.demo?btn('pc109Done','다른 아이템 체험',true)+btn('pc112DemoFinish','결과 보기'):'<div class="pc118Resume" role="status"><div><strong><b id="pc118ResumeCount">3</b>초 후 자동 경기 재개</strong><small>'+(r.zoneRace?'남은 아이템 재탐색':'경기 화면으로 복귀')+'</small></div><div class="pc118ResumeTrack"><i></i></div></div>'+btn('pc109Return','지금 경기 재개',false);
 
     }
     updateClock()
@@ -140,6 +155,7 @@
     if(state.active&&(!state.pipAt||now()-state.pipAt>450)){state.pipAt=now();const root=q('pc114ARPip').querySelector('.pc114MiniMap');root.innerHTML=Z.map(z=>'<span class="pc114MiniZone '+(g.zones[z.n]?.state==='open'?'active':'')+'" style="left:'+z.x+'%;top:'+z.y+'%">'+z.n+'</span>').join('')+g.players.map(x=>'<i class="pc114MiniToken '+x.team+(x.locked>now()?' locked':'')+(x.inventory?.shield?' shield':'')+'" style="left:'+x.x+'%;top:'+x.y+'%"></i>').join('');}
     part('Red').textContent=score('red');part('Blue').textContent=score('blue');part('Clock').textContent=time(rem());
     if(state.active&&state.round&&!state.round.done&&part('Count'))part('Count').textContent=Math.max(0,Math.ceil((state.round.until-now())/1000));
+    if(state.active&&state.round?.done&&q('pc118ResumeCount'))q('pc118ResumeCount').textContent=Math.max(0,Math.ceil((state.round.resumeAt-now())/1000));
     if(state.active&&state.round?.done&&q('pc114ARCount'))q('pc114ARCount').textContent=Math.max(0,Math.ceil((state.round.lockUntil-now())/1000));
 
   }
@@ -149,7 +165,7 @@
     if(el.dataset.target109)return select(el.dataset.target109);
     if(el.dataset.side109)return side(el.dataset.side109);
     switch(el.id){
-      case 'pc109Back':if(state.mode==='pending')return;close({abandon:state.demo});break;
+      case 'pc109Back':if(state.mode==='pending')return;close({abandon:state.demo,resume:state.mode==='result'});break;
       case 'pc109Cam':cameraToggle();break;
       case 'pc109Save':if(state.demo){state.mode='acquire';state.target=null;renderPanel()}else close();break;
       case 'pc109Cancel':state.mode='select';state.target=null;renderPanel();break;
@@ -157,12 +173,12 @@
       case 'pc109Defender':side('defender');break;
       case 'pc109Block':defenderBlock();break;
       case 'pc109Done':resetDemo();break;
-      case 'pc109Return':close();break;
+      case 'pc109Return':close({resume:true});break;
       case 'pc112DemoFinish':close();finish();break;
     }
   }
   overlay.addEventListener('click',onClick);
-  document.addEventListener('keydown',e=>{if(state.active&&e.key==='Escape'&&state.mode!=='pending'){e.preventDefault();close({abandon:state.demo})}});
+  document.addEventListener('keydown',e=>{if(state.active&&e.key==='Escape'&&state.mode!=='pending'){e.preventDefault();close({abandon:state.demo,resume:state.mode==='result'})}});
   // The original game uses the same player inventory, event feed and status records.
   const savedClose=closeRivals;
   closeRivals=function(){savedClose();if(state.active&&state.mode!=='pending'&&!state.demo)close()};
