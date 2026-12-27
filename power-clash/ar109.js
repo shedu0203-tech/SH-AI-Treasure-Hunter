@@ -142,11 +142,15 @@
       const block=r?.result==='block',loss=block?0:(r?.loss||ITEMS[r.kind].penalty);setBanner('');
       const title=q('pc115ARBlockTitle');title.classList.toggle('pc118Success',!block);title.classList.remove('pc118ResultPop');void title.offsetWidth;title.classList.add('pc118ResultPop');
       title.querySelector('span').textContent=block?'SHIELD BLOCK':'POWER HIT';
-      title.querySelector('b').textContent=block?(isDef?'방어 성공!':'상대편 방어 성공!'):'공격 성공!';
+      title.querySelector('b').textContent=block?(isDef?'방어 성공!':'상대편 방어 성공!'):(isDef?'게임 효과 피격!':'공격 성공!');
       title.querySelector('small').textContent=block?'0점 차감 · 방패 1개 사용':'−'+loss+'점 · '+ITEMS[r.kind].duration/1000+'초 게임 대기';
       part('Avatar').classList.add(block?'blocked':'pc112Scored');part('Shield').hidden=!block;if(block){const shield=part('Shield');shield.classList.remove('pc115ARShieldPlay');void shield.offsetWidth;shield.classList.add('pc115ARShieldPlay');}
       part('Panel').innerHTML=block?'<div class="pc115BlockResultLine"><span>'+target+' · '+team+'</span><strong>방패 1개 사용</strong><span>점수 보호 완료</span></div>':'<div class="pc109Confirm"><small>'+target+' · '+team+'</small><h2>'+(block?'방패 자동 보호 성공':(r.kind==='bomb'?'폭탄 · 20초 대기':'프리즈 · 10초 대기'))+'</h2><div class="pc112ScoreEffect '+(block?'shielded':'')+'">'+(block?'0':'−'+loss)+'<small>점</small></div>'+(!block?'<div class="pc114ARLock"><b id="pc114ARCount">'+Math.max(0,Math.ceil((r.lockUntil-now())/1000))+'</b>초 · 가상 게임 대기</div>':'')+'<p>'+(block?'점수가 차감되지 않았습니다.':isDef?'주변을 확인하고 제자리에서 대기하세요. 통로는 비워 주세요. 프리즈가 풀리면 경기 재개!':'상대 가상 캐릭터의 게임 조작이 잠시 제한됩니다.')+'</p></div>';part('Actions').innerHTML=state.demo?btn('pc109Done','다른 아이템 체험',true)+btn('pc112DemoFinish','결과 보기'):'<div class="pc118Resume" role="status"><div><strong><b id="pc118ResumeCount">3</b>초 후 자동 경기 재개</strong><small>'+(r.zoneRace?'남은 아이템 재탐색':'경기 화면으로 복귀')+'</small></div><div class="pc118ResumeTrack"><i></i></div></div>'+btn('pc109Return','지금 경기 재개',false);
 
+    }
+    if(isDef&&r&&['pending','result'].includes(state.mode)){
+      const source=g.players.find(x=>pid(x)===r.from);
+      if(source)part('Panel').insertAdjacentHTML('afterbegin','<div class="pc119IncomingIdentity" data-team="'+source.team+'"><div class="pc119IncomingPortrait">'+portrait(source)+'</div><div class="pc119IncomingText"><small>공격한 상대</small><strong>'+esc109(label(source))+'</strong><span>'+names[r.kind]+' 사용</span></div></div>');
     }
     updateClock()
   }

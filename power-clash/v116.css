@@ -67,3 +67,21 @@
 @keyframes pc118ResumeDrain{from{transform:scaleX(1)}to{transform:scaleX(0)}}
 @media(max-width:370px){#pc109 .pc118Resume>div:first-child{flex-wrap:wrap;gap:1px}#pc109 .pc118Resume small{font-size:10px}}
 @media(prefers-reduced-motion:reduce){#pc115ARBlockTitle.pc118ResultPop,#pc109 .pc118ResumeTrack i{animation:none}}
+
+/* V119 — identify the virtual opponent responsible for an incoming item effect. */
+.pc119IncomingIdentity[hidden]{display:none!important}
+.pc119IncomingIdentity{--incomingColor:#ff91ab;display:flex;align-items:center;gap:9px;isolation:isolate;text-align:left;flex:none;width:min(90%,350px);min-width:0;box-sizing:border-box;padding:6px 10px 6px 7px;background:linear-gradient(120deg,color-mix(in srgb,var(--incomingColor),transparent 86%),#081a31ed 60%);border:1px solid color-mix(in srgb,var(--incomingColor),transparent 31%);border-radius:12px;box-shadow:0 0 13px color-mix(in srgb,var(--incomingColor),transparent 80%);color:#fff}
+.pc119IncomingIdentity[data-team=blue]{--incomingColor:#7cddff}
+.pc119IncomingPortrait{display:grid;place-items:center;flex:0 0 auto;width:clamp(41px,12vw,60px);aspect-ratio:1}
+.pc119IncomingPortrait .heroSprite{width:100%;height:100%;aspect-ratio:1;border:1px solid var(--incomingColor);border-radius:8px;box-shadow:0 0 11px color-mix(in srgb,var(--incomingColor),transparent 45%)}
+.pc119IncomingText{display:flex;flex-direction:column;min-width:0;gap:2px;line-height:1.13}
+.pc119IncomingText small{color:var(--incomingColor);font-size:clamp(10px,2.8vw,12px);font-weight:850}
+.pc119IncomingText strong{color:#fff;font-size:clamp(16px,4.2vw,22px);font-weight:950;line-height:1.15;overflow-wrap:anywhere}
+.pc119IncomingText span{font-size:clamp(10px,2.9vw,13px);font-weight:700;color:#ccdeec}
+#game #locked .pc119IncomingIdentity{margin:1px auto;max-width:360px}
+#game #locked .pc115FreezeDial{--pc115Dial:clamp(100px,23dvh,210px)}
+#pc115ShieldFX .pc119IncomingIdentity{margin-top:9px;max-width:330px;background:linear-gradient(110deg,#0d2639ed,#0a2635f5)}
+#pc115ShieldFX.pc115Play .pc119IncomingIdentity{animation:pc115BlockText .4s .25s both}
+#pc109Panel .pc119IncomingIdentity{width:100%;max-width:none;margin:0 auto 7px}
+@media(max-height:590px){#game #locked.show{gap:4px;padding:6px!important}#game #locked .pc115FreezeDial{--pc115Dial:clamp(78px,20dvh,134px)}#game #locked .pc115FreezeDial b{font-size:clamp(45px,11dvh,74px)}#game #locked .pc114SafeWait{font-size:11px;padding:2px 4px}#game #locked .pc119IncomingIdentity{padding:4px 7px}#game #locked .pc119IncomingPortrait{width:39px}#game #locked .pc119IncomingText strong{font-size:16px}#game #locked .pc119IncomingText span{font-size:10px}#pc115ShieldFX .pc115ShieldArt{width:clamp(90px,23dvh,145px)}}
+@media(prefers-reduced-motion:reduce){#pc115ShieldFX.pc115Play .pc119IncomingIdentity{animation:none}}
