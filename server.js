@@ -1391,7 +1391,7 @@ async function powerClashStatic(req,res,u){
 }
 async function route(req,res){try{
 const u=new URL(req.url,'http://localhost');
-if(['/official-programs.html','/official-programs.js','/official-programs.css'].includes(u.pathname)){
+if(['/official-programs.html','/official-programs.js','/official-programs.css','/master-official.js','/master-official.css','/master-project-x-bridge.js'].includes(u.pathname)){
  if(!['GET','HEAD'].includes(req.method))return send(res,405,{error:'GET 필요'});
  const file=path.join(root,u.pathname.slice(1));const type=u.pathname.endsWith('.html')?'text/html':u.pathname.endsWith('.js')?'application/javascript':'text/css';
  res.writeHead(200,{'Content-Type':type+'; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});
@@ -1478,6 +1478,20 @@ if(id.startsWith('evt-')&&u.pathname.startsWith('/api/')){
  v={...found.parent,id,parentId:found.parent.id,event:found.e,programs:['field']};
 }
 if(v&&active(v)&&validRemember(req.headers['x-admin-pin'],v.parentId||v.id,v.pin))req.headers['x-admin-pin']=v.pin;
+// Master-only launch UI; all event details are still fetched through authenticated APIs.
+if(u.pathname==='/project-x.html'&&u.searchParams.get('officialMaster')==='1'&&!u.searchParams.has('join')){
+ if(!['GET','HEAD'].includes(req.method))return send(res,405,{error:'GET 필요'});
+ if(!v||!active(v)||!(v.programs||[]).includes('project'))return send(res,403,{error:'프로젝트 X 계약 권한 확인'});
+ let html=fs.readFileSync(path.join(root,'project-x.html'),'utf8');
+ const promptPin="const pin=venue?prompt('수련원 관리자 비밀번호'):'';";
+ if(!html.includes(promptPin))return send(res,503,{error:'프로젝트 X 운영 연결 버전 확인 필요'});
+ html=html.replace(promptPin,"const pin=venue?(localStorage.getItem('sh_master_remember')||prompt('수련원 관리자 비밀번호')):'';");
+ const bridge='<script src="/master-project-x-bridge.js?v=1"></script>';
+ const close=html.lastIndexOf('</html>');
+ html=close>=0?html.slice(0,close)+bridge+html.slice(close):html+bridge;
+ res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});
+ return res.end(req.method==='HEAD'?undefined:html);
+}
 if(u.pathname.startsWith('/api/power-clash/'))return await pcOfficial.handle(req,res,u,v);
 if(u.pathname==='/api/master/event-history'){
  if(!master(req))return send(res,401,{error:'통합 관리자 인증 필요'});
@@ -1660,7 +1674,7 @@ async function pxConnect(req,res,u,v){
  if(req.method!=='POST')return send(res,405,{error:'POST 필요'});
  const b=await read(req),op=u.pathname.split('/').pop();
  if(op==='create'){
-  if(v&&(!active(v)||!(v.programs||['field','project']).includes('project')||!equal(b.pin,v.pin)&&!master(req)))return send(res,403,{error:'기관 인증 필요'});
+  if(v&&(!active(v)||!(v.programs||['field','project']).includes('project')||!equal(b.pin,v.pin)&&!master(req)&&!validRemember(b.pin,'master',process.env.ADMIN_PIN)))return send(res,403,{error:'기관 인증 필요'});
   if(pxRooms.size>=300)return send(res,429,{error:'행사 생성 한도'});
   if(!Array.isArray(b.names)||b.names.length<1||b.names.length>12)return send(res,400,{error:'반 수 확인'});
   if(b.headcounts!==undefined&&(!Array.isArray(b.headcounts)||b.headcounts.length!==b.names.length||b.headcounts.some(n=>!Number.isInteger(n)||n<1||n>200)))return send(res,400,{error:'반별 인원 확인'});
