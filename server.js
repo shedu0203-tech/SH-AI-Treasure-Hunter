@@ -832,7 +832,7 @@ async function mcArchive(item){
 async function studentEducation(req,res,program){
   if(!master(req)&&!validRemember(req.headers['x-admin-pin'],'master',process.env.ADMIN_PIN))return send(res,401,{error:'마스터 인증 필요'});
   if(!['GET','POST'].includes(req.method))return send(res,405,{error:'GET 또는 POST 필요'});
-  const config=program==='field'?{key:'education/treasure-student-guide.mp4',defaultVideo:'/treasure-official-v1/student-guide-v2.mp4'}:{key:'education/power-clash-student-guide.mp4',defaultVideo:'/power-clash/student-guide-v4.mp4'};
+  const config=program==='field'?{key:'education/treasure-student-guide.mp4',defaultVideo:'/treasure-official-v1/student-guide-v2.mp4'}:{key:'education/power-clash-student-guide.mp4',defaultVideo:'/power-clash/student-guide-v5.mp4'};
   const {key,defaultVideo}=config,limit=50*1024*1024;
   try{
     await mcEnsureBucket();
@@ -1343,6 +1343,7 @@ async function fieldOps(req,res,u){
 // POWER CLASH V116: exact public demo resource allowlist; no live event APIs changed.
 const pcOfficial = require("./power-clash-official.js").createOfficial({send,read,durableWrite,registryFile,active,equal,master,usageRecord});
 const powerClashFiles = Object.freeze({
+  "student-guide-v5.mp4":"video/mp4",
   "student-guide-v4.mp4":"video/mp4",
   "official.html":"text/html; charset=utf-8",
   "official.css":"text/css; charset=utf-8",
@@ -1415,7 +1416,7 @@ async function powerClashStatic(req,res,u){
   try{const stat=await fs.promises.stat(file);if(!stat.isFile())return send(res,404,{error:'무료체험 파일 없음'});
   const headers={'Content-Type':powerClashFiles[name],'Content-Length':stat.size,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'};
   let begin=0,end=stat.size-1,status=200;
-  if(name==='student-guide-v4.mp4'){
+  if(name==='student-guide-v4.mp4'||name==='student-guide-v5.mp4'){
     headers['Accept-Ranges']='bytes';
     if(req.headers.range){
       const m=/^bytes=(\d*)-(\d*)$/.exec(req.headers.range);
