@@ -1448,12 +1448,37 @@ const PUBLIC_TRIAL_PAGES = Object.freeze({
 });
 const trialBrandPng=Buffer.from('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','base64');
 const trialBrandIco=Buffer.from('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','base64');
-function publicTrialDocument(raw){
+const TRIAL_PROGRAM_BY_PAGE=Object.freeze({
+ '/trial-field.html':'field',
+ '/trial-arena.html':'arena',
+ '/trial-project-x-energy-test.html':'project',
+ '/power-clash/':'power-clash',
+ '/power-clash/index.html':'power-clash'
+});
+function publicTrialTrackingScript(program){
+ if(!program)return '';
+ // Count only top-level public trial starts, never an embedded game, reload or back/forward.
+ // The branding flag is present on the current public lounge's four launch links.
+ return '<script>(function(){try{'+
+ 'if(window.top!==window||window.__shTrialCountSent)return;'+
+ 'var q=new URLSearchParams(location.search);if(q.has("inner"))return;'+
+ 'var ref=document.referrer?new URL(document.referrer):null;'+
+ 'if(q.get("brand")!=="sh2027"&&!(ref&&ref.origin===location.origin&&ref.pathname==="/demo.html"))return;'+
+ 'if(ref&&ref.origin===location.origin&&(/^\\/master(?:[./]|$)/.test(ref.pathname)||ref.pathname==="/venue-admin-test.html"))return;'+
+ 'var nav=performance.getEntriesByType&&performance.getEntriesByType("navigation")[0];'+
+ 'if(nav?nav.type!=="navigate":performance.navigation&&performance.navigation.type!==0)return;'+
+ 'window.__shTrialCountSent=true;'+
+ 'var id=window.crypto&&crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+"-"+Math.random().toString(36).slice(2)+"-"+Math.random().toString(36).slice(2);'+
+ 'var body=JSON.stringify({program:'+JSON.stringify(program)+',eventId:id});'+
+ 'function post(attempt){fetch("/api/trial-count",{method:"POST",headers:{"Content-Type":"application/json"},body:body,keepalive:true,cache:"no-store"}).then(function(r){if(!r.ok)throw Error("trial count");}).catch(function(){if(attempt<2)setTimeout(function(){post(attempt+1)},1500*attempt);});}post(1);'+
+ '}catch(e){}})();</script>';
+}
+function publicTrialDocument(raw,program){
  let html=String(raw);
  // Also handles the escaped inner HTML in trial-field.html's document.write().
  html=html.replace(/<link\b(?=[^>]*\brel=\\?["']manifest\\?["'])(?=[^>]*\bhref=\\?["']\/manifest\.json\\?["'])[^>]*>/gi,'');
  html=html.replace(/<link\b[^>]*\/student-icon-(?:192|512)\.png[^>]*>/gi,tag=>tag.replace(/\/student-icon-(?:192|512)\.png/g,'/sh-trial-icon.png?v=1'));
- const tags='<meta name="application-name" content="AI ADVENTURE"><link rel="icon" type="image/png" href="/sh-trial-icon.png?v=1"><link rel="apple-touch-icon" href="/sh-trial-icon.png?v=1">';
+ const tags='<meta name="application-name" content="AI ADVENTURE"><link rel="icon" type="image/png" href="/sh-trial-icon.png?v=1"><link rel="apple-touch-icon" href="/sh-trial-icon.png?v=1">'+publicTrialTrackingScript(program);
  if(/<head(?:\s[^>]*)?>/i.test(html))html=html.replace(/<head(?:\s[^>]*)?>/i,tag=>tag+tags);
  else if(/<html(?:\s[^>]*)?>/i.test(html))html=html.replace(/<html(?:\s[^>]*)?>/i,tag=>tag+tags);
  return html;
@@ -1467,7 +1492,7 @@ async function publicTrialBrandRoute(req,res,u){
  }
  if(!Object.hasOwn(PUBLIC_TRIAL_PAGES,u.pathname))return false;
  const file=path.join(root,PUBLIC_TRIAL_PAGES[u.pathname]);
- const raw=await fs.promises.readFile(file,'utf8'),data=Buffer.from(publicTrialDocument(raw),'utf8');
+ const raw=await fs.promises.readFile(file,'utf8'),data=Buffer.from(publicTrialDocument(raw,TRIAL_PROGRAM_BY_PAGE[u.pathname]),'utf8');
  res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Content-Length':data.length,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});
  res.end(req.method==='HEAD'?undefined:data);return true;
 }
@@ -1522,10 +1547,29 @@ if (['/admin-manifest.json','/admin-icon-192.png','/admin-icon-512.png','/master
 if(u.pathname==='/master'){res.writeHead(302,{'Location':'/master/'+u.search,'Cache-Control':'no-store'});return res.end();}
 if(u.pathname==='/master.html'||u.pathname==='/master/'){res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'});return res.end(fs.readFileSync(path.join(root,'master.html')))}
 if(u.pathname==='/api/trial-count'||u.pathname==='/api/master/trial-count'){
-const admin=u.pathname.includes('/master/');if(admin&&!master(req))return send(res,401,{error:'관리자 인증 필요'});if(req.method!==(admin?'GET':'POST'))return send(res,405,{error:'Method not allowed'});
-const b=admin?null:await read(req);const keys=['field','arena','escape','project'];if(!admin&&!keys.includes(b.program))return send(res,400,{error:'프로그램 확인'});
-const job=async()=>{const r=await storageRequest('?id=eq.trial-counts.json&select=data');const rows=await r.json();const old=rows[0]?.data||{};const normalize=o=>Object.fromEntries(keys.map(k=>[k,Math.max(0,Number(o?.[k])||0)]));const counts=normalize(old.counts||old);const days=old.days||{};const day=new Date(Date.now()+9*3600000).toISOString().slice(0,10);const today=normalize(days[day]);if(!admin){counts[b.program]++;today[b.program]++;days[day]=today;await durableWrite(path.join(path.dirname(FILE),'trial-counts.json'),{counts,days});}const month=normalize();for(const [date,values] of Object.entries(days))if(date.startsWith(day.slice(0,7)))for(const k of keys)month[k]+=normalize(values)[k];return {counts,today,month,day};};
-const pending=trialCountQueue.then(job);trialCountQueue=pending.catch(()=>{});return send(res,200,await pending);}
+ const admin=u.pathname.includes('/master/');if(admin&&!master(req))return send(res,401,{error:'관리자 인증 필요'});if(req.method!==(admin?'GET':'POST'))return send(res,405,{error:'Method not allowed'});
+ const b=admin?null:await read(req);
+ // Keep legacy escape counts for historical totals; the current fourth program is independent.
+ const keys=['field','arena','escape','project','power-clash'];
+ if(!admin&&(!b||!keys.includes(b.program)))return send(res,400,{error:'프로그램 확인'});
+ if(!admin&&b.eventId!==undefined&&(typeof b.eventId!=='string'||!/^[a-zA-Z0-9-]{10,100}$/.test(b.eventId)))return send(res,400,{error:'체험 기록 ID 확인'});
+ const job=async()=>{
+  const r=await storageRequest('?id=eq.trial-counts.json&select=data');
+  const rows=await r.json();const old=rows[0]?.data||{};
+  const normalize=o=>Object.fromEntries(keys.map(k=>[k,Math.max(0,Number(o?.[k])||0)]));
+  const counts=normalize(old.counts||old),days=old.days||{};
+  const now=Date.now(),day=new Date(now+9*3600000).toISOString().slice(0,10),today=normalize(days[day]);
+  const recent=Object.fromEntries(Object.entries(old.recent||{}).filter(([,at])=>Number(at)>now-48*3600000).sort((a,z)=>Number(z[1])-Number(a[1])).slice(0,10000));
+  if(!admin&&(!b.eventId||!Object.hasOwn(recent,b.eventId))){
+   counts[b.program]++;today[b.program]++;days[day]=today;
+   if(b.eventId)recent[b.eventId]=now;
+   await durableWrite(path.join(path.dirname(FILE),'trial-counts.json'),{counts,days,recent});
+  }
+  const month=normalize();
+  for(const [date,values] of Object.entries(days))if(date.startsWith(day.slice(0,7)))for(const k of keys)month[k]+=normalize(values)[k];
+  return {counts,today,month,day};
+ };
+ const pending=trialCountQueue.then(job);trialCountQueue=pending.catch(()=>{});return send(res,200,await pending);}
 if(u.pathname==='/api/consult'||u.pathname==='/api/master/consult'){
 const admin=u.pathname.includes('/master/');if(admin&&!master(req))return send(res,401,{error:'관리자 인증 필요'});
 if(!admin&&req.method!=='POST')return send(res,405,{error:'POST만 허용'});
