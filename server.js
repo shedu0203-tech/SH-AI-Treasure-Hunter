@@ -1439,6 +1439,7 @@ async function powerClashStatic(req,res,u){
 // Keep their document metadata separate; the student manifest and icons stay untouched.
 const PUBLIC_TRIAL_PAGES = Object.freeze({
  '/demo.html':'demo.html',
+ '/consult.html':'consult.html',
  '/trial-field.html':'trial-field.html',
  '/trial-ar.html':'trial-ar.html',
  '/trial-arena.html':'trial-arena.html',
